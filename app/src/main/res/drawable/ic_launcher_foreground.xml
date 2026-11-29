@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Top smart card peeking from wallet -->
+    <path
+        android:fillColor="#FFD8E0FF"
+        android:pathData="M34,27 C34,24.2 36.2,22 39,22 L67,22 C69.8,22 72,24.2 72,27 L72,30 L34,30 Z" />
+    <!-- Main bold wallet body -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M28,36 C28,31.6 31.6,28 36,28 L72,28 C76.4,28 80,31.6 80,36 L80,43 L64,43 C58.5,43 54,47.5 54,53 L54,57 C54,62.5 58.5,67 64,67 L80,67 L80,72 C80,76.4 76.4,80 72,80 L36,80 C31.6,80 28,76.4 28,72 Z" />
+    <!-- Wallet clasp pill with gold/mint coin indicator -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M64,47 L81,47 C83.2,47 85,48.8 85,51 L85,59 C85,61.2 83.2,63 81,63 L64,63 C59.6,63 56,59.4 56,55 C56,50.6 59.6,47 64,47 Z" />
+    <path
+        android:fillColor="#FF405EE8"
+        android:pathData="M64,51.5 A3.5,3.5 0 1,1 63.99,51.5 Z" />
+</vector>

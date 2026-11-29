@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#526cf5">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="application-name" content="ميزانيتي">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png" type="image/png">
+<title>ميزانيتي الذكية</title>
+<style>
+:root{--bg:#f3f5fa;--sf:#fff;--sf2:#f1f4fa;--ink:#172238;--mu:#718096;--ln:#e5eaf2;--pr:#526cf5;--pr2:#7957df;--gr:#11966a;--rd:#d94b60;--am:#c48724;--glow:#dfe6ff;color-scheme:light}
+:root[data-theme="dark"]{--bg:#0c1220;--sf:#151f31;--sf2:#202c40;--ink:#edf2fc;--mu:#9aa9c0;--ln:#2a3850;--pr:#8294ff;--pr2:#a18aff;--gr:#4bd6a2;--rd:#ff8291;--am:#f2c16d;--glow:#1b2447;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:20px}body{margin:0;background:radial-gradient(ellipse at 90% 0%,var(--glow) 0,transparent 38%),var(--bg);color:var(--ink);font:15px/1.65 Tahoma,"Segoe UI",Arial,sans-serif;padding-bottom:104px;transition:background .2s}
+main{max-width:790px;margin:auto;padding:18px 15px 28px}h2{font-size:15px;margin:0 0 12px;font-weight:800}.card{background:var(--sf);border:1px solid var(--ln);border-radius:21px;padding:17px;margin-bottom:13px;box-shadow:0 5px 22px #1d2a4410}
+.hero{position:relative;overflow:hidden;background:linear-gradient(125deg,#405ee8,#7852d8 75%,#9b65d6);color:#fff;border:0;padding:23px 20px;box-shadow:0 12px 30px #526cf533}.hero:after{content:"";position:absolute;width:190px;height:190px;border:1px solid #ffffff28;border-radius:50%;left:-45px;top:-95px;box-shadow:0 0 0 24px #ffffff0c,0 0 0 50px #ffffff09}.hero small{opacity:.88;font-size:12px}.big{font-size:clamp(29px,7vw,39px);font-weight:900;direction:ltr;text-align:right;letter-spacing:-1px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.grid .card{margin:0}.mu{color:var(--mu)}.s{font-size:12px}.ltr{direction:ltr;display:inline-block;font-variant-numeric:tabular-nums}.g{color:var(--gr)}.r{color:var(--rd)}.a{color:var(--am)}
+.bar{height:9px;background:var(--sf2);border-radius:20px;overflow:hidden;margin:9px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pr),var(--pr2));border-radius:20px;transition:width .35s}
+.bar.rd i{background:linear-gradient(90deg,var(--rd),#f27a8b)}.bar.am i{background:linear-gradient(90deg,var(--am),#eab354)}.bar.gr i{background:linear-gradient(90deg,var(--gr),#2dd496)}
+.ins{display:flex;gap:11px;padding:12px;border-radius:14px;background:var(--sf2);margin-bottom:8px;font-size:13px;align-items:flex-start}.ins:last-child{margin-bottom:0}
+button,input,select{font:inherit;color:inherit}.btn{border:0;background:linear-gradient(120deg,var(--pr),var(--pr2));color:#fff;border-radius:13px;padding:11px 16px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px #526cf526;transition:transform .15s}.btn:active{transform:scale(.97)}.btn.g2{background:var(--sf2);color:var(--ink);box-shadow:none;border:1px solid var(--ln)}.btn.sm{padding:6px 11px;font-size:12px;border-radius:10px}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--ln);border-radius:13px;background:var(--sf);margin-top:5px;outline:none}input:focus,select:focus{border-color:var(--pr);box-shadow:0 0 0 3px #526cf51a}label{font-size:12px;color:var(--mu);display:block}.f{display:grid;grid-template-columns:1fr 1fr;gap:11px}.f .w{grid-column:1/-1}
+nav{position:fixed;bottom:0;inset-inline:0;background:color-mix(in srgb,var(--sf) 93%,transparent);backdrop-filter:blur(18px);border-top:1px solid var(--ln);display:flex;justify-content:space-around;padding:7px 7px calc(7px + env(safe-area-inset-bottom,0px));z-index:5}nav button{flex:1;border:0;background:none;color:var(--mu);font-size:11px;padding:4px;cursor:pointer}nav button b{display:block;font-size:21px;font-weight:400}nav button.on{color:var(--pr);font-weight:800}nav .fab{flex:0 0 57px;height:57px;margin-top:-26px;border-radius:19px;background:linear-gradient(135deg,var(--pr),var(--pr2));color:#fff;font-size:29px;box-shadow:0 8px 20px #526cf555}
+dialog{border:1px solid var(--ln);border-radius:22px;background:var(--sf);color:var(--ink);width:min(520px,94vw);padding:20px;max-height:90vh;overflow:auto;box-shadow:0 24px 80px #0003}dialog::backdrop{background:#08122599;backdrop-filter:blur(3px)}.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{flex:1;border:0;border-radius:10px;padding:8px;background:var(--sf2);cursor:pointer}.tabs .on{background:var(--pr);color:#fff}.tx{display:flex;justify-content:space-between;gap:8px;padding:12px 0;border-bottom:1px solid var(--ln)}.tx:last-child{border:0}
+#toast{position:fixed;bottom:98px;inset-inline:16px;margin:auto;max-width:420px;background:#172238;color:#fff;padding:12px 15px;border-radius:14px;display:none;z-index:9;text-align:center;box-shadow:0 8px 30px #0003}.legend{display:flex;flex-wrap:wrap;gap:7px 12px;font-size:12px;margin-top:8px}.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:4px}
+.coach{border:1px solid #7b83f044;background:linear-gradient(145deg,var(--sf),color-mix(in srgb,var(--pr) 7%,var(--sf)))}.coach-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}.coach-icon{width:39px;height:39px;border-radius:13px;background:linear-gradient(135deg,var(--pr),var(--pr2));display:grid;place-items:center;color:white;font-size:20px;flex:none}.coach-tag{font-size:10px;color:var(--pr);font-weight:800;letter-spacing:.3px}.metric-label{font-size:11px;color:var(--mu)}.metric-value{font-size:20px;font-weight:900;letter-spacing:-.4px}.quick-actions{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}.quick-actions button{font-size:12px;padding:11px 5px;border-radius:14px}
+.qb{display:flex;gap:8px;align-items:center}.qb input{margin:0;flex:1}.qb .btn{flex:none;padding:11px 15px}.qpv{font-size:12px;min-height:18px;margin-top:7px;color:var(--pr)}.chips{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0 2px}.chip{border:1px solid var(--ln);background:var(--sf);border-radius:20px;padding:5px 11px;font-size:12px;cursor:pointer;transition:all .15s}.chip.on{background:var(--pr);color:#fff;border-color:var(--pr)}
+.wk{display:flex;align-items:flex-end;gap:7px;height:96px;margin-top:8px}.wk div{flex:1;text-align:center;font-size:10px;color:var(--mu);display:flex;flex-direction:column;justify-content:flex-end;height:100%}.wk i{display:block;background:linear-gradient(180deg,var(--pr),var(--pr2));border-radius:7px 7px 3px 3px;min-height:3px;margin-bottom:4px}.wk .t i{outline:2px solid var(--am)}.wk b{font-size:9px;color:var(--ink);font-weight:700;margin-bottom:2px}
+.start{border:1px dashed var(--pr);background:color-mix(in srgb,var(--pr) 6%,var(--sf))}
+.bub{background:var(--pr);color:#fff;border-radius:16px 16px 4px 16px;padding:9px 13px;margin:8px 0 8px auto;max-width:85%;width:fit-content;font-size:14px}.ai{border-inline-start:4px solid var(--pr)}.ai.g{border-color:var(--gr)}.ai.a{border-color:var(--am)}.ai.r{border-color:var(--rd)}.ai ul{margin:8px 0;padding-inline-start:20px;font-size:13px}.ai li{margin-bottom:5px}.row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.cur-bar{display:flex;height:11px;border-radius:20px;overflow:hidden;background:var(--sf2);margin:8px 0;gap:2px}.cur-bar span{display:block;height:100%}
+.tag-btn{display:inline-block;padding:2px 8px;border-radius:8px;background:var(--sf2);border:1px solid var(--ln);font-size:11px;cursor:pointer;margin-inline-start:4px}
+details summary{cursor:pointer;font-weight:700;font-size:13px;color:var(--mu);padding:6px 0}
+@media(max-width:390px){main{padding:12px 10px}.card{padding:14px}.grid{gap:8px}.metric-value{font-size:17px}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav"></nav>
+<dialog id="dlg"></dialog>
+<div id="toast"></div>
+<script>
+(()=>{'use strict';
+const KEY='meezani_personal_finance_v1';
+const CUR={USD:{n:'دولار',s:'$',d:2,col:'#3f6ee8'},TRY:{n:'ليرة تركية',s:'₺',d:2,col:'#e8a23f'},SYP:{n:'ليرة سورية',s:'ل.س',d:0,col:'#13a56c'}};
+const MET={cash:'نقدي',electronic:'إلكتروني',stash:'المخبأ'};
+const CATS={
+ 'طعام وشراب':['قهوة','طعام','اكل','مطعم','خبز','سوبرماركت','شاي','غداء','عشاء','فطور','فروج','دجاج','لحم','سمك','طون','بيض','لبن','جبن','زيت','شاوما','شاورما','فلافل','منسف','عصير','معجنات','خضرة','خضار','بندورة','بطاطا','تفاح','موز','فواكه','مي','ماء شرب','غراض','مونة','حلاوة الجبن'],
+ 'ترفيه':['سينما','لعبة','رحلة','مشوار','سفر','بزر','شيبس','كولا','بيبسي','بشار','حلو','بسكويت','شوكولا','نابلسية','هريسة','كنافة','بوظة','عزيمة'],
+ 'مواصلات':['تاكسي','تكسي','بنزين','بانزين','مازوت','مواصلات','باص','سرفيس','ميكانيك','تغيير زيت','غسيل سيارة','غسولة','شحن'],
+ 'منزل وفواتير':['ايجار','كهربا','كهرباء','مياه','ماء','فاتورة','غاز','انبوبة','نظافة','ديتول','صيانة','بيم','اثاث','مفروشات','شطف'],
+ 'صحة ودواء':['دواء','صيدلية','طبيب','دكتور','مستشفى','مشفى','تحليل','قطرة','معجون اسنان','معجون','فرشاة','فيتامين'],
+ 'عائلة ومصاريف شخصية':['حلا','ابي','امي','اهلي','الاهل','اولاد','حلاقة','مصروف','عناية','كريم','عطر'],
+ 'اتصالات وإنترنت':['انترنت','نت','رصيد','جوال','هاتف','باقة','تعبئة','اتصال','راوتر'],
+ 'ملابس ومشتريات':['ملابس','حذاء','بنطلون','كنزة','قميص','جاكيت','شراء','سوق'],
+ 'تعليم':['تعليم','كتاب','دورة','مدرسة','جامعة','كلية','قسط','قرطاسية','دفتر'],
+ 'هدايا ومساعدات':['هدية','صدقة','زكاة','عيدية','كفار','كفارة','شرشف للاهل','مساعدة','تبرع'],
+ 'أخرى':[]
+};
+const COL=['#3f6ee8','#13a56c','#e8a23f','#d0394a','#8a5cf0','#1fa7c9','#e86fa5','#7b8aa3','#9acd32','#f97316','#999'];
+const dflt=()=>({version:1,settings:{displayCurrency:'USD',fx:{USD:1,TRY:0,SYP:0},savingsPercent:10},wallets:Object.fromEntries(Object.keys(CUR).map(c=>[c,{cash:0,electronic:0,stash:0}])),debts:[],transactions:[],plannedPurchases:[],goals:[],fxLog:[],budgets:{},lastMethodByCurrency:{},initialBalancesSet:false});
+let S;
+function adopt(o){
+ const d=dflt();S=Object.assign(d,o||{});
+ S.settings=Object.assign({},d.settings,(o&&o.settings)||{});
+ S.settings.fx=Object.assign({},d.settings.fx,(o&&o.settings&&o.settings.fx)||{});
+ S.settings.fx.USD=1;delete S.settings.salary;
+ S.wallets=Object.assign({},d.wallets,(o&&o.wallets)||{});
+ Object.keys(CUR).forEach(c=>S.wallets[c]=Object.assign({},d.wallets[c],(o&&o.wallets&&o.wallets[c])||{}));
+ ['debts','transactions','plannedPurchases','goals','fxLog'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
+ if(!S.budgets||typeof S.budgets!=='object'||Array.isArray(S.budgets))S.budgets={};
+ if(!S.lastMethodByCurrency||typeof S.lastMethodByCurrency!=='object')S.lastMethodByCurrency={};
+}
+try{const r=JSON.parse(localStorage.getItem(KEY)||'null');adopt(r)}catch(e){S=dflt()}
+const applyTheme=()=>{const m=S.settings.theme||'auto',dark=m==='dark'||(m==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=dark?'#0c1220':'#526cf5'};
+const save=()=>{S.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('تعذر الحفظ، صدّر نسخة احتياطية أو احذف بيانات قديمة')}};
+const $=s=>document.querySelector(s),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NZ=s=>String(s||'').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[؟?!،,]/g,' ').toLowerCase();
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dAgo=n=>{const d=new Date(Date.now()-n*864e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const rate=c=>Number(S.settings.fx[c])||0;
+const toUSD=(a,c)=>rate(c)>0?a/rate(c):0;
+const conv=(a,f,t)=>f===t?a:(rate(f)>0&&rate(t)>0?a/rate(f)*rate(t):null);
+const DC=()=>S.settings.displayCurrency;
+const fmt=(n,c)=>{const isInt=Math.abs(n-Math.round(n))<0.005,d=CUR[c].d;return(n<0?'-':'')+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d===0?(isInt?0:2):d})+' '+CUR[c].s};
+const inDisp=usd=>usd*rate(DC());
+const fd=usd=>fmt(inDisp(usd),DC());
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2800)}
+const wTotalUSD=(methods)=>Object.keys(CUR).reduce((s,c)=>s+methods.reduce((x,m)=>x+toUSD(S.wallets[c][m],c),0),0);
+const txUSD=t=>t.usdValue>0?t.usdValue:toUSD(t.amount,t.currency);
+const monthKey=()=>today().slice(0,7);
+const dim=()=>{const d=new Date();return[d.getDate(),new Date(d.getFullYear(),d.getMonth()+1,0).getDate()]};
+const exps=(f)=>S.transactions.filter(t=>t.type==='expense'&&(!f||f(t)));
+const ESS=['منزل وفواتير','صحة ودواء','تعليم','مواصلات','اتصالات وإنترنت','طعام وشراب'];
+
+function metrics(){
+ const [day,total]=dim(),left=total-day+1,mk=monthKey();
+ const mExp=exps(t=>(t.date||'').startsWith(mk)),spent=mExp.reduce((s,t)=>s+txUSD(t),0);
+ const inc=S.transactions.filter(t=>t.type==='income'&&(t.date||'').startsWith(mk)).reduce((s,t)=>s+txUSD(t),0);
+ const d14=dAgo(14);
+ const e14=exps(t=>t.date>=d14),first=e14.reduce((a,t)=>t.date<a?t.date:a,'9999'),span=e14.length?Math.min(14,Math.max(1,Math.round((new Date(today())-new Date(first))/864e5)+1)):14;
+ const r14=e14.reduce((s,t)=>s+txUSD(t),0)/span;
+ const liquid=wTotalUSD(['cash','electronic']),stash=wTotalUSD(['stash']);
+ const recv=S.debts.filter(d=>d.type==='receivable').reduce((s,d)=>s+toUSD(d.remaining,d.currency),0);
+ const pay=S.debts.filter(d=>d.type==='payable').reduce((s,d)=>s+toUSD(d.remaining,d.currency),0);
+ const reserve=inc*S.settings.savingsPercent/100;
+ const rawSafe=Math.max(0,(liquid-pay-reserve))/left;
+ const incRem=inc>0?Math.max(0,inc-reserve-spent)/left:0;
+ const spreadSafe=Math.max(0,liquid-pay-reserve)/(left+20);
+ const safe=(left<=10&&r14>0&&rawSafe>r14*2.2)?Math.max(incRem,Math.min(rawSafe,spreadSafe)):rawSafe;
+ const cats={};mExp.forEach(t=>{const k=t.category||'أخرى';cats[k]=(cats[k]||0)+txUSD(t)});
+ return{day,total,left,spent,inc,r14,liquid,stash,recv,pay,reserve,safe,rawSafe,cats,proj:spent+r14*left,runway:r14>0?Math.floor(liquid/r14):null};
+}
+
+function guessCategory(rawNote,allowLearn=true){
+ const s=NZ(rawNote);if(!s)return'أخرى';
+ for(const[k,w]of Object.entries(CATS)){if(k!=='أخرى'&&w.some(x=>s.includes(NZ(x))))return k}
+ if(allowLearn){const L=learnCat(rawNote.trim());if(L)return L}
+ return'أخرى';
+}
+
+function uncatList(){
+ return S.transactions.filter(t=>t.type==='expense'&&t.category==='أخرى'&&t.note&&guessCategory(t.note,false)!=='أخرى');
+}
+
+function budgetAlerts(m){
+ const out=[];
+ for(const[cat,b]of Object.entries(S.budgets||{})){
+  const lim=toUSD(b.amount,b.currency);if(!(lim>0))continue;
+  const sp=m.cats[cat]||0,pct=Math.round(sp/lim*100);
+  out.push({cat,b,lim,sp,pct,over:sp>lim,warn:sp>=lim*0.8});
+ }
+ return out.sort((a,b)=>b.pct-a.pct);
+}
+
+function insights(m){
+ const o=[],missing=['TRY','SYP'].filter(c=>!rate(c));
+ if(missing.length)o.push(['⚠️','أدخل سعر صرف '+missing.map(c=>CUR[c].n).join(' و')+' من الإعدادات ليكتمل حساب مجموع أموالك.']);
+ budgetAlerts(m).forEach(x=>{
+  if(x.over)o.push(['🚨','تجاوزت ميزانية «'+x.cat+'» ('+fmt(x.b.amount,x.b.currency)+') بنسبة '+x.pct+'٪ — أنفقت '+fd(x.sp)+'.']);
+  else if(x.warn)o.push(['⚠️','اقتربت من سقف «'+x.cat+'»: وصلت '+x.pct+'٪ وتبقى لك '+fd(x.lim-x.sp)+' حتى نهاية الشهر.']);
+ });
+ if(m.r14>0)o.push(['📈','معدل إنفاقك آخر 14 يوماً '+fd(m.r14)+' يومياً، وبهذه الوتيرة ينتهي الشهر عند '+fd(m.proj)+' إنفاق.']);
+ if(m.runway!==null)o.push([m.runway<m.left?'🚨':'🛡️','سيولتك تكفي حوالي '+m.runway+' يوماً بمعدلك الحالي'+(m.runway<m.left?' — أقل من المتبقي من الشهر ('+m.left+' يوماً).':' (أي نحو '+(m.runway/30).toFixed(1)+' شهر).')]);
+ const top=Object.entries(m.cats).sort((a,b)=>b[1]-a[1])[0];
+ if(top&&m.spent>0)o.push(['🏷️','أكبر بند هذا الشهر: '+top[0]+' ('+Math.round(top[1]/m.spent*100)+'٪ من مصروفك).']);
+ const treats=m.cats['ترفيه']||0;
+ if(treats>0&&m.spent>0&&treats/m.spent>=0.08){
+  const cnt=exps(t=>(t.date||'').startsWith(monthKey())&&t.category==='ترفيه').length;
+  o.push(['🍿','التسالي والمصاريف الصغيرة («ترفيه») تكررت '+cnt+' مرة وبلغت '+fd(treats)+' ('+Math.round(treats/m.spent*100)+'٪ من مصروفك).']);
+ }
+ if(m.reserve>0)o.push(['🎯','هدف الادخار ('+S.settings.savingsPercent+'٪ من الوارد): احجز '+fd(m.reserve)+' هذا الشهر.']);
+ S.debts.filter(d=>d.remaining>0&&d.dueDate).forEach(d=>{const n=Math.ceil((new Date(d.dueDate)-new Date(today()))/864e5);if(n<=7)o.push(['⏰',(d.type==='payable'?'عليك سداد ':'لك تحصيل ')+fmt(d.remaining,d.currency)+(d.type==='payable'?' إلى ':' من ')+d.person+(n<0?' (متأخر '+(-n)+' يوماً)':' خلال '+n+' أيام')]);});
+ fxRep().filter(r=>r.adv).forEach(r=>o.push(['💱',r.adv]));
+ if(!o.length)o.push(['✨','سجّل أول مصروف لتبدأ التحليلات الذكية.']);
+ return o;
+}
+
+function smartCoach(m){
+ const now=today(),d7=dAgo(7),dPrev=dAgo(14);
+ const last7=exps(t=>t.date>=d7).reduce((a,t)=>a+txUSD(t),0),prev7=exps(t=>t.date>=dPrev&&t.date<d7).reduce((a,t)=>a+txUSD(t),0);
+ const todaySpend=exps(t=>t.date===now).reduce((a,t)=>a+txUSD(t),0),avg7=last7/7,change=prev7>0?(last7-prev7)/prev7*100:null;
+ const top=Object.entries(m.cats).sort((a,b)=>b[1]-a[1])[0];
+ const ba=budgetAlerts(m).find(x=>x.over);
+ let status='متوازن',tone='g',message='سجّل الحركات بانتظام؛ كلما زادت البيانات أصبحت التوصيات أدق.';
+ if(m.liquid<=0){status='بحاجة لانتباه';tone='r';message='لا توجد سيولة متاحة مسجلة. راجع الأرصدة قبل اتخاذ قرار شراء.'}
+ else if(m.safe<=0){status='شدّ الحزام';tone='r';message='ميزانيتك المتاحة مضغوطة. أوقف الكماليات مؤقتاً وراجع المصاريف المتكررة.'}
+ else if(ba){status='انتبه للميزانية';tone='a';message='بند «'+ba.cat+'» تجاوز ميزانيته المحددة ('+ba.pct+'٪). هدّئ الصرف فيه حتى نهاية الشهر.'}
+ else if(change!==null&&change>20){status='الإنفاق يتسارع';tone='a';message='مصروف آخر 7 أيام أعلى من الأسبوع السابق بـ '+Math.round(change)+'٪. جرّب تخفيض بند واحد هذا الأسبوع.'}
+ else if(change!==null&&change<-10){status='تحسّن جيد';tone='g';message='إنفاقك انخفض '+Math.round(Math.abs(change))+'٪ مقارنة بالأسبوع السابق. حافظ على هذا الإيقاع.'}
+ else if(m.safe>m.r14*1.4&&m.r14>0){status='وضع مريح';tone='g';message='لديك هامش يومي مريح مقارنة بمعدلك الحالي؛ يمكنك تحويل الفائض إلى المخبأ أو لدولار.'}
+ const tips=[];
+ if(m.safe>0)tips.push('السقف المتوازن لك '+fd(m.safe)+' يومياً'+(m.rawSafe>m.safe*1.8?' (للحفاظ على سيولة الشهر القادم).':'.'));
+ if(todaySpend>avg7*1.5&&avg7>0)tips.push('إنفاق اليوم ('+fd(todaySpend)+') أعلى بوضوح من متوسطك اليومي هذا الأسبوع ('+fd(avg7)+').');
+ if(top&&m.spent>0)tips.push('أكثر بند صرفت عليه هذا الشهر: «'+top[0]+'» ('+fd(top[1])+').');
+ const elec=wTotalUSD(['electronic']),cashU=wTotalUSD(['cash']);
+ if(elec>0&&cashU>0)tips.push('توزيع السيولة: '+Math.round(elec/m.liquid*100)+'٪ إلكتروني · '+Math.round(cashU/m.liquid*100)+'٪ نقدي.');
+ if(!tips.length)tips.push('سجّل الوارد والمصروف فور حدوثهما لتحصل على تحليل واقعي.');
+ return '<div class="card coach"><div class="coach-head"><div class="coach-icon">✦</div><div><div class="coach-tag">مساعدك المالي الشخصي</div><b>المراقب الذكي</b><div class="s mu">تحليل تلقائي لبياناتك المسجلة</div></div><span style="flex:1"></span><b class="'+tone+' s">'+status+'</b></div><div style="font-size:13px;margin-bottom:12px">'+message+'</div><div class="grid"><div><div class="metric-label">مصروف آخر 7 أيام</div><div class="metric-value ltr">'+fd(last7)+'</div></div><div><div class="metric-label">مصروف اليوم</div><div class="metric-value ltr">'+fd(todaySpend)+'</div></div></div><div style="margin-top:12px">'+tips.map(x=>'<div class="ins"><span>✧</span><span>'+esc(x)+'</span></div>').join('')+'</div><div class="quick-actions"><button class="btn" data-act="add">＋ تسجيل حركة</button><button class="btn g2" data-v="ask">🤖 استشر المساعد</button><button class="btn g2" data-v="plans">🎯 الميزانيات والخطط</button><button class="btn g2" data-v="history">▤ مراجعة السجل</button></div></div>';
+}
+
+let CHART_MODE='7d';
+function weekChart(){
+ if(CHART_MODE==='month'){
+  const mk=monthKey(),[day]=dim(),wks=[{l:'أسبوع 1',a:1,b:7},{l:'أسبوع 2',a:8,b:14},{l:'أسبوع 3',a:15,b:21},{l:'أسبوع 4+',a:22,b:31}];
+  const vals=wks.map(w=>{const v=exps(t=>(t.date||'').startsWith(mk)&&+t.date.slice(8)>=w.a&&+t.date.slice(8)<=w.b).reduce((s,t)=>s+txUSD(t),0);return{...w,v,t:day>=w.a&&day<=w.b}});
+  const mx=Math.max(...vals.map(x=>x.v)),tot=vals.reduce((s,x)=>s+x.v,0);
+  if(!(mx>0))return'';
+  return'<div class="card"><div class="row"><h2 style="margin:0">إنفاق الشهر أسبوعياً</h2><div><button class="chip" data-cmode="7d">7 أيام</button> <button class="chip on" data-cmode="month">الشهر</button></div></div><div class="s mu ltr" style="margin-top:4px">المجموع: '+fd(tot)+'</div><div class="wk">'+vals.map(d=>'<div class="'+(d.t?'t':'')+'"><b>'+(d.v>0?Math.round(inDisp(d.v)):'')+'</b><i style="height:'+Math.round(d.v/mx*56)+'px"></i>'+d.l+'</div>').join('')+'</div></div>';
+ }
+ const A=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],days=[];
+ for(let i=6;i>=0;i--){const ds=dAgo(i),v=exps(t=>t.date===ds).reduce((a,t)=>a+txUSD(t),0);days.push({ds,v,n:A[new Date(ds+'T12:00:00').getDay()],t:i===0})}
+ const mx=Math.max(...days.map(d=>d.v));if(!(mx>0))return'';const tot=days.reduce((a,d)=>a+d.v,0);
+ return'<div class="card"><div class="row"><h2 style="margin:0">آخر 7 أيام</h2><div><button class="chip on" data-cmode="7d">7 أيام</button> <button class="chip" data-cmode="month">الشهر</button></div></div><div class="s mu ltr" style="margin-top:4px">المجموع: '+fd(tot)+' · المتوسط '+fd(tot/7)+'/يوم</div><div class="wk">'+days.map(d=>'<div class="'+(d.t?'t':'')+'"><b>'+(d.v>0?Math.round(inDisp(d.v)):'')+'</b><i style="height:'+Math.round(d.v/mx*56)+'px"></i>'+d.n.slice(0,3)+'</div>').join('')+'</div></div>';
+}
+
+function donut(cats,total){
+ const e=Object.entries(cats).sort((a,b)=>b[1]-a[1]);if(!e.length)return'<p class="mu s">لا مصاريف هذا الشهر بعد.</p>';
+ let acc=0;const R=42,C=2*Math.PI*R;
+ const arcs=e.map(([k,v],i)=>{const l=v/total*C,s='<circle r="'+R+'" cx="60" cy="60" fill="none" stroke="'+COL[i%COL.length]+'" stroke-width="18" stroke-dasharray="'+l+' '+(C-l)+'" stroke-dashoffset="'+(-acc)+'" transform="rotate(-90 60 60)"/>';acc+=l;return s}).join('');
+ return'<div class="row"><svg viewBox="0 0 120 120" width="130" height="130" role="img" aria-label="توزيع المصاريف">'+arcs+'</svg><div class="legend">'+e.map(([k,v],i)=>'<span><i style="background:'+COL[i%COL.length]+'"></i>'+esc(k)+' '+Math.round(v/total*100)+'٪ <small class="mu ltr">('+fd(v)+')</small></span>').join('')+'</div></div>';
+}
+
+function budgetsHomeCard(m){
+ const ba=budgetAlerts(m);if(!ba.length)return'';
+ return'<div class="card"><div class="row"><h2 style="margin:0">📊 ميزانيات الفئات</h2><button class="btn g2 sm" data-act="addbudget">+ ميزانية</button></div>'+ba.map(x=>{
+  const cls=x.over?'rd':x.warn?'am':'gr';
+  return'<div style="margin-top:10px"><div class="row s"><b>'+esc(x.cat)+'</b><span class="ltr '+(x.over?'r':x.warn?'a':'g')+'">'+fd(x.sp)+' / '+fmt(x.b.amount,x.b.currency)+' ('+x.pct+'٪)</span></div><div class="bar '+cls+'"><i style="width:'+Math.min(100,x.pct)+'%"></i></div></div>';
+ }).join('')+'</div>';
+}
+
+function frequentTemplates(){
+ const map={};
+ exps(t=>t.note&&t.note.trim()).forEach(t=>{
+  const k=NZ(t.note).trim();if(!k)return;
+  if(!map[k])map[k]={label:t.note.trim(),count:0,last:t};
+  map[k].count++;map[k].last=t;
+ });
+ return Object.values(map).filter(x=>x.count>=2).sort((a,b)=>b.count-a.count).slice(0,5);
+}
+
+function txLabel(t){const m={expense:'مصروف',income:'وارد',transfer:'تحويل',loan_out:'سلفة',debt_payment:'دفعة دين'};return m[t.type]||t.type}
+function txDesc(t){return esc(t.note||t.category||t.person||txLabel(t))}
+function txRow(t){
+ const sign=t.type==='income'||(t.type==='debt_payment'&&t.debtType==='receivable')?'+':t.type==='transfer'?'⇄':'-';
+ const cls=sign==='+'?'g':sign==='-'?'r':'';
+ const catChip=t.type==='expense'?'<span class="tag-btn" data-quickcat="'+t.id+'">'+esc(t.category||'أخرى')+'</span>':'';
+ const extra=t.type==='transfer'&&t.targetCurrency!==t.currency?' ← '+fmt(t.targetAmount,t.targetCurrency):'';
+ return'<div class="tx"><div><b>'+txDesc(t)+'</b>'+catChip+'<div class="s mu">'+txLabel(t)+' · '+(t.date||'')+' · '+(MET[t.method]||'')+(t.type==='transfer'&&t.targetMethod&&t.targetMethod!==t.method?' ← '+MET[t.targetMethod]:'')+'</div></div><div style="text-align:left"><b class="ltr '+cls+'">'+(sign==='⇄'?'':sign)+fmt(t.amount,t.currency)+esc(extra)+'</b><br>'+((t.type==='expense'||t.type==='income')?'<button class="btn g2 sm" data-edit="'+t.id+'">تعديل</button> ':'')+'<button class="btn g2 sm" data-undo="'+t.id+'">تراجع</button></div></div>';
+}
+
+function pwaCard(){return '<div class="card"><div class="row"><h2 style="margin:0">📲 تطبيق ميزانيتي على هاتفك</h2><span class="s g">محلي فقط</span></div><p class="s mu" id="pwaStatus" style="margin:10px 0">يتم تجهيز التشغيل دون إنترنت عند فتح التطبيق أول مرة.</p><button class="btn" id="installPwa" '+(pendingInstall?'':'hidden')+'>تثبيت التطبيق على الهاتف</button><p class="s mu" style="margin:10px 0 0">إذا لم يظهر زر التثبيت: افتح قائمة Chrome ⋮ ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</p><div class="ins" style="margin-top:10px"><span>🔒</span><span>حركاتك وأرصدتك تحفظ على هذا الجهاز فقط، ولا تتم مزامنتها مع أي خادم. استخدم النسخة الاحتياطية بانتظام، خصوصاً قبل تغيير الهاتف أو حذف بيانات المتصفح.</span></div></div>'}
+
+let view='home',QB_METHOD='auto',view_q='',view_t='',view_cat='',view_cur='',CHAT=[],BUSY=false;
+const AIK='meezani_ai_v1',getAI=()=>{try{return JSON.parse(localStorage.getItem(AIK)||'{}')}catch(e){return{}}};
+
+const views={
+home(){return this.home0()+fxCard()},
+home0(){
+ const m=metrics(),pct=Math.min(100,m.proj>0&&m.liquid>0?m.spent/(m.spent+m.liquid)*100:0);
+ const hasMoney=m.liquid+m.stash>0,needFx=['TRY','SYP'].some(c=>!rate(c)&&Object.values(S.wallets[c]).some(v=>v>0));
+ const freq=frequentTemplates(),uncat=uncatList();
+ return'<div class="card"><label>✨ سجّل بجملة واحدة (اضغط Enter)</label><div class="qb"><input id="qb" placeholder="فروج 2 كيلو 1080 سوري · قهوة 3$ · قبضت 200" autocomplete="off"><button class="btn" data-act="qsave">حفظ</button></div>'
+ +'<div class="chips" style="margin-top:8px"><span class="s mu" style="align-self:center">الوسيلة:</span>'+[['auto','تلقائي ذكي'],['cash','نقدي'],['electronic','إلكتروني']].map(([k,l])=>'<button class="chip '+(QB_METHOD===k?'on':'')+'" data-qbm="'+k+'">'+l+'</button>').join('')+'</div>'
+ +(freq.length?'<div class="chips"><span class="s mu" style="align-self:center">متكرر:</span>'+freq.map(f=>'<button class="chip" data-tpl="'+esc(f.last.note+' '+f.last.amount+' '+f.last.currency)+'">'+esc(f.label)+' <small class="mu">('+fmt(f.last.amount,f.last.currency)+')</small></button>').join('')+'</div>':'')
+ +'<div class="qpv" id="qpv"></div></div>'
+ +(!hasMoney?'<div class="card start"><b>👋 ابدأ بخطوتين</b><p class="s mu" style="margin:6px 0 10px">أدخل أرصدتك الحالية (نقدي، إلكتروني، مخبأ) وأسعار الصرف، ثم سجّل مصاريفك بجملة واحدة.</p><button class="btn sm" data-v="settings">إدخال الأرصدة</button></div>':needFx?'<div class="card start"><b>💱 أسعار الصرف ناقصة</b><p class="s mu" style="margin:6px 0 10px">لديك رصيد بعملة بلا سعر صرف، فلن يكتمل حساب مجموعك.</p><button class="btn sm" data-v="settings">أدخل السعر</button></div>':'')
+ +(uncat.length?'<div class="card start"><div class="row"><div><b>🧹 تصنيف ذكي للسجل</b><div class="s mu">وجدنا '+uncat.length+' حركات في «أخرى» يمكن تصنيفها أدق (مثل: '+esc(uncat.slice(0,3).map(x=>x.note).join('، '))+').</div></div><button class="btn sm" data-act="autocat">تصنيف تلقائي</button></div></div>':'')
+ +'<div class="card hero"><small>إجمالي أموالك (سيولة + مخبأ)</small><div class="big">'+fd(m.liquid+m.stash)+'</div><div class="row s" style="margin-top:6px"><span>سيولة: <b class="ltr">'+fd(m.liquid)+'</b></span><span>مخبأ: <b class="ltr">'+fd(m.stash)+'</b></span><span>الأيام المتبقية: <b>'+m.left+'</b></span></div></div>'
+ +'<div class="grid"><div class="card"><small class="mu">آمن للإنفاق يومياً</small><div style="font-size:22px;font-weight:800" class="ltr g">'+fd(m.safe)+'</div><div class="s mu">'+(m.rawSafe>m.safe*1.8?'يحفظ رصيد الشهر القادم':'لباقي '+m.left+' يوماً')+'</div></div><div class="card"><small class="mu">أنفقت هذا الشهر</small><div style="font-size:22px;font-weight:800" class="ltr">'+fd(m.spent)+'</div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="s mu">وارد: '+fd(m.inc)+'</div></div></div>'
+ +budgetsHomeCard(m)
+ +smartCoach(m)+weekChart()+'<div class="card"><h2>🧠 رؤى ذكية</h2>'+insights(m).map(i=>'<div class="ins"><span>'+i[0]+'</span><span>'+esc(i[1])+'</span></div>').join('')+'</div>'
+ +'<div class="card"><h2>توزيع مصاريف الشهر</h2>'+donut(m.cats,m.spent)+'</div>'
+ +'<div class="card"><h2>المحافظ</h2>'+Object.keys(CUR).map(c=>{const u=toUSD(S.wallets[c].cash+S.wallets[c].electronic+S.wallets[c].stash,c);return'<div class="row" style="padding:6px 0;border-bottom:1px solid var(--ln)"><div><b>'+CUR[c].n+'</b> <small class="mu ltr">(≈ '+fd(u)+')</small></div><span class="ltr s">'+['cash','electronic','stash'].map(k=>MET[k]+' '+fmt(S.wallets[c][k],c)).join(' · ')+'</span></div>'}).join('')+'</div>'
+ +'<div class="card"><div class="row"><h2 style="margin:0">آخر الحركات</h2><button class="btn g2 sm" data-v="history">كل السجل</button></div>'+(S.transactions.slice(-5).reverse().map(txRow).join('')||'<p class="mu s">لا حركات بعد.</p>')+'</div>';
+},
+ask(){
+ const A=getAI(),on=A.on&&A.key,ch=on?['حلل وضعي المالي وقل لي أين أتحسن','هل أحوّل جزءاً من الليرة للدولار؟','كيف وضعي مع ميزانية الطعام؟','هل أشتري المكيف بـ 400 دولار؟']:['حلل وضعي المالي','كيف أوفر 20٪ من مصروفي؟','كم أحتاج لأجمع 400 دولار خلال 3 أشهر؟','هل أحوّل جزءاً من الليرة للدولار؟','كم صرفت على الطعام؟','كم تكفيني أموالي؟','توقع نهاية الشهر','بدي اشتري مكيف 400 دولار'];
+ return'<div class="row" style="margin-bottom:10px"><h2 style="margin:0">🤖 مساعدك المالي</h2>'+(CHAT.length?'<button class="btn g2 sm" data-act="askclear">مسح المحادثة</button>':'')+'</div><div class="card s mu">اسألني قبل أي شراء، مثل «بدي اشتري حذاء 40 دولار» أو «مكيف 400 دولار». أحلل سيولتك وميزانياتك ومعدل إنفاقك وتعرّضك للعملات وأرد عليك. '+(on?'🧠 <b>وضع المحلل الاقتصادي مفعّل</b>: يُرسل ملخص بياناتك إلى Anthropic عند كل سؤال.':'🧠 المحلل المحلي يعمل دون إنترنت على أرقامك المسجلة. اكتب «مساعدة» لترى قدراته.')+'</div>'+CHAT.map(chatHtml).join('')+'<div class="chips">'+ch.map(x=>'<button class="chip" data-ask="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div><div class="card"><div class="qb"><input id="ai" placeholder="اكتب سؤالك أو الشيء الذي تنوي شراءه" autocomplete="off"><button class="btn" data-act="asksend">اسأل</button></div></div>';
+},
+plans(){return budgetsPlanHtml()+goalsHtml()+this.plans0()},
+plans0(){
+ const PRL={essential:'ضروري',normal:'مهم',optional:'كمالي'};
+ return'<div class="row" style="margin:14px 0 10px"><h2 style="margin:0">🛒 خطط الشراء والمشاوير</h2><button class="btn sm" data-act="addplan">+ شراء أو مشوار</button></div><div class="card s mu">أضف ما تنوي شراءه، وسأحدد الوقت المناسب مع حفظ احتياط الشهر القادم حتى لا يتركك الشراء في ضائقة.</div>'+whatIfHtml()+(planOrder().map(({p,prior,i})=>{const a=advise(p,prior);return'<div class="card"><div class="row"><b>'+(i+1)+'. '+esc(p.name)+'</b><span class="s mu">'+(PRL[p.priority]||'')+'</span></div><div class="ltr" style="font-size:20px;font-weight:800">'+fmt(p.amount,p.currency)+'</div><div class="bar"><i style="width:'+a.pct+'%"></i></div><div class="'+a.lv+'" style="font-size:13px;margin-bottom:10px">'+esc(a.t)+'</div><div class="row"><button class="btn sm" data-buy="'+p.id+'">تم التنفيذ</button><button class="btn g2 sm" data-delplan="'+p.id+'">حذف</button></div></div>'}).join('')||'<div class="card mu">لا خطط بعد. اضغط «شراء أو مشوار» لتبدأ.</div>');
+},
+debts(){
+ const act=S.debts.filter(d=>d.remaining>0),done=S.debts.filter(d=>d.remaining<=0);
+ const recv=act.filter(d=>d.type==='receivable').reduce((s,d)=>s+toUSD(d.remaining,d.currency),0);
+ const pay=act.filter(d=>d.type==='payable').reduce((s,d)=>s+toUSD(d.remaining,d.currency),0);
+ const card=d=>{const p=100-d.remaining/d.total*100;return'<div class="card"><div class="row"><b>'+esc(d.person)+'</b><span class="s '+(d.type==='payable'?'r':'g')+'">'+(d.type==='payable'?'عليّ':'لي')+'</span></div><div class="ltr" style="font-size:20px;font-weight:800">'+fmt(d.remaining,d.currency)+'</div><div class="bar"><i style="width:'+p+'%"></i></div><div class="row s mu"><span>من '+fmt(d.total,d.currency)+(d.dueDate?' · استحقاق '+d.dueDate:'')+' · '+(d.date||'')+'</span>'+(d.remaining>0?'<button class="btn sm" data-pay="'+d.id+'">تسجيل دفعة</button>':'<div><span class="g">مسدد ✓</span> <button class="btn g2 sm" data-deldebt="'+d.id+'">حذف</button></div>')+'</div></div>'};
+ return'<div class="row" style="margin-bottom:10px"><h2 style="margin:0">الديون والسلف</h2><button class="btn sm" data-act="debt">+ دين جديد</button></div>'
+ +'<div class="grid" style="margin-bottom:13px"><div class="card"><small class="mu">لك عند الناس</small><div class="metric-value ltr g">'+fd(recv)+'</div></div><div class="card"><small class="mu">عليك للناس</small><div class="metric-value ltr r">'+fd(pay)+'</div></div></div>'
+ +(act.map(card).join('')||'<div class="card mu">لا ديون نشطة حالياً 🎉</div>')
+ +(done.length?'<details><summary>الديون المسددة ✓ ('+done.length+')</summary><div style="margin-top:8px">'+done.map(card).join('')+'</div></details>':'');
+},
+history(){
+ const q=NZ((view_q||'').trim());
+ const F=[['','الكل'],['expense','مصروف'],['income','وارد'],['transfer','تحويل'],['debt','ديون']];
+ const catsUsed=[...new Set(exps().map(t=>t.category||'أخرى'))];
+ const l=[...S.transactions].reverse().filter(t=>{
+  if(q&&!NZ(txDesc(t)+' '+txLabel(t)+' '+(t.category||'')).includes(q))return false;
+  if(view_t&&(view_t==='debt'?(t.type!=='loan_out'&&t.type!=='debt_payment'):t.type!==view_t))return false;
+  if(view_cat&&(t.type!=='expense'||(t.category||'أخرى')!==view_cat))return false;
+  if(view_cur&&t.currency!==view_cur)return false;
+  return true;
+ });
+ const sumExp=l.filter(t=>t.type==='expense').reduce((a,t)=>a+txUSD(t),0);
+ const sumInc=l.filter(t=>t.type==='income').reduce((a,t)=>a+txUSD(t),0);
+ return'<input id="q" placeholder="🔍 ابحث في الملاحظات أو الفئات" value="'+esc(view_q)+'">'
+ +'<div class="chips">'+F.map(([k,n])=>'<button class="chip '+(view_t===k?'on':'')+'" data-f="'+k+'">'+n+'</button>').join('')+'</div>'
+ +'<div class="f" style="margin-top:8px"><div><select id="fcat"><option value="">كل الفئات</option>'+catsUsed.map(c=>'<option value="'+esc(c)+'"'+(view_cat===c?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></div><div><select id="fcur"><option value="">كل العملات</option>'+Object.keys(CUR).map(c=>'<option value="'+c+'"'+(view_cur===c?' selected':'')+'>'+CUR[c].n+'</option>').join('')+'</select></div></div>'
+ +'<div class="s mu" style="margin:8px 2px">النتائج: <b>'+l.length+'</b>'+(sumExp>0?' · مصاريف: <b class="ltr r">'+fd(sumExp)+'</b>':'')+(sumInc>0?' · وارد: <b class="ltr g">'+fd(sumInc)+'</b>':'')+'</div>'
+ +'<div class="card" style="margin-top:8px">'+(l.map(txRow).join('')||'<p class="mu">لا نتائج مطابقة.</p>')+'</div><button class="btn g2" data-act="csv">تصدير CSV</button>';
+},
+settings(){return aiCard()+pwaCard()+this.settings0()},
+settings0(){
+ const f=S.settings.fx;
+ return'<div class="card"><h2>إعدادات العملة والدخل المتغيّر</h2><p class="s mu">لا نفترض راتباً ثابتاً؛ سجّل أي وارد عند حدوثه من زر الإضافة.</p><div class="f"><div><label>ليرة تركية (مقابل $)</label><input id="fxT" type="number" step="any" value="'+(f.TRY||'')+'"></div><div><label>ليرة سورية (مقابل $)</label><input id="fxS" type="number" step="any" value="'+(f.SYP||'')+'"></div><div><label>عملة العرض</label><select id="disp">'+Object.keys(CUR).map(c=>'<option '+(c===DC()?'selected':'')+' value="'+c+'">'+CUR[c].n+'</option>').join('')+'</select></div><div><label>المظهر</label><select id="thm"><option value="auto"'+((S.settings.theme||'auto')==='auto'?' selected':'')+'>تلقائي</option><option value="light"'+(S.settings.theme==='light'?' selected':'')+'>فاتح</option><option value="dark"'+(S.settings.theme==='dark'?' selected':'')+'>داكن</option></select></div><div><label>نسبة الادخار من الوارد ٪</label><input id="sv" type="number" min="0" max="100" value="'+S.settings.savingsPercent+'"></div></div><button class="btn" style="margin-top:12px" data-act="saveset">حفظ</button></div>'
+ +'<div class="card"><h2>الأرصدة الحالية (جرد وتحديث)</h2><div class="f">'+Object.keys(CUR).flatMap(c=>['cash','electronic','stash'].map(k=>'<div><label>'+CUR[c].n+' — '+MET[k]+'</label><input data-w="'+c+'.'+k+'" type="number" step="any" value="'+S.wallets[c][k]+'"></div>')).join('')+'</div><button class="btn" style="margin-top:12px" data-act="savew">تحديث الأرصدة</button></div>'
+ +'<div class="card"><h2>البيانات والنسخ الاحتياطي</h2><div class="row"><button class="btn g2" data-act="export">نسخة احتياطية JSON</button><button class="btn g2" data-act="import">استيراد JSON</button></div><input type="file" id="imp" accept=".json" hidden></div>';
+}
+};
+
+function render(){
+ $('#app').innerHTML=views[view]();
+ $('#nav').innerHTML=[['home','🏠','الرئيسية'],['plans','🎯','التخطيط'],['add','＋',''],['debts','🤝','الديون'],['history','🧾','السجل'],['settings','⚙️','الإعدادات']].map(([k,i,l])=>k==='add'?'<button class="fab" data-act="add" aria-label="إضافة">＋</button>':'<button class="'+(view===k?'on':'')+'" data-v="'+k+'"><b>'+i+'</b>'+l+'</button>').join('');
+ const q=$('#q');if(q)q.oninput=e=>{view_q=e.target.value;const p=e.target.selectionStart;render();const n=$('#q');if(n){n.focus();n.setSelectionRange(p,p)}};
+}
+
+function opts(o,sel){return Object.entries(o).map(([k,v])=>'<option value="'+esc(k)+'"'+(k===sel?' selected':'')+'>'+esc(v.n||v)+'</option>').join('')}
+
+function learnCat(note){
+ const w=NZ(note).trim();if(!w||w.length<2)return null;
+ const counts={};
+ for(const t of S.transactions){
+  if(t.type!=='expense'||!t.category||t.category==='أخرى'||!t.note)continue;
+  const tn=NZ(t.note).trim();
+  if(tn===w||(w.length>=3&&(tn.includes(w)||w.includes(tn))))counts[t.category]=(counts[t.category]||0)+1;
+ }
+ const best=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];
+ return best?best[0]:null;
+}
+
+function parseQuick(s){
+ const cleanS=s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+ const unitFree=cleanS.replace(/\d+(?:[.,]\d+)?\s*(?:كيلو|كليو|كغ|غرام|غ|لتر|حبه|حبة|حبات|علبه|علبة|علب|ربطه|ربطة|ربطات|كيس|قطعه|قطعة|قطع|مرات|مرة)/gi,' ');
+ const nums=[...(unitFree.matchAll(/\d+(?:[.,]\d+)?/g))].map(m=>m[0]);
+ const fallbackNums=[...(cleanS.matchAll(/\d+(?:[.,]\d+)?/g))].map(m=>m[0]);
+ const numStr=nums.length?nums[nums.length-1]:(fallbackNums[fallbackNums.length-1]||null);
+ if(!numStr)return null;
+ const c=/(₺|تركي|ليره تركيه|ليرة تركية|ل\.?ت|try)/i.test(cleanS)?'TRY':/(ل\.?س|سوري|سورية|ليرة|ليره|syp)/i.test(cleanS)?'SYP':/(\$|دولار|usd)/i.test(cleanS)?'USD':DC();
+ let forcedMethod=null;
+ if(/(كاش|نقدي|نقدا|جيب)/.test(cleanS))forcedMethod='cash';
+ else if(/(الكتروني|إلكتروني|بنك|تطبيق|شام كاش|بطاقة)/.test(cleanS))forcedMethod='electronic';
+ const note=cleanS.replace(numStr,'').replace(/(أمس|امس|اليوم)/g,'').replace(/(₺|\$|دولار|ليرة تركية|ليره تركيه|ليرة سورية|ليره سوريه|تركي|سوري|سورية|ليرة|ليره|ل\.?س|ل\.?ت|usd|try|syp|كاش|نقدي|نقدا|الكتروني|إلكتروني|شام كاش)/gi,' ').replace(/\s+/g,' ').trim();
+ const cat=guessCategory(note||cleanS,true);
+ return{amount:parseFloat(numStr.replace(',','.')),currency:c,category:cat,note:note||cat,income:/(راتب|وارد|قبضت|استلمت|دخل|حوالة|مكافأة|هدية مالية)/.test(cleanS),date:/(أمس|امس)/.test(cleanS)?dAgo(1):today(),forcedMethod};
+}
+
+function quickPreview(v){
+ const p=parseQuick(v);if(!v.trim())return'';if(!p)return'اكتب المبلغ أيضاً، مثال: فروج 2 كيلو 1080 سوري';
+ const m=p.forcedMethod||(QB_METHOD!=='auto'?QB_METHOD:pickMethod(p.currency,p.amount,p.income));
+ return(p.income?'وارد':'مصروف')+' · '+fmt(p.amount,p.currency)+(m?' · '+MET[m]:'')+' · '+(p.income?'':p.category+' · ')+esc(p.note)+(p.date!==today()?' · أمس':'');
+}
+
+function pickMethod(c,amt,isIncome){
+ const pref=(S.lastMethodByCurrency&&S.lastMethodByCurrency[c])||S.lastMethod;
+ if(isIncome)return(pref&&pref!=='stash')?pref:(S.wallets[c].electronic>=S.wallets[c].cash?'electronic':'cash');
+ if(pref&&pref!=='stash'&&S.wallets[c][pref]>=amt)return pref;
+ return['electronic','cash'].sort((a,b)=>S.wallets[c][b]-S.wallets[c][a]).find(k=>S.wallets[c][k]>=amt)||null;
+}
+
+function quickSave(){
+ const el=$('#qb');if(!el)return;const p=parseQuick(el.value);if(!p)return toast('اكتب المبلغ مع الوصف، مثال: قهوة 3 دولار');
+ const type=p.income?'income':'expense',c=p.currency;
+ let m=p.forcedMethod||(QB_METHOD!=='auto'?QB_METHOD:pickMethod(c,p.amount,p.income));
+ if(type==='expense'&&(!m||S.wallets[c][m]<p.amount))return toast('الرصيد غير كافٍ في '+CUR[c].n+(m?' ('+MET[m]+')':'')+'. غيّر الوسيلة أو حدّث الأرصدة');
+ S.wallets[c][m]+=type==='income'?p.amount:-p.amount;
+ S.lastMethod=m;S.lastMethodByCurrency[c]=m;
+ S.transactions.push({id:uid(),createdAt:new Date().toISOString(),type,amount:p.amount,currency:c,method:m,usdValue:toUSD(p.amount,c),fxSnapshot:{...S.settings.fx},date:p.date,category:type==='expense'?p.category:undefined,note:p.note});
+ save();render();
+ const mt=metrics(),td=exps(t=>t.date===today()).reduce((a,t)=>a+txUSD(t),0);
+ toast(type==='income'?'تم تسجيل الوارد ✓ ('+MET[m]+')':(mt.safe>0&&rate(DC())>0?'تم ('+MET[m]+') ✓ · المتبقي اليوم ≈ '+fd(Math.max(0,mt.safe-td)):'تم تسجيل المصروف ✓'));
+}
+
+function addModal(tab){
+ tab=tab||'expense';const d=$('#dlg');
+ const cs=(id,sel)=>'<select id="'+id+'">'+opts(CUR,sel||DC())+'</select>';
+ const defM=pickMethod(DC(),0,tab==='income')||'cash';
+ const body=tab==='transfer'
+ ?'<div class="f"><div><label>المبلغ</label><input id="a" type="number" step="any"></div><div><label>من عملة</label>'+cs('c')+'</div><div><label>إلى عملة</label>'+cs('c2',DC()==='USD'?'TRY':'USD')+'</div><div><label>عمولة ٪</label><input id="fee" type="number" value="0"></div><div><label>من محفظة</label><select id="m">'+opts(MET,'electronic')+'</select></div><div><label>إلى محفظة</label><select id="m2">'+opts(MET,'cash')+'</select></div><div class="w s mu" id="pv"></div></div>'
+ :'<div class="f"><div class="w"><label>✨ إدخال سريع (مثال: فروج 2 كيلو 1080 سوري)</label><input id="qk" placeholder="اكتب جملة وسنفهمها"></div><div><label>المبلغ</label><input id="a" type="number" step="any"></div><div><label>العملة</label>'+cs('c')+'</div><div><label>الوسيلة</label><select id="m">'+opts(MET,defM)+'</select></div>'+(tab==='expense'?'<div><label>الفئة</label><select id="cat">'+Object.keys(CATS).map(k=>'<option>'+esc(k)+'</option>').join('')+'</select></div>':'')+'<div class="w"><label>ملاحظة</label><input id="note"></div>'+(tab==='expense'?'<div><label>سعر التاجر المعروض (اختياري)</label><input id="pra" type="number" step="any"></div><div><label>عملة السعر</label>'+cs('prc')+'</div><div class="w s mu" id="prv"></div>':'')+'<div class="w"><label>التاريخ</label><input id="dt" type="date" value="'+today()+'"></div></div>';
+ d.innerHTML='<div class="tabs">'+[['expense','مصروف'],['income','وارد'],['transfer','صرافة']].map(([k,l])=>'<button class="'+(tab===k?'on':'')+'" data-tab="'+k+'">'+l+'</button>').join('')+'</div>'+body+'<div class="row" style="margin-top:14px"><button class="btn g2" data-close>إلغاء</button><button class="btn" id="ok">حفظ</button></div>';
+ d.showModal();d.dataset.tab=tab;
+ const qk=$('#qk');if(qk)qk.oninput=()=>{const p=parseQuick(qk.value);if(!p)return;$('#a').value=p.amount;$('#c').value=p.currency;if($('#cat'))$('#cat').value=p.category;$('#note').value=p.note;const mm=p.forcedMethod||pickMethod(p.currency,p.amount,tab==='income');if(mm)$('#m').value=mm};
+ if($('#c')&&tab!=='transfer')$('#c').onchange=()=>{const mm=pickMethod($('#c').value,+$('#a').value||0,tab==='income');if(mm)$('#m').value=mm};
+ const pv=()=>{const a=+$('#a').value,f=$('#c').value,t=$('#c2').value,r=conv(a,f,t),box=$('#pv');if(box)box.textContent=r===null?'حدّث أسعار الصرف من الإعدادات.':a>0?'سيُضاف '+fmt(r*(1-(+$('#fee').value||0)/100),t):''};
+ if(tab==='transfer')['a','c','c2','fee'].forEach(i=>$('#'+i).oninput=pv);
+ $('#ok').onclick=()=>submitAdd(tab);
+}
+
+function submitAdd(tab){
+ const a=+$('#a').value,c=$('#c').value,m=$('#m').value;if(!(a>0))return toast('أدخل مبلغاً صحيحاً');
+ const base={id:uid(),createdAt:new Date().toISOString(),amount:a,currency:c,method:m,usdValue:toUSD(a,c),fxSnapshot:{...S.settings.fx}};
+ if(tab==='transfer'){
+  const t=$('#c2').value,m2=$('#m2').value,fee=+$('#fee').value||0,r=conv(a,c,t);
+  if(r===null)return toast('أدخل أسعار الصرف أولاً');
+  if(S.wallets[c][m]<a)return toast('الرصيد غير كافٍ');
+  const net=r*(1-fee/100);S.wallets[c][m]-=a;S.wallets[t][m2]+=net;
+  S.transactions.push({...base,type:'transfer',date:today(),targetAmount:net,targetCurrency:t,targetMethod:m2,feePercent:fee});
+ }else{
+  if(tab==='expense'){if(S.wallets[c][m]<a)return toast('الرصيد غير كافٍ في هذه المحفظة');S.wallets[c][m]-=a}
+  else S.wallets[c][m]+=a;
+  S.lastMethod=m;if(m!=='stash')S.lastMethodByCurrency[c]=m;
+  const pa=$('#pra')?+$('#pra').value:0;
+  S.transactions.push({...base,type:tab,date:$('#dt').value||today(),category:tab==='expense'?$('#cat').value:undefined,priceAmount:pa>0?pa:undefined,priceCurrency:pa>0?$('#prc').value:undefined,note:$('#note').value.trim()||(tab==='income'?'مبلغ وارد':'')});
+ }
+ save();$('#dlg').close();render();toast('تم الحفظ ✓');
+}
+
+function undo(id){
+ const t=S.transactions.find(x=>x.id===id);if(!t)return;const w=S.wallets;
+ if(t.type==='expense')w[t.currency][t.method]+=t.amount;
+ else if(t.type==='income')w[t.currency][t.method]-=t.amount;
+ else if(t.type==='transfer'){w[t.currency][t.method]+=t.amount;w[t.targetCurrency][t.targetMethod]-=t.targetAmount}
+ else if(t.type==='loan_out'){w[t.currency][t.method]+=t.amount;S.debts=S.debts.filter(d=>d.id!==t.debtId)}
+ else if(t.type==='debt_payment'){const d=S.debts.find(x=>x.id===t.debtId);if(d)d.remaining+=t.amount;w[t.currency][t.method]+=t.debtType==='receivable'?-t.amount:t.amount}
+ const g=t.goalId&&S.goals.find(x=>x.id===t.goalId);if(g)g.saved=Math.max(0,g.saved-t.amount);
+ S.transactions=S.transactions.filter(x=>x.id!==id);save();render();toast('تم التراجع وإعادة الرصيد');
+}
+
+function debtModal(){
+ const d=$('#dlg');
+ d.innerHTML='<h2>دين جديد</h2><div class="f"><div class="w"><label>النوع</label><select id="dt2"><option value="receivable">لي عند الناس</option><option value="payable">عليّ للناس</option></select></div><div><label>الشخص</label><input id="dp"></div><div><label>المبلغ</label><input id="da" type="number" step="any"></div><div><label>العملة</label><select id="dc">'+opts(CUR,DC())+'</select></div><div><label>المحفظة</label><select id="dm">'+opts(MET,'electronic')+'</select></div><div class="w"><label>تاريخ الاستحقاق (اختياري)</label><input id="dd" type="date"></div><div class="w"><label><input id="dx" type="checkbox" style="width:auto" checked> أثّر على رصيد المحفظة (خصم عند السلفة / إضافة عند الاقتراض)</label></div></div><div class="row" style="margin-top:14px"><button class="btn g2" data-close>إلغاء</button><button class="btn" id="ok">حفظ</button></div>';
+ d.showModal();
+ $('#ok').onclick=()=>{
+  const type=$('#dt2').value,p=$('#dp').value.trim(),a=+$('#da').value,c=$('#dc').value,m=$('#dm').value,fx=$('#dx').checked;
+  if(!p||!(a>0))return toast('أدخل اسماً ومبلغاً');
+  if(type==='receivable'&&fx&&S.wallets[c][m]<a)return toast('الرصيد غير كافٍ');
+  const id=uid();S.debts.push({id,type,person:p,total:a,remaining:a,currency:c,date:today(),dueDate:$('#dd').value,disbursed:type==='receivable'&&fx,disbursementMethod:m,createdAt:new Date().toISOString()});
+  if(fx){S.wallets[c][m]+=type==='receivable'?-a:a;if(type==='receivable')S.transactions.push({id:uid(),type:'loan_out',date:today(),createdAt:new Date().toISOString(),amount:a,currency:c,method:m,person:p,debtId:id,usdValue:toUSD(a,c),note:'تسليم سلفة'})}
+  save();d.close();render();toast('تم تسجيل الدين');
+ };
+}
+
+function payModal(id){
+ const dbt=S.debts.find(x=>x.id===id),d=$('#dlg');
+ d.innerHTML='<h2>دفعة — '+esc(dbt.person)+'</h2><div class="f"><div><label>المبلغ (المتبقي '+fmt(dbt.remaining,dbt.currency)+')</label><input id="pa" type="number" step="any" value="'+dbt.remaining+'"></div><div><label>المحفظة</label><select id="pm">'+opts(MET,dbt.disbursementMethod||'cash')+'</select></div></div><div class="row" style="margin-top:14px"><button class="btn g2" data-close>إلغاء</button><button class="btn" id="ok">حفظ</button></div>';
+ d.showModal();
+ $('#ok').onclick=()=>{
+  const a=Math.min(+$('#pa').value,dbt.remaining),m=$('#pm').value;if(!(a>0))return toast('مبلغ غير صحيح');
+  if(dbt.type==='payable'&&S.wallets[dbt.currency][m]<a)return toast('الرصيد غير كافٍ');
+  S.wallets[dbt.currency][m]+=dbt.type==='receivable'?a:-a;dbt.remaining-=a;
+  S.transactions.push({id:uid(),type:'debt_payment',debtId:dbt.id,debtType:dbt.type,person:dbt.person,date:today(),createdAt:new Date().toISOString(),amount:a,currency:dbt.currency,method:m,usdValue:toUSD(a,dbt.currency)});
+  save();d.close();render();toast('تم تسجيل الدفعة');
+ };
+}
+
+const STOP=['بدي','بدّي','اريد','أريد','شو','رأيك','رايك','هل','ممكن','اشتري','أشتري','اشتريها','شراء','لازم','ب','بسعر','بـ','حوالي','تقريبا','تقريباً','ضروري','كمالي','نفسي','اختياري','ضرورة','لي','أن','ان','و'];
+function parseAsk(s){
+ const p=parseQuick(s);if(!p)return null;
+ const nm=s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\d+(?:[.,]\d+)?/,' ').replace(/(₺|\$|دولار|ليرة تركية|ليرة سورية|ليرة|تركي|سوري|ل\.?س|usd|try|syp)/gi,' ').replace(/[؟?!،,]/g,' ').split(/\s+/).filter(w=>w&&!STOP.includes(w)).join(' ');
+ return{...p,name:nm||p.note,imp:/(ضروري|ضرورة|مضطر)/.test(s)?'essential':/(كمالي|نفسي|اختياري)/.test(s)?'optional':'normal'};
+}
+
+function consult(p){
+ const m=metrics(),c=toUSD(p.amount,p.currency);
+ if(!(c>0))return{lv:'a',t:'أحتاج سعر صرف '+CUR[p.currency].n+' لأقارنه بأموالك. أدخله من الإعدادات ثم اسألني مجدداً.',l:[],s:[]};
+ const cushion=m.r14*30,free=m.liquid-m.pay-m.reserve-m.r14*m.left,hard=m.liquid-m.pay,after=m.liquid-c,runAfter=m.r14>0?Math.floor(after/m.r14):null,have=['cash','electronic'].reduce((s,k)=>s+S.wallets[p.currency][k],0),nd=netDaily();
+ const l=[],s=[];
+ if(m.liquid>0)l.push('سعره '+fd(c)+' أي '+Math.round(c/m.liquid*100)+'٪ من سيولتك ('+fd(m.liquid)+').');
+ l.push(free>=c?'بعد الشراء يبقى معك '+fd(after)+' إجمالاً (هامش الشهر '+fd(free-c)+').':'ينقصك '+fd(c-Math.max(0,free))+' ليبقى الشراء مريحاً دون ضغط على باقي الشهر.');
+ if(runAfter!==null)l.push('بعد الشراء تكفيك السيولة نحو '+Math.max(0,runAfter)+' يوماً بمعدل إنفاقك الحالي ('+fd(m.r14)+'/يوم)'+(runAfter<30?' — أي أقل من مصروف شهر كامل ('+fd(cushion)+').':'.'));
+ if(m.cats[p.category]>0)l.push('أنفقت هذا الشهر على «'+p.category+'» '+fd(m.cats[p.category])+' أصلاً.');
+ if(m.pay>0)l.push('عليك ديون بقيمة '+fd(m.pay)+' وهي محسوبة من سيولتك.');
+ const g=(S.goals||[]).find(x=>x.saved<x.target);if(g&&free<c)l.push('هدف الادخار «'+g.name+'» ما زال ناقصاً '+fmt(g.target-g.saved,g.currency)+'.');
+ if(have<p.amount)l.push('رصيدك بـ'+CUR[p.currency].n+' ('+fmt(have,p.currency)+') لا يكفي مباشرة؛ ستحتاج صرف عملة قبل الدفع.');
+ let lv,t0;
+ if(hard<c){lv='r';t0=p.imp==='essential'?'🚨 ضروري لكن سيولتك لا تكفيه الآن. تحتاج تدبير المبلغ أو تحصيل ديونك أولاً.':'🛑 لا أنصح بالشراء الآن؛ سيولتك بعد الديون لا تغطيه.'}
+ else if(free>=c&&(runAfter===null||runAfter>=30)){
+  if(p.imp==='optional'&&m.liquid>0&&c/m.liquid>0.3){lv='a';t0='⏳ ممكن، لكنه كمالي ويستهلك أكثر من ثلث سيولتك.'}
+  else{lv='g';t0='✅ نعم، الوقت مناسب. وضعك المالي يتحمل الشراء مع بقاء احتياط شهر كامل.'}
+ }else if(free>=c&&runAfter!==null&&runAfter<30){
+  lv='a';t0='⏳ السيولة تكفيه نظرياً، لكن المتبقي بعدها ('+fd(after)+') أقل من مصروف شهر كامل؛ قد تتضايق الشهر القادم.';
+ }else{
+  lv='a';t0=p.imp==='essential'?'⚠️ ضروري ويمكن تنفيذه، لكنه سيضغط على ميزانيتك.':'⏳ ممكن لكنه يضغطك. الأفضل تأجيله أو انتظار وارد إضافي.';
+ }
+ if(runAfter!==null&&runAfter<30&&hard>=c)s.push('للمحافظة على أمان شهر كامل بعد الشراء، تحتاج ≈ '+fd(Math.max(0,cushion-(after-m.pay)))+' وارد إضافي أو تأجيل بسيط.');
+ if(free<c&&nd>0)s.push('بمعدل فائضك آخر 30 يوماً يصبح مريحاً بعد ≈ '+Math.ceil((c-Math.max(0,free))/nd)+' يوماً.');
+ if(p.imp!=='essential'&&lv!=='g')s.push('جرّب قاعدة الانتظار 48 ساعة؛ إذا بقيت تريده بعدها فهو مستحق.');
+ return{lv,t:t0,l,s,act:{name:p.name,amount:p.amount,currency:p.currency,category:p.category,priority:p.imp}};
+}
+
+const has=(n,...w)=>w.some(x=>n.includes(NZ(x)));
+const mStart=()=>monthKey()+'-01';
+const mkAgo=i=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const spendIn=(f,to)=>{const o={tot:0,n:0,cats:{}};exps(t=>t.date>=f&&(!to||t.date<=to)).forEach(t=>{const v=txUSD(t);o.tot+=v;o.n++;const k=t.category||'أخرى';o.cats[k]=(o.cats[k]||0)+v});return o};
+const incIn=(f,to)=>S.transactions.filter(t=>t.type==='income'&&t.date>=f&&(!to||t.date<=to)).reduce((s,t)=>s+txUSD(t),0);
+const pc=(a,b)=>b>0?Math.round(a/b*100):0;
+function period(n){if(has(n,'اليوم'))return[today(),null,'اليوم'];if(has(n,'امس'))return[dAgo(1),dAgo(1),'أمس'];if(has(n,'اسبوع'))return[dAgo(6),null,'آخر 7 أيام'];if(has(n,'الماضي','السابق'))return[mkAgo(1)+'-01',mkAgo(1)+'-31','الشهر الماضي'];if((' '+n+' ').match(/ (سنه|عام|سنوي|سنويا) /))return[dAgo(364),null,'آخر سنة'];return[mStart(),null,'هذا الشهر']}
+const need0=()=>'أحتاج أسعار الصرف من الإعدادات لأحسب بدقة.';
+const R=(lv,t,l,s)=>({lv,t,l:l||[],s:s||[]});
+
+function hSearch(n){
+ const[f,to,lab]=period(n);let cat=null;
+ for(const k of Object.keys(CATS))if(k!=='أخرى'&&(n.includes(NZ(k))||CATS[k].some(w=>n.includes(NZ(w))))){cat=k;break}
+ const mm=/(?:على|عن)\s+(\S+)/.exec(n),term=mm?mm[1].replace(/^ال/,''):'';
+ let L=exps(t=>t.date>=f&&(!to||t.date<=to)),what='كل المصاريف';
+ if(cat){L=L.filter(t=>t.category===cat);what='«'+cat+'»'}else if(term&&!has(n,'كل شي')){const l2=L.filter(t=>NZ(t.note||'').includes(term));if(l2.length){L=l2;what='«'+term+'»'}}
+ const tot=L.reduce((s,t)=>s+txUSD(t),0);
+ if(!L.length)return R('a','لا توجد مصاريف مطابقة '+lab+'.',[],['جرّب صياغة مثل: كم صرفت على الطعام هذا الشهر؟']);
+ const all=spendIn(f,to).tot,l=['عدد العمليات '+L.length+' بمتوسط '+fd(tot/L.length)+' للعملية.',all>0&&what!=='كل المصاريف'?'تمثل '+pc(tot,all)+'٪ من مجمل مصروفك في الفترة.':'مجموع مصروفك '+lab+' '+fd(all)+'.'];
+ if(cat&&S.budgets&&S.budgets[cat]){const lim=toUSD(S.budgets[cat].amount,S.budgets[cat].currency);if(lim>0)l.push('ميزانيتك لهذا البند '+fmt(S.budgets[cat].amount,S.budgets[cat].currency)+' (استهلكت '+pc(tot,lim)+'٪).')}
+ return R('g','صرفت على '+what+' '+lab+': '+fd(tot),l);
+}
+function hCompare(){const m=metrics(),pm=mkAgo(1),a=spendIn(mStart()),b=spendIn(pm+'-01',pm+'-31'),dpm=new Date(+pm.slice(0,4),+pm.slice(5),0).getDate();if(!(b.tot>0))return R('a','لا توجد بيانات كافية عن الشهر الماضي للمقارنة.',['سجّل مصاريفك بانتظام وسأقارن لك تلقائياً.']);const da=a.tot/m.day,db=b.tot/dpm,ch=db>0?Math.round((da/db-1)*100):0,ic=Object.keys(Object.assign({},a.cats,b.cats)).map(k=>[k,(a.cats[k]||0)/m.day-(b.cats[k]||0)/dpm]).sort((x,y)=>y[1]-x[1]);const l=['الشهر الماضي: '+fd(b.tot)+' (بمعدل '+fd(db)+' يومياً). هذا الشهر حتى الآن: '+fd(a.tot)+' (بمعدل '+fd(da)+' يومياً).','معدلك اليومي '+(ch>=0?'ارتفع ':'انخفض ')+Math.abs(ch)+'٪ مقارنة بالشهر الماضي.'];if(ic[0]&&ic[0][1]>0)l.push('أكبر ارتفاع في «'+ic[0][0]+'» بنحو '+fd(ic[0][1])+' يومياً.');if(ic.length>1&&ic[ic.length-1][1]<0)l.push('أكبر انخفاض في «'+ic[ic.length-1][0]+'».');return R(ch>15?'a':'g',ch>15?'إنفاقك أعلى من الشهر الماضي':'إنفاقك مستقر أو أفضل من الشهر الماضي',l,ch>15&&ic[0]&&ic[0][1]>0?['ابدأ بتخفيض «'+ic[0][0]+'»؛ هو سبب معظم الزيادة.']:[])}
+function hGoal(q,n){const mm=/(\d+(?:\.\d+)?)\s*(شهر|اشهر|شهور|سنه|سنوات|اسبوع)/.exec(n);let months=null,q2=n;if(mm){months=+mm[1]*(/سن/.test(mm[2])?12:1);q2=n.replace(mm[0],' ')}const p=parseQuick(q2);if(!p)return null;const c=toUSD(p.amount,p.currency);if(!(c>0))return R('a',need0());const net=Math.max(0,netDaily()*30);if(months){const need=c/months,l=['لجمع '+fmt(p.amount,p.currency)+' خلال '+months+' شهر تحتاج ادخار '+fd(need)+' شهرياً.','متوسط فائضك الشهري آخر 30 يوماً (وارد − مصروف): '+fd(net)+'.'];return need<=net?R('g','هدف واقعي ✅',l.concat(['فائضك الحالي يغطيه، حوّل المبلغ للمخبأ فور استلام الوارد.'])):R('a','يحتاج جهداً إضافياً',l,['ينقصك '+fd(need-net)+' شهرياً: خفّض نحو '+fd((need-net)/30)+' يومياً، أو مدّد المدة إلى '+(net>0?Math.ceil(c/net):'—')+' شهراً.'])}return net>0?R('g','تجمع المبلغ بعد نحو '+Math.ceil(c/net)+' شهر',['الهدف '+fd(c)+' وفائضك الشهري الحالي '+fd(net)+'.'],['أخبرني بالمدة التي تريدها (مثال: خلال 6 أشهر) لأحسب لك الادخار المطلوب شهرياً.']):R('r','لا فائض حالياً لجمعه',['إنفاقك آخر 30 يوماً يساوي دخلك أو يزيد.'],['ابدأ بتخفيض الكماليات أو زيادة الدخل ثم أعد السؤال.'])}
+function hSave(q,n){const m=metrics(),mc=/(\d+(?:\.\d+)?)\s*(?:٪|%|بالمئه|بالمية)/.exec(n),pct=mc?Math.min(60,+mc[1]):15,mon=m.r14*30;if(!(mon>0))return R('a','لا أستطيع اقتراح توفير قبل أن تسجّل مصاريفك.',[],['سجّل مصاريف عدة أيام ثم اسألني.']);const tg=mon*pct/100,cats=Object.entries(m.cats).filter(([k])=>!['منزل وفواتير','صحة ودواء','تعليم'].includes(k)).sort((a,b)=>b[1]-a[1]).slice(0,3),l=['مصروفك الشهري المتوقع ≈ '+fd(mon)+'، فتوفير '+pct+'٪ يعني ≈ '+fd(tg)+' شهرياً (≈ '+fd(tg/30)+' يومياً).'];let got=0;cats.forEach(([k,v])=>{const cut=(ESS.includes(k)?0.1:0.25)*v;got+=cut;l.push('«'+k+'» ('+fd(v)+' هذا الشهر): خفضه '+(ESS.includes(k)?10:25)+'٪ يوفر ≈ '+fd(cut)+'.')});return R(got>=tg?'g':'a',got>=tg?'هدفك قابل للتحقيق ✅':'هدف طموح بعض الشيء',l,[got>=tg?'اجعل التوفير تلقائياً: حوّل '+fd(tg)+' للمخبأ أو لهدف ادخار فور كل وارد.':'التخفيضات تغطي '+fd(got)+' فقط؛ ارفع الدخل أو راجع المصاريف الثابتة لسد '+fd(tg-got)+'.'])}
+function hDebt(){const m=metrics(),P=S.debts.filter(d=>d.type==='payable'&&d.remaining>0).sort((a,b)=>(a.dueDate||'9')<(b.dueDate||'9')?-1:toUSD(a.remaining,a.currency)-toUSD(b.remaining,b.currency)),l=[];if(!P.length)return R('g','لا ديون عليك حالياً 👏',m.recv>0?['لك عند الناس '+fd(m.recv)+'، تابع تحصيلها.']:[]);P.forEach((d,i)=>l.push((i+1)+'. '+d.person+': '+fmt(d.remaining,d.currency)+(d.dueDate?' (استحقاق '+d.dueDate+')':'')));const net=Math.max(0,netDaily()*30),s=['رتّب السداد: الأقرب استحقاقاً أولاً ثم الأصغر لتنجز بسرعة وتخفف الضغط.'];l.push('إجمالي ما عليك '+fd(m.pay)+(net>0?'، وبفائضك الشهري '+fd(net)+' تسدده خلال ≈ '+Math.ceil(m.pay/net)+' شهر.':'، ولا فائض شهري حالياً.'));if(m.recv>0)s.push('حصّل ما لك عند الناس ('+fd(m.recv)+') ووجّهه للسداد.');return R(m.liquid<m.pay?'r':'a','خطة سداد ديونك',l,s)}
+function hFx(){const tot=wTotalUSD(['cash','electronic','stash']),l=[],s=[],ex={};if(!(tot>0))return R('a','أدخل أرصدتك وأسعار الصرف أولاً من الإعدادات.');exps(t=>t.date>=dAgo(30)).forEach(t=>{ex[t.currency]=(ex[t.currency]||0)+txUSD(t)});const et=Object.values(ex).reduce((a,b)=>a+b,0);Object.keys(CUR).forEach(c=>{const b=['cash','electronic','stash'].reduce((s,k)=>s+S.wallets[c][k],0),h=pc(toUSD(b,c),tot),e=pc(ex[c]||0,et);if(b>0||e>0){l.push(CUR[c].n+': '+h+'٪ من أموالك ('+fmt(b,c)+')، و'+e+'٪ من مصروفك.');if(c!=='USD'&&h>e+25&&h>35){const need1mo=(ex[c]||0)*rate(c),surplus=Math.max(0,b-need1mo*1.5);s.push('تحتفظ بـ'+h+'٪ من أموالك بـ'+CUR[c].n+'. مصروف شهر ونصف يكفيه ≈ '+fmt(need1mo*1.5,c)+(surplus>0?'؛ الفائض ('+fmt(surplus,c)+' ≈ '+fd(toUSD(surplus,c))+') يُستحسن التفكير بتحويل جزء منه للدولار لحفظ القيمة.':''));}}});fxRep().forEach(r=>l.push(r.txt));s.push('وزّع التحويل على دفعات وقارن سعر السوق قبل التنفيذ.');return R('a','قراءة لتعرّضك للعملات',l,s)}
+function hEmerg(){const m=metrics(),mon=m.r14*30;if(!(mon>0))return R('a','سجّل مصاريفك أولاً لأحسب كم تكفيك أموالك.');const all=m.liquid+m.stash,mo=all/mon,l=['أموالك ('+fd(all)+') تكفي نحو '+mo.toFixed(1)+' شهر من إنفاقك الحالي ('+fd(mon)+' شهرياً).','الهدف الشائع لصندوق الطوارئ: 3 إلى 6 أشهر، أي '+fd(mon*3)+' إلى '+fd(mon*6)+'.'],net=netDaily()*30;return R(mo>=3?'g':mo>=1?'a':'r',mo>=3?'صندوق طوارئك جيد ✅':'صندوق طوارئك يحتاج تقوية',l,mo<3?['ينقصك '+fd(mon*3-all)+' للوصول لـ 3 أشهر'+(net>0?' (≈ '+Math.ceil((mon*3-all)/net)+' شهر بفائضك الحالي).':'.'),'أنشئ هدفاً باسم «صندوق طوارئ» من تبويب التخطيط.']:[])}
+function hForecast(){const m=metrics(),rem=m.r14*m.left,end=m.liquid-rem-m.pay;return R(end>=0?'g':'r','توقعي لنهاية الشهر',['متبقي '+m.left+' يوماً، وبمعدلك '+fd(m.r14)+' يومياً ستصرف ≈ '+fd(rem)+'.','إجمالي مصروف الشهر المتوقع ≈ '+fd(m.proj)+'.','سيولتك المتوقعة بعد ذلك والديون ≈ '+fd(end)+'.'],end<0?['السيولة لن تكفي: اخفض إنفاقك اليومي إلى ≈ '+fd(Math.max(0,(m.liquid-m.pay)/m.left))+' أو حصّل ديونك.']:m.safe>0?['السقف المتوازن لك '+fd(m.safe)+' يومياً مع إبقاء احتياط للشهر القادم.']:[])}
+function hBudget(){const d30=dAgo(30),inc=incIn(d30),sp=spendIn(d30),needs=Object.entries(sp.cats).filter(([k])=>ESS.includes(k)).reduce((s,[,v])=>s+v,0),wants=sp.tot-needs,sv=inc-sp.tot;if(!(inc>0))return R('a','سجّل وارداً أولاً لأقارن توزيع دخلك بقاعدة 50/30/20.');return R(sv/inc>=0.2?'g':'a','توزيع دخلك آخر 30 يوماً مقابل 50/30/20',['احتياجات: '+pc(needs,inc)+'٪ (المرجع 50٪)','رغبات: '+pc(wants,inc)+'٪ (المرجع 30٪)','ادخار/فائض: '+Math.round(sv/inc*100)+'٪ (المرجع 20٪)','الدخل '+fd(inc)+' والمصروف '+fd(sp.tot)+'.'])}
+function hIncome(){const a=[0,1,2].map(i=>incIn(mkAgo(i)+'-01',mkAgo(i)+'-31')),nz=a.filter(x=>x>0);if(!nz.length)return R('a','لا وارد مسجل آخر 3 أشهر.');const min=Math.min(...nz),avg=nz.reduce((x,y)=>x+y,0)/nz.length,vol=(Math.max(...nz)-min)/Math.max(avg,1);return R(vol>0.4?'a':'g','تحليل دخلك',['هذا الشهر '+fd(a[0])+'، الماضي '+fd(a[1])+'، قبله '+fd(a[2])+'.','المتوسط ≈ '+fd(avg)+' وأدنى شهر '+fd(min)+'.'])}
+function hLargest(n){const[f,to,lab]=period(n),L=exps(t=>t.date>=f&&(!to||t.date<=to)).sort((a,b)=>txUSD(b)-txUSD(a)).slice(0,3);return L.length?R('g','أكبر مصاريفك '+lab,L.map((x,i)=>(i+1)+'. '+(x.note||x.category||'مصروف')+': '+fmt(x.amount,x.currency)+' ('+x.date+')')):R('a','لا مصاريف '+lab+'.')}
+function hWhatIf(q,n){const p=parseQuick(n);if(!p)return R('a','حدّد المبلغ، مثال: ماذا لو وفرت 5 دولار يومياً؟');const c=toUSD(p.amount,p.currency);if(!(c>0))return R('a',need0());const mon=has(n,'شهري','شهريا','بالشهر'),pd=mon?c/30:c,l=['توفير '+fd(pd)+' يومياً = '+fd(pd*30)+' شهرياً = '+fd(pd*365)+' سنوياً.'],g=(S.goals||[]).find(x=>x.saved<x.target),nd=netDaily(),s=[];if(g){const left=toUSD(g.target-g.saved,g.currency);l.push('هدف «'+g.name+'»: '+(nd>0?'من ≈ '+Math.ceil(left/nd)+' يوماً إلى ≈ '+Math.ceil(left/(nd+pd))+' يوماً.':'يصبح قابلاً للتحقيق في ≈ '+Math.ceil(left/pd)+' يوماً.'))}else s.push('أنشئ هدف ادخار من تبويب التخطيط لأربط هذا التوفير به.');return R('g','أثر التوفير',l,s)}
+function hSummary(){const m=metrics(),l=['سيولتك '+fd(m.liquid)+' ومخبؤك '+fd(m.stash)+'، وعليك '+fd(m.pay)+' ولك '+fd(m.recv)+'.','أنفقت هذا الشهر '+fd(m.spent)+' ووردك '+fd(m.inc)+'، والسقف المتوازن يومياً '+fd(m.safe)+' لباقي '+m.left+' يوماً.'];if(m.runway!==null)l.push('سيولتك تكفي ≈ '+m.runway+' يوماً بمعدل إنفاقك.');const ins=insights(m).filter(x=>!/^✨/.test(x[0])).slice(0,3).map(x=>x[1]);return R(m.safe>0&&(m.runway===null||m.runway>=m.left)?'g':'a','تحليل وضعك المالي',l,ins)}
+function hTop(){const m=metrics(),e=Object.entries(m.cats).sort((a,b)=>b[1]-a[1]).slice(0,3);return e.length?R('g','أكبر بنود إنفاقك هذا الشهر',e.map(([k,v])=>k+': '+fd(v)+' ('+pc(v,m.spent)+'٪)'),['راقب أول بند؛ أي توفير فيه يظهر أثره بسرعة.']):R('a','لا مصاريف هذا الشهر بعد.')}
+function hSafe(){const m=metrics(),td=exps(x=>x.date===today()).reduce((a,x)=>a+txUSD(x),0);return R(m.safe>0?'g':'r',m.safe>0?'تقدر تصرف اليوم نحو '+fd(Math.max(0,m.safe-td)):'ميزانيتك مضغوطة، لا يوجد هامش آمن للصرف.',['حدّك اليومي المتوازن '+fd(m.safe)+' وصرفت اليوم '+fd(td)+'.'])}
+
+const KB=[
+{k:['تضخم','غلاء','ارتفاع الاسعار'],t:'التضخم',l:['ارتفاع عام في الأسعار يقلل قدرتك الشرائية: نفس المبلغ يشتري أقل مع الوقت.','المال المحفوظ نقداً بعملة تتضخم يخسر قيمته بصمت، فالادخار وحده لا يكفي؛ المهم حفظ القيمة.'],f:()=>{const L=fxRep().map(r=>r.txt);return L[0]}},
+{k:['سعر الصرف','تعويم','انخفاض العمله','تدهور'],t:'سعر الصرف',l:['سعر عملة مقابل أخرى، يتأثر بالتضخم والطلب والسياسة النقدية.','انخفاض عملتك يقلل قيمة مدخراتك بها، وارتفاعها يزيد قيمة ما تحتفظ به بغيرها.']},
+{k:['صندوق الطوارئ','طوارئ'],t:'صندوق الطوارئ',l:['مبلغ سائل يغطي 3 إلى 6 أشهر من مصاريفك الأساسية لمواجهة أي ظرف مفاجئ.'],f:()=>{const m=metrics(),mon=m.r14*30;return mon>0?'عندك حالياً ≈ '+((m.liquid+m.stash)/mon).toFixed(1)+' شهر من الإنفاق.':null}},
+{k:['فائده مركبه','قاعده 72'],t:'الفائدة المركبة',l:['الربح على أصل المال وعلى الأرباح السابقة معاً، فينمو بتسارع مع الزمن.','قاعدة 72: اقسم 72 على نسبة العائد السنوي لتعرف سنوات مضاعفة المال.']},
+{k:['تنويع'],t:'التنويع',l:['توزيع أموالك على عملات وأصول مختلفة حتى لا يضرب تراجع واحد كل مدخراتك.']},
+{k:['استثمار','اسهم','ذهب','عقار'],t:'الاستثمار للمبتدئ',l:['قبل الاستثمار: سدّد الديون الغالية وكوّن صندوق طوارئ، ثم استثمر مبلغاً تتحمل تقلبه.']},
+{k:['ميزانيه'],t:'إعداد ميزانية',l:['اعرف دخلك الفعلي، وحدد سقفاً للفئات المتغيرة مثل الطعام والتسالي، وادّخر أولاً.']}
+];
+function hKB(n){let best=null,sc=0;KB.forEach(e=>{const s=e.k.filter(x=>n.includes(NZ(x))).reduce((a,x)=>a+NZ(x).length,0)+(n.includes(NZ(e.t))?1:0);if(s>sc){sc=s;best=e}});if(!best)return null;const x=best.f?best.f():null;return R('g',best.t,best.l.concat(x?[x]:[]))}
+function hHelp(){return R('g','أنا محللك المالي، أعمل دون إنترنت',['حلّل وضعي المالي · قارن مصروفي بالشهر الماضي','كيف أوفر 20٪؟ · كم أحتاج لأجمع 400 دولار خلال 3 أشهر؟','كيف أسدد ديوني؟ · هل أحوّل للدولار؟ · كم تكفيني أموالي؟','بدي اشتري مكيف 400 دولار · كم صرفت على الطعام؟'],['أسألك أيضاً عن ميزانياتك المحددة وتعرّضك لليرة السورية والتركية.'])}
+
+function answer(q){
+ const n=NZ(q),T=(...w)=>has(n,...w),hasCur=/(₺|\$|دولار|ليره|تركي|سوري|ل\.?س|usd|try|syp)/i.test(n);
+ const buy=/\d/.test(n)&&(hasCur||T('اشتري','شراء','بدي','اريد','اشتريها','لازم'))&&!T('كم','قديش','كيف','ليش','لماذا','وفر','توفير','ادخر','اجمع','%','٪');
+ if(buy){const p=parseAsk(q);if(p)return consult(p)}
+ if(T('شو يعني','ما هو','ما هي','اشرح','شرح','عرف')){const k=hKB(n);if(k)return k}
+ const rules=[[()=>T('ماذا لو','لو وفرت','لو خفضت','لو قللت'),()=>hWhatIf(q,n)],[()=>T('كم صرفت','كم دفعت','كم انفقت','كم صرفنا'),()=>hSearch(n)],
+ [()=>T('قارن','مقارنه','الشهر الماضي','ليش زاد','زاد صرفي'),hCompare],[()=>/\d/.test(n)&&T('اجمع','كم احتاج','كم شهر','كم يوم','هدف'),()=>hGoal(q,n)],
+ [()=>T('وفر','توفير','ادخر','اقلل','اخفض','قلل'),()=>hSave(q,n)],[()=>T('دين','ديون','اسدد','سداد'),hDebt],
+ [()=>T('طوارئ','يكفيني','تكفيني','امان مالي'),hEmerg],[()=>T('اخر الشهر','نهايه الشهر','توقع','متوقع'),hForecast],
+ [()=>T('حول','تحويل','ليره','عمله','عملات','دولار','سعر الصرف','صرافه'),hFx],[()=>T('50/30/20','توزيع الدخل','راتبي'),hBudget],
+ [()=>T('اكبر مصروف','اغلى','اكبر صرف'),()=>hLargest(n)],[()=>T('دخلي','واردي','الدخل'),hIncome],
+ [()=>(T('وين')&&T('صرف','فلوس','مصروف'))||T('اكثر شي','اكبر بند','ميزانية'),hTop],[()=>T('ملخص','وضعي','حالتي','حلل','تحليل','كيف وضعي'),hSummary],
+ [()=>T('اصرف','يومي','اليوم','متاح'),hSafe]];
+ for(const[c,h]of rules){if(c()){const r=h();if(r)return r}}
+ return hKB(n)||(T('مرحبا','هلا','سلام','ساعد','مساعدة')?hHelp():R('a','ما فهمت سؤالك بدقة',['أعمل دون إنترنت على بياناتك المسجلة وميزانياتك وسجل الصرف.'],['جرّب: «هل أحوّل للدولار؟» أو «كم صرفت على الطعام؟» أو «هل أشتري مكيف 400 دولار؟».']));
+}
+
+function actBtns(c,i){return c.act?'<div class="row2"><button class="btn sm" data-cplan="'+i+'">أضفها لخطط الشراء</button><button class="btn g2 sm" data-cbuy="'+i+'">اشتريتها الآن</button></div>':''}
+function chatHtml(c,i){
+ if(c.r==='u')return'<div class="bub">'+esc(c.t)+'</div>';
+ if(c.loading)return'<div class="card ai"><span class="s mu">⏳ المحلل يدرس بياناتك…</span></div>';
+ if(c.md)return'<div class="card ai g"><div style="font-size:14px">'+md(c.md)+'</div>'+actBtns(c,i)+'<div class="s mu" style="margin-top:8px">تحليل بالذكاء الاصطناعي من أرقامك المسجلة.</div></div>';
+ if(c.err)c={...c,l:(c.l||[]).concat(['⚠️ تعذر المحلل الذكي ('+c.err+')؛ هذا رد التحليل المحلي.'])};
+ return'<div class="card ai '+c.lv+'"><b style="font-size:14px">'+esc(c.t)+'</b>'+(c.l.length?'<ul>'+c.l.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(c.s.length?'<div class="s"><b>💡 اقتراحات</b></div><ul>'+c.s.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+actBtns(c,i)+'<div class="s mu" style="margin-top:8px">نصيحة تقديرية مبنية على بياناتك المسجلة، والقرار لك.</div></div>';
+}
+
+const r2=x=>Math.round(x*100)/100;
+function aiCard(){const A=getAI();return'<div class="card"><div class="row"><h2 style="margin:0">🧠 المحلل الاقتصادي (ذكاء اصطناعي)</h2><span class="s '+(A.on&&A.key?'g':'mu')+'">'+(A.on&&A.key?'مفعّل':'متوقف')+'</span></div><p class="s mu" style="margin:10px 0">يجيب عن أي سؤال اقتصادي ومالي اعتماداً على أرقامك. يحتاج إنترنت ومفتاح API من Anthropic.</p><div class="f"><div class="w"><label>مفتاح API</label><input id="aik" type="password" autocomplete="off" placeholder="sk-ant-..." value="'+esc(A.key||'')+'"></div><div class="w"><label>النموذج</label><input id="aim" value="'+esc(A.model||'claude-sonnet-4-5')+'"></div><div class="w"><label><input id="aion" type="checkbox" style="width:auto" '+(A.on?'checked':'')+'> تفعيل المحلل في المساعد</label></div></div><div class="row" style="margin-top:12px"><button class="btn" data-act="saveai">حفظ</button><button class="btn g2" data-act="delai">حذف المفتاح</button></div></div>'}
+
+function snapshot(){
+ const m=metrics(),W={};Object.keys(CUR).forEach(c=>W[c]=S.wallets[c]);
+ return JSON.stringify({تاريخ_اليوم:today(),عملة_العرض:DC(),سعر_الدولار_مقابل:{TRY:S.settings.fx.TRY,SYP:S.settings.fx.SYP},المحافظ_بعملاتها:W,
+ بالدولار:{سيولة:r2(m.liquid),مخبأ:r2(m.stash),لي_عند_الناس:r2(m.recv),علي_للناس:r2(m.pay),مصروف_الشهر:r2(m.spent),وارد_الشهر:r2(m.inc),معدل_الإنفاق_اليومي:r2(m.r14),السقف_اليومي_المتوازن:r2(m.safe),أيام_متبقية_بالشهر:m.left,نسبة_الادخار:S.settings.savingsPercent},
+ ميزانيات_الفئات:S.budgets||{},
+ مصروف_الشهر_حسب_الفئة:Object.fromEntries(Object.entries(m.cats).map(([k,v])=>[k,r2(v)])),
+ سجل_سعر_الصرف:(S.fxLog||[]).slice(-10),
+ الديون:S.debts.filter(d=>d.remaining>0).map(d=>({نوع:d.type==='payable'?'علي':'لي',متبقي:d.remaining,عملة:d.currency,استحقاق:d.dueDate||null})),
+ الأهداف:(S.goals||[]).map(g=>({اسم:g.name,هدف:g.target,مدخر:g.saved,عملة:g.currency,موعد:g.deadline||null})),
+ خطط_الشراء:S.plannedPurchases.map(p=>({اسم:p.name,مبلغ:p.amount,عملة:p.currency,أهمية:p.priority})),
+ آخر_الحركات:S.transactions.slice(-25).map(x=>({تاريخ:x.date,نوع:x.type,مبلغ:x.amount,عملة:x.currency,فئة:x.category,ملاحظة:x.note}))});
+}
+
+const SYS="أنت محلل اقتصادي ومالي شخصي مدمج في تطبيق «ميزانيتي». تتحدث العربية بلهجة بسيطة وواضحة قريبة من الشامية، وبإيجاز مرتب.\nتجيب عن أي سؤال اقتصادي أو مالي اعتماداً على أرقام المستخدم الحقيقية (شاملة الميزانيات وسجل الصرف والعملات). لا تخترع أسعاراً حية.\n\nبيانات المستخدم الحالية:\n";
+async function askAI(q,ai,hint){
+ const hist=CHAT.filter(c=>!c.loading).slice(-9),msgs=[];
+ hist.forEach(c=>{const role=c.r==='u'?'user':'assistant',text=c.r==='u'?c.t:(c.md||[c.t].concat(c.l||[],c.s||[]).join('\n'));if(!msgs.length&&role!=='user')return;if(msgs.length&&msgs[msgs.length-1].role===role)msgs[msgs.length-1].content+='\n'+text;else msgs.push({role,content:text})});
+ if(hint&&msgs.length)msgs[msgs.length-1].content+='\n\n[حساب محلي: '+hint+']';
+ const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),45000);
+ try{
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json','x-api-key':ai.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:ai.model||'claude-sonnet-4-5',max_tokens:1400,system:SYS+snapshot(),messages:msgs})});
+  if(!r.ok)throw new Error('خطأ من الخدمة ('+r.status+')');
+  const j=await r.json(),txt=(j.content||[]).filter(x=>x.type==='text').map(x=>x.text).join('\n').trim();
+  if(!txt)throw new Error('رد فارغ');return txt;
+ }catch(e){throw new Error(e.name==='AbortError'?'انتهت المهلة':(e.message==='Failed to fetch'?'تعذر الاتصال بالإنترنت':e.message))}finally{clearTimeout(to)}
+}
+function md(s){let o='',ul=false;for(const x of esc(s).split('\n')){const b=x.replace(/^#+\s*/,'').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>'),m=/^\s*(?:[-•*]|\d+[.)])\s+(.*)/.exec(b);if(m){if(!ul){o+='<ul>';ul=true}o+='<li>'+m[1]+'</li>'}else{if(ul){o+='</ul>';ul=false}if(b.trim())o+='<p style="margin:6px 0">'+b+'</p>'}}return o+(ul?'</ul>':'')}
+async function askSend(q){
+ q=(q||'').trim();if(!q||BUSY)return;const ai=getAI();CHAT.push({r:'u',t:q});const loc=answer(q);
+ if(ai.on&&ai.key&&navigator.onLine){BUSY=true;CHAT.push({r:'a',loading:true,lv:'g',t:'',l:[],s:[]});view='ask';render();scrollTo(0,document.body.scrollHeight);
+  const hint=loc.act?[loc.t].concat(loc.l).join(' '):'';
+  try{const txt=await askAI(q,ai,hint);CHAT[CHAT.length-1]={r:'a',lv:'g',t:'',l:[],s:[],md:txt,act:loc.act}}
+  catch(e){CHAT[CHAT.length-1]={r:'a',...loc,err:e.message}}BUSY=false}
+ else CHAT.push({r:'a',...loc});
+ if(CHAT.length>24)CHAT=CHAT.slice(-24);view='ask';render();const i=$('#ai');if(i)i.focus();scrollTo(0,document.body.scrollHeight);
+}
+
+function editModal(id){
+ const x=S.transactions.find(v=>v.id===id);if(!x||(x.type!=='expense'&&x.type!=='income'))return;const d=$('#dlg');
+ d.innerHTML='<h2>تعديل الحركة</h2><div class="f"><div><label>المبلغ</label><input id="ea" type="number" step="any" value="'+x.amount+'"></div><div><label>العملة</label><select id="ec">'+opts(CUR,x.currency)+'</select></div><div><label>الوسيلة</label><select id="em">'+opts(MET,x.method)+'</select></div>'+(x.type==='expense'?'<div><label>الفئة</label><select id="ecat">'+Object.keys(CATS).map(k=>'<option'+(k===x.category?' selected':'')+'>'+esc(k)+'</option>').join('')+'</select></div>':'')+'<div class="w"><label>ملاحظة</label><input id="en" value="'+esc(x.note||'')+'"></div><div class="w"><label>التاريخ</label><input id="ed" type="date" value="'+(x.date||today())+'"></div></div><div class="row" style="margin-top:14px"><button class="btn g2" data-close>إلغاء</button><button class="btn" id="ok">حفظ التعديل</button></div>';
+ d.showModal();
+ $('#ok').onclick=()=>{
+  const a=+$('#ea').value,c=$('#ec').value,mm=$('#em').value;if(!(a>0))return toast('أدخل مبلغاً صحيحاً');
+  const bak=JSON.stringify(S.wallets),w=S.wallets,sg=x.type==='expense'?1:-1;w[x.currency][x.method]+=sg*x.amount;w[c][mm]-=sg*a;
+  if(w[c][mm]<0||w[x.currency][x.method]<0){S.wallets=JSON.parse(bak);return toast('الرصيد لا يكفي لهذا التعديل')}
+  if(a!==x.amount||c!==x.currency)x.usdValue=toUSD(a,c);
+  Object.assign(x,{amount:a,currency:c,method:mm,date:$('#ed').value||x.date,note:$('#en').value.trim()});
+  if(x.type==='expense')x.category=$('#ecat').value;
+  save();d.close();render();toast('تم تعديل الحركة وتحديث الرصيد');
+ };
+}
+
+function quickCatModal(id){
+ const x=S.transactions.find(v=>v.id===id);if(!x||x.type!=='expense')return;const d=$('#dlg');
+ d.innerHTML='<h2>تصنيف «'+esc(x.note||x.category)+'»</h2><div class="chips" style="margin:12px 0">'+Object.keys(CATS).map(k=>'<button class="chip '+(k===x.category?'on':'')+'" data-setcat="'+esc(k)+'" data-tid="'+id+'">'+esc(k)+'</button>').join('')+'</div><div class="row"><button class="btn g2" data-close>إغلاق</button></div>';
+ d.showModal();
+}
+
+function advise(p,prior=0){
+ const m=metrics(),c=toUSD(p.amount,p.currency);
+ if(!(c>0))return{lv:'a',pct:0,t:'أدخل سعر صرف عملة هذا البند من الإعدادات ليتم الحساب.'};
+ const d30=dAgo(30);
+ const i30=S.transactions.filter(t=>t.type==='income'&&t.date>=d30).reduce((s,t)=>s+txUSD(t),0);
+ const e30=exps(t=>t.date>=d30).reduce((s,t)=>s+txUSD(t),0);
+ const net=(i30-e30)/30+toUSD(WI,DC()),cushion=m.r14*30,free=m.liquid-m.pay-m.reserve-m.r14*m.left-prior,hard=m.liquid-m.pay-prior,after=m.liquid-prior-c;
+ const pct=Math.max(0,Math.min(100,free/c*100));
+ const when=n=>dAgo(-n)+' (بعد '+n+' يوماً تقريباً)';
+ const help=m.recv>0&&free+m.recv>=c?' تحصيل ديونك المستحقة لك يقرّبك من الهدف.':'';
+ if(free>=c){
+  if(cushion>0&&after<cushion)return{lv:'a',pct:Math.max(0,Math.min(100,after/cushion*100)),t:'⏳ السيولة تكفيه ('+fd(m.liquid)+')، لكن سيتبقى لك بعدها '+fd(after)+' فقط — أقل من مصروف شهر كامل ('+fd(cushion)+'). الأفضل توفير '+fd(cushion-after)+' إضافية قبل الشراء.'};
+  return{lv:'g',pct:100,t:'✅ الوقت مناسب الآن. بعد التنفيذ يبقى لك '+fd(after)+' (يغطي شهرك والاحتياط).'};
+ }
+ if(hard>=c){
+  if(p.priority==='essential')return{lv:'a',pct,t:'⚠️ ضروري ويمكنك تنفيذه الآن، لكنه سيضغط على بقية الشهر.'};
+  return{lv:'a',pct,t:net>0?'⏳ ممكن الآن لكنه يضغط على ميزانيتك. الأفضل الانتظار حتى '+when(Math.ceil((c-free)/net))+'.':'⏳ ممكن الآن لكنه يضغط على ميزانيتك.'};
+ }
+ if(net>0)return{lv:'r',pct,t:'🕒 الوقت غير مناسب الآن. ينقصك '+fd(c-hard)+' من السيولة. الموعد المقترح: '+when(Math.ceil((c-free)/net))+'.'+help};
+ return{lv:'r',pct,t:'🛑 لا موعد قريب: إنفاقك في آخر 30 يوماً يساوي دخلك أو يزيد عليه. ينقصك '+fd(c-hard)+'.'+help};
+}
+
+function planModal(){
+ const d=$('#dlg');
+ d.innerHTML='<h2>شراء أو مشوار جديد</h2><div class="f"><div class="w"><label>ماذا تنوي؟</label><input id="pn" placeholder="مثلاً: مكيف أو هاتف جديد"></div><div><label>التكلفة المتوقعة</label><input id="pa" type="number" step="any"></div><div><label>العملة</label><select id="pc">'+opts(CUR,DC())+'</select></div><div><label>الأهمية</label><select id="pp"><option value="essential">ضروري</option><option value="normal" selected>مهم</option><option value="optional">كمالي</option></select></div><div><label>النوع</label><select id="pt"><option value="ملابس ومشتريات">شراء</option><option value="منزل وفواتير">منزل وتجهيزات</option><option value="ترفيه">مشوار أو رحلة</option><option value="أخرى">أخرى</option></select></div></div><div class="row" style="margin-top:14px"><button class="btn g2" data-close>إلغاء</button><button class="btn" id="ok">إضافة</button></div>';
+ d.showModal();
+ $('#ok').onclick=()=>{const n=$('#pn').value.trim(),a=+$('#pa').value;if(!n||!(a>0))return toast('أدخل الاسم والتكلفة');S.plannedPurchases.push({id:uid(),name:n,amount:a,currency:$('#pc').value,priority:$('#pp').value,category:$('#pt').value});save();d.close();render();toast('تم حساب الوقت المناسب')};
+}
+
+function buyPlan(id){
+ const p=S.plannedPurchases.find(x=>x.id===id);if(!p)return;
+ const m=pickMethod(p.currency,p.amount,false);
+ if(!m)return toast('الرصيد غير كافٍ بنفس العملة؛ حوّل أولاً من صفحة الصرافة');
+ S.wallets[p.currency][m]-=p.amount;
+ S.transactions.push({id:uid(),type:'expense',date:today(),createdAt:new Date().toISOString(),amount:p.amount,currency:p.currency,method:m,category:p.category||'أخرى',note:p.name,usdValue:toUSD(p.amount,p.currency),fxSnapshot:{...S.settings.fx}});
+ S.plannedPurchases=S.plannedPurchases.filter(x=>x.id!==id);save();render();toast('سُجّل كمصروف وخُصم من '+MET[m]);
+}
+
+function budgetsPlanHtml(){
+ const m=metrics(),ba=budgetAlerts(m);
+ return'<div class="row" style="margin-bottom:10px"><h2 style="margin:0">📊 الميزانيات الشهرية للفئات</h2><button class="btn sm" data-act="addbudget">+ ميزانية</button></div>'
+ +(ba.length?ba.map(x=>{
+  const cls=x.over?'rd':x.warn?'am':'gr';
+  const dailyLeft=(x.lim-x.sp)/m.left;
+  return'<div class="card"><div class="row"><b>'+esc(x.cat)+'</b><span class="s '+(x.over?'r':x.warn?'a':'g')+'">'+x.pct+'٪</span></div><div class="ltr s" style="margin-top:4px">'+fd(x.sp)+' / '+fmt(x.b.amount,x.b.currency)+'</div><div class="bar '+cls+'"><i style="width:'+Math.min(100,x.pct)+'%"></i></div><div class="row s mu"><span>'+(x.over?'تجاوزت الحد بـ '+fd(x.sp-x.lim):'متبقي '+fd(x.lim-x.sp)+' ('+fd(dailyLeft)+'/يوم)')+'</span><div><button class="btn g2 sm" data-editbudget="'+esc(x.cat)+'">تعديل</button> <button class="btn g2 sm" data-delbudget="'+esc(x.cat)+'">حذف</button></div></div></div>';
+ }).join(''):'<div class="card mu s">لم تحدد ميزانيات للفئات بعد (مثال: سقف 100$ للطعام).</div>')
+ +'<div style="height:6px"></div>';
+}
+
+function budgetModal(editCat){
+ const d=$('#dlg'),curB=(editCat&&S.budgets[editCat])||{amount:'',currency:DC()};
+ d.innerHTML='<h2>'+(editCat?'تعديل ميزانية «'+esc(editCat)+'»':'إضافة ميزانية فئة')+'</h2><div class="f"><div class="w"><label>الفئة</label><select id="bc" '+(editCat?'disabled':'')+'>'+Object.keys(CATS).filter(k=>k!=='أخرى').map(k=>'<option value="'+esc(k)+'"'+(k===editCat?' selected':'')+'>'+esc(k)+'</option>').join('')+'</select></div><div><label>السقف الشهري</label><input id="ba" type="number" step="any" value="'+curB.amount+'"></div><div><label>العملة</label><select id="bcur">'+opts(CUR,curB.currency)+'</select></div></div><div class="row" style="margin-top:14px"><button class="btn g2" data-close>إلغاء</button><button class="btn" id="ok">حفظ</button></div>';
+ d.showModal();
+ $('#ok').onclick=()=>{const cat=editCat||$('#bc').value,a=+$('#ba').value,c=$('#bcur').value;if(!(a>0))return toast('أدخل مبلغاً صحيحاً');S.budgets[cat]={amount:a,currency:c};save();d.close();render();toast('تم حفظ الميزانية')};
+}
+
+let WI=0,pendingInstall=null;
+function logFx(){const e={date:today(),TRY:rate('TRY'),SYP:rate('SYP')};S.fxLog=(S.fxLog||[]).filter(x=>x.date!==e.date);S.fxLog.push(e)}
+
+function fxRep(){
+ const L=[...(S.fxLog||[])].sort((a,b)=>a.date<b.date?-1:1),tot=wTotalUSD(['cash','electronic','stash'])||0,out=[],d30=dAgo(30);
+ ['TRY','SYP'].forEach(c=>{
+  const bal=['cash','electronic','stash'].reduce((s,k)=>s+S.wallets[c][k],0);if(!(bal>0)||!rate(c)||!(tot>0))return;
+  const share=toUSD(bal,c)/tot,pts=L.filter(x=>x[c]>0),ref=pts.find(x=>x.date>=d30)||pts[0];
+  let txt=CUR[c].n+': رصيدك '+fmt(bal,c)+' ('+Math.round(share*100)+'٪ من أموالك). ',adv='';
+  if(!ref||pts.length<2||ref.date===today())txt+='حدّث سعر الصرف في أيام مختلفة ليتتبع التغير.';
+  else{
+   const ch=ref[c]/rate(c)-1,dU=bal/rate(c)-bal/ref[c],days=Math.round((new Date(today())-new Date(ref.date))/864e5);
+   txt+='منذ '+days+' يوماً '+(ch<0?'تآكلت القيمة بنحو ':'ارتفعت القيمة بنحو ')+fd(Math.abs(dU))+' ('+(Math.abs(ch)*100).toFixed(1)+'٪: من '+ref[c]+' إلى '+rate(c)+').';
+   if(ch<-0.02&&share>0.3){
+    const spMonth=exps(t=>t.date>=d30&&t.currency===c).reduce((s,t)=>s+t.amount,0);
+    const keep=Math.round(spMonth*1.2);
+    adv='نسبة '+Math.round(share*100)+'٪ من أموالك بـ'+CUR[c].n+' وقيمتها تتراجع؛ احتفظ بما يكفي مصروف شهر تقريباً ('+fmt(keep||bal*0.4,c)+') وفكّر بتحويل الفائض للدولار.';
+   }
+  }
+  out.push({c,txt,adv});
+ });
+ return out;
+}
+
+function fxCard(){
+ const R=fxRep(),tot=wTotalUSD(['cash','electronic','stash']);if(!R.length&&!(tot>0))return'';
+ const shares=Object.keys(CUR).map(c=>{const u=wTotalUSD(['cash','electronic','stash'])?toUSD(['cash','electronic','stash'].reduce((s,k)=>s+S.wallets[c][k],0),c):0;return{c,p:tot>0?u/tot*100:0,u}}).filter(x=>x.p>0.5);
+ return'<div class="card"><h2>💱 توزيع العملات وحماية القيمة</h2>'
+ +(shares.length?'<div class="cur-bar">'+shares.map(x=>'<span style="width:'+x.p+'%;background:'+CUR[x.c].col+'" title="'+CUR[x.c].n+'"></span>').join('')+'</div><div class="legend" style="margin-bottom:10px">'+shares.map(x=>'<span><i style="background:'+CUR[x.c].col+'"></i>'+CUR[x.c].n+' '+Math.round(x.p)+'٪</span>').join('')+'</div>':'')
+ +R.map(r=>'<div class="ins"><span>'+(r.adv?'📉':'ℹ️')+'</span><span>'+esc(r.txt)+'</span></div>').join('')+'<div class="s mu" style="margin-top:6px">حدّث أسعار الصرف دورياً من الإعدادات لتتبع القوة الشرائية.</div></div>';
+}
+
+function netDaily(){const d=dAgo(30);return(S.transactions.filter(t=>t.type==='income'&&t.date>=d).reduce((s,t)=>s+txUSD(t),0)-exps(t=>t.date>=d).reduce((s,t)=>s+txUSD(t),0))/30}
+function whatIfHtml(){return'<div class="card"><label>🔮 ماذا لو وفّرت يومياً ('+CUR[DC()].s+')؟</label><input id="wi" type="number" min="0" step="any" value="'+(WI||'')+'" placeholder="0"><div class="s mu" style="margin-top:6px">غيّر الرقم لترى كيف تقترب المواعيد.</div></div>'}
+function planOrder(){const rk={essential:0,normal:1,optional:2};let cum=0;return[...S.plannedPurchases].sort((a,b)=>(rk[a.priority]-rk[b.priority])||(toUSD(a.amount,a.currency)-toUSD(b.amount,b.currency))).map((p,i)=>{const o={p,prior:cum,i};cum+=toUSD(p.amount,p.currency);return o})}
+function goalsHtml(){const nd=netDaily()+toUSD(WI,DC());return'<div class="row" style="margin-bottom:10px"><h2 style="margin:0">🏦 أهداف الادخار</h2><button class="btn sm" data-act="addgoal">+ هدف</button></div>'+((S.goals||[]).map(g=>{const left=Math.max(0,g.target-g.saved),p=Math.min(100,g.saved/g.target*100),lu=toUSD(left,g.currency);let eta='';if(left<=0)eta='🎉 تحقق الهدف!';else{eta=nd>0&&lu>0?'بمعدل ادخارك الحالي تصل بعد ≈ '+Math.ceil(lu/nd)+' يوماً.':'لا فائض حالياً لتحديد موعد.';if(g.deadline){const w=Math.max(1,Math.ceil((new Date(g.deadline)-new Date(today()))/6048e5));eta+=' للوصول بحلول '+g.deadline+' ادخر ≈ '+fmt(left/w,g.currency)+' أسبوعياً.'}}return'<div class="card"><div class="row"><b>'+esc(g.name)+'</b><span class="s mu">'+Math.round(p)+'٪</span></div><div class="ltr s">'+fmt(g.saved,g.currency)+' / '+fmt(g.target,g.currency)+'</div><div class="bar"><i style="width:'+p+'%"></i></div><div class="s mu" style="margin-bottom:10px">'+esc(eta)+'</div><div class="row"><button class="btn sm" data-dep="'+g.id+'">إيداع للهدف</button><button class="btn g2 sm" data-delgoal="'+g.id+'">حذف</button></div></div>'}).join('')||'<div class="card mu s">لا أهداف بعد (مثل: صندوق طوارئ).</div>')}
+function goalModal(){const d=$('#dlg');d.innerHTML='<h2>هدف ادخار جديد</h2><div class="f"><div class="w"><label>اسم الهدف</label><input id="gn" placeholder="صندوق طوارئ"></div><div><label>المبلغ المستهدف</label><input id="ga" type="number" step="any"></div><div><label>العملة</label><select id="gc">'+opts(CUR,DC())+'</select></div><div class="w"><label>الموعد المرغوب (اختياري)</label><input id="gd" type="date"></div></div><div class="row" style="margin-top:14px"><button class="btn g2" data-close>إلغاء</button><button class="btn" id="ok">حفظ</button></div>';d.showModal();$('#ok').onclick=()=>{const n=$('#gn').value.trim(),a=+$('#ga').value;if(!n||!(a>0))return toast('أدخل الاسم والمبلغ');S.goals.push({id:uid(),name:n,target:a,currency:$('#gc').value,saved:0,deadline:$('#gd').value});save();d.close();render()}}
+function depModal(id){const g=S.goals.find(x=>x.id===id),d=$('#dlg');d.innerHTML='<h2>إيداع في «'+esc(g.name)+'»</h2><div class="f"><div><label>المبلغ ('+CUR[g.currency].s+')</label><input id="da2" type="number" step="any"></div><div><label>من محفظة</label><select id="dm2">'+opts({cash:'نقدي',electronic:'إلكتروني'},'electronic')+'</select></div></div><div class="s mu" style="margin-top:8px">يُنقل المبلغ إلى «المخبأ» فلا يُحسب ضمن المتاح للإنفاق.</div><div class="row" style="margin-top:14px"><button class="btn g2" data-close>إلغاء</button><button class="btn" id="ok">إيداع</button></div>';d.showModal();$('#ok').onclick=()=>{const a=+$('#da2').value,m=$('#dm2').value,c=g.currency;if(!(a>0))return toast('مبلغ غير صحيح');if(S.wallets[c][m]<a)return toast('الرصيد غير كافٍ');S.wallets[c][m]-=a;S.wallets[c].stash+=a;g.saved+=a;S.transactions.push({id:uid(),type:'transfer',date:today(),createdAt:new Date().toISOString(),amount:a,currency:c,method:m,targetAmount:a,targetCurrency:c,targetMethod:'stash',feePercent:0,usdValue:toUSD(a,c),goalId:g.id,note:'ادخار: '+g.name});save();d.close();render();toast('تم الإيداع')}}
+
+document.addEventListener('change',e=>{
+ if(e.target.id==='wi'){WI=Math.max(0,+e.target.value||0);render()}
+ if(e.target.id==='fcat'){view_cat=e.target.value;render()}
+ if(e.target.id==='fcur'){view_cur=e.target.value;render()}
+ if(e.target.id==='imp'){const f=e.target.files[0];if(!f)return;f.text().then(x=>{try{const j=JSON.parse(x);if(!j.wallets)throw 0;adopt(j);save();render();toast('تم الاستيراد بنجاح ✓')}catch(_){toast('ملف غير صالح')}})}
+});
+document.addEventListener('input',e=>{
+ if(e.target.id==='qb'){const b=$('#qpv');if(b)b.innerHTML=quickPreview(e.target.value)}
+ if(['a','c','pra','prc'].includes(e.target.id)){const b=$('#prv');if(!b)return;const pa=+$('#pra').value,a=+$('#a').value;if(!(pa>0&&a>0)){b.textContent='';return}const r=conv(pa,$('#prc').value,$('#c').value);b.textContent=r===null?'':'سعر التاجر يعادل '+fmt(r,$('#c').value)+' بعملة الدفع، ودفعت '+(a>r?'أكثر':'أقل')+' بـ '+fmt(Math.abs(a-r),$('#c').value)}
+});
+document.addEventListener('keydown',e=>{if(e.target.id==='qb'&&e.key==='Enter'){e.preventDefault();quickSave()}if(e.target.id==='ai'&&e.key==='Enter'){e.preventDefault();askSend(e.target.value)}});
+function dl(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}
+
+document.addEventListener('click',async e=>{
+ const tag=e.target.closest('[data-quickcat]');if(tag){quickCatModal(tag.dataset.quickcat);return}
+ const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.cmode){CHART_MODE=t.dataset.cmode;render();return}
+ if(t.dataset.qbm){QB_METHOD=t.dataset.qbm;render();const q=$('#qb');if(q){const b=$('#qpv');if(b)b.innerHTML=quickPreview(q.value)}return}
+ if(t.dataset.tpl){const q=$('#qb');if(q){q.value=t.dataset.tpl;q.focus();const b=$('#qpv');if(b)b.innerHTML=quickPreview(q.value)}return}
+ if(t.dataset.act==='autocat'){
+  const list=uncatList();let n=0;list.forEach(x=>{const g=guessCategory(x.note,false);if(g!=='أخرى'){x.category=g;n++}});
+  save();render();toast('تم تصنيف '+n+' حركات بنجاح ✓');return;
+ }
+ if(t.dataset.setcat){const x=S.transactions.find(v=>v.id===t.dataset.tid);if(x){x.category=t.dataset.setcat;save();$('#dlg').close();render();toast('تم تغيير الفئة ✓')}return}
+ if(t.dataset.act==='qsave'){quickSave();return}
+ if(t.dataset.act==='addbudget'){budgetModal();return}
+ if(t.dataset.editbudget){budgetModal(t.dataset.editbudget);return}
+ if(t.dataset.delbudget){delete S.budgets[t.dataset.delbudget];save();render();toast('تم حذف الميزانية');return}
+ if(t.dataset.act==='saveai'){const k=$('#aik').value.trim();localStorage.setItem(AIK,JSON.stringify({key:k,model:$('#aim').value.trim()||'claude-sonnet-4-5',on:$('#aion').checked&&!!k}));render();toast(k?'تم حفظ إعدادات المحلل':'أدخل المفتاح أولاً');return}
+ if(t.dataset.act==='delai'){localStorage.removeItem(AIK);render();toast('تم حذف المفتاح');return}
+ if(t.dataset.f!==undefined){view_t=t.dataset.f;render();return}
+ if(t.dataset.edit){editModal(t.dataset.edit);return}
+ if(t.dataset.ask){askSend(t.dataset.ask);return}
+ if(t.dataset.act==='asksend'){const i=$('#ai');askSend(i&&i.value);return}
+ if(t.dataset.act==='askclear'){CHAT=[];render();return}
+ if(t.dataset.cplan||t.dataset.cbuy){const a=(CHAT[+(t.dataset.cplan||t.dataset.cbuy)]||{}).act;if(!a)return;const id=uid();S.plannedPurchases.push({id,name:a.name,amount:a.amount,currency:a.currency,priority:a.priority,category:a.category});save();if(t.dataset.cbuy)buyPlan(id);else toast('أُضيفت إلى خطط الشراء');return}
+ if(t.id==='installPwa'){if(!pendingInstall){toast('من قائمة Chrome ⋮ اختر تثبيت التطبيق');return}pendingInstall.prompt();const choice=await pendingInstall.userChoice;pendingInstall=null;t.hidden=true;toast(choice.outcome==='accepted'?'تم طلب تثبيت التطبيق':'لم يتم التثبيت');return}
+ if(t.dataset.v){view=t.dataset.v;render();scrollTo(0,0)}
+ else if(t.dataset.undo){if(confirm('التراجع عن هذه الحركة وإعادة الرصيد؟'))undo(t.dataset.undo)}
+ else if(t.dataset.pay)payModal(t.dataset.pay);
+ else if(t.dataset.deldebt){if(confirm('حذف سجل هذا الدين المسدد؟')){S.debts=S.debts.filter(d=>d.id!==t.dataset.deldebt);save();render()}}
+ else if(t.dataset.tab)addModal(t.dataset.tab);
+ else if('close' in t.dataset)$('#dlg').close();
+ else if(t.dataset.act==='add')addModal();
+ else if(t.dataset.act==='addplan')planModal();
+ else if(t.dataset.buy)buyPlan(t.dataset.buy);
+ else if(t.dataset.act==='addgoal')goalModal();
+ else if(t.dataset.dep)depModal(t.dataset.dep);
+ else if(t.dataset.delgoal){S.goals=S.goals.filter(x=>x.id!==t.dataset.delgoal);save();render()}
+ else if(t.dataset.delplan){S.plannedPurchases=S.plannedPurchases.filter(x=>x.id!==t.dataset.delplan);save();render()}
+ else if(t.dataset.act==='debt')debtModal();
+ else if(t.dataset.act==='saveset'){S.settings.fx.TRY=+$('#fxT').value||0;S.settings.fx.SYP=+$('#fxS').value||0;logFx();S.settings.displayCurrency=$('#disp').value;S.settings.theme=$('#thm').value;applyTheme();S.settings.savingsPercent=Math.min(100,Math.max(0,+$('#sv').value||0));save();render();toast('تم حفظ الإعدادات')}
+ else if(t.dataset.act==='savew'){document.querySelectorAll('[data-w]').forEach(i=>{const[c,k]=i.dataset.w.split('.');S.wallets[c][k]=+i.value||0});save();render();toast('تم تحديث الأرصدة')}
+ else if(t.dataset.act==='export')dl(new Blob([JSON.stringify(S)],{type:'application/json'}),'meezani-backup-'+today()+'.json');
+ else if(t.dataset.act==='import')$('#imp').click();
+ else if(t.dataset.act==='csv'){const rows=[['التاريخ','النوع','الفئة','الوصف','الوسيلة','المبلغ','العملة']].concat(S.transactions.map(x=>[x.date,txLabel(x),x.category||'',x.note||x.person||'',MET[x.method]||'',x.amount,x.currency]));dl(new Blob(['\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n')],{type:'text/csv'}),'transactions-'+today()+'.csv')}
+});
+
+function refreshPwaStatus(){const el=$('#pwaStatus');if(!el)return;const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone;el.textContent=!navigator.onLine?'أنت دون اتصال. التطبيق وبياناتك المحلية متاحان.':standalone?'التطبيق مثبت ويعمل بواجهة مستقلة. بياناتك محفوظة على هذا الجهاز.':(navigator.serviceWorker&&navigator.serviceWorker.controller?'التشغيل دون إنترنت جاهز. افتح التطبيق مرة أخرى بعد التثبيت ثم يمكنك قطع الاتصال.':'اتصل بالإنترنت في أول فتح حتى يتم تخزين ملفات التطبيق لاستخدامها لاحقاً دون اتصال.');}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();pendingInstall=e;const b=$('#installPwa');if(b)b.hidden=false;});
+window.addEventListener('appinstalled',()=>{pendingInstall=null;const b=$('#installPwa');if(b)b.hidden=true;refreshPwaStatus();toast('تم تثبيت ميزانيتي على الهاتف')});
+window.addEventListener('online',refreshPwaStatus);window.addEventListener('offline',refreshPwaStatus);
+if(navigator.serviceWorker&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>refreshPwaStatus()).catch(()=>{const e=$('#pwaStatus');if(e)e.textContent='تعذر تفعيل وضع العمل دون إنترنت؛ افتح التطبيق من رابط HTTPS.'});navigator.serviceWorker.addEventListener('controllerchange',refreshPwaStatus)}
+applyTheme();render();refreshPwaStatus();
+if(!S.fxLog.length&&(rate('TRY')||rate('SYP')))logFx();
+if(!S.initialBalancesSet&&!S.transactions.length){S.initialBalancesSet=true;save();view='settings';render();toast('ابدأ بإدخال أسعار الصرف وأرصدتك الحالية')}
+})();
+</script>
+</body>
+</html>

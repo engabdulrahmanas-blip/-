@@ -1,0 +1,244 @@
+package com.example.ui.screens
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.domain.engine.FinanceEngine
+import com.example.domain.model.DebtItem
+import com.example.domain.model.DebtType
+import com.example.domain.model.ToneLevel
+import com.example.ui.components.LtrNumberText
+import com.example.ui.components.MeezaniCard
+import com.example.ui.components.SectionHeaderRow
+import com.example.ui.components.ToneProgressBar
+import com.example.ui.theme.LocalSemanticColors
+import com.example.ui.viewmodel.MeezaniUiState
+
+@Composable
+fun DebtsScreen(
+    uiState: MeezaniUiState,
+    onAddDebtClick: () -> Unit,
+    onPayDebtClick: (DebtItem) -> Unit,
+    onDeleteDebt: (String) -> Unit
+) {
+    val state = uiState.financeState
+    val settings = state.settings
+    val sem = LocalSemanticColors.current
+
+    val activeDebts = state.debts.filter { it.remaining > 0.0 }
+    val settledDebts = state.debts.filter { it.remaining <= 0.0 }
+    val receivableUsd = activeDebts
+        .filter { it.type == DebtType.RECEIVABLE }
+        .sumOf { FinanceEngine.toUsd(it.remaining, it.currency, settings) }
+    val payableUsd = activeDebts
+        .filter { it.type == DebtType.PAYABLE }
+        .sumOf { FinanceEngine.toUsd(it.remaining, it.currency, settings) }
+
+    var showSettled by remember { mutableStateOf(false) }
+
+    LazyColumn(
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(13.dp)
+    ) {
+        item {
+            SectionHeaderRow(
+                title = "الديون والسلف",
+                actionLabel = "+ دين جديد",
+                actionTestTag = "debts_add_button",
+                onActionClick = onAddDebtClick
+            )
+        }
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(11.dp)
+            ) {
+                MeezaniCard(modifier = Modifier.weight(1f)) {
+                    Text("لك عند الناس", style = MaterialTheme.typography.bodySmall, color = sem.muted)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    LtrNumberText(
+                        text = FinanceEngine.formatDisplayFromUsd(receivableUsd, settings),
+                        color = sem.good,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+                MeezaniCard(modifier = Modifier.weight(1f)) {
+                    Text("عليك للناس", style = MaterialTheme.typography.bodySmall, color = sem.muted)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    LtrNumberText(
+                        text = FinanceEngine.formatDisplayFromUsd(payableUsd, settings),
+                        color = sem.alert,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+            }
+        }
+
+        if (activeDebts.isEmpty()) {
+            item {
+                MeezaniCard {
+                    Text(
+                        text = "لا ديون نشطة حالياً 🎉",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = sem.muted
+                    )
+                }
+            }
+        } else {
+            items(activeDebts, key = { it.id }) { debt ->
+                DebtCard(
+                    debt = debt,
+                    onPayClick = { onPayDebtClick(debt) },
+                    onDeleteClick = { onDeleteDebt(debt.id) }
+                )
+            }
+        }
+
+        if (settledDebts.isNotEmpty()) {
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .clickable { showSettled = !showSettled }
+                        .padding(vertical = 6.dp)
+                        .testTag("debts_toggle_settled"),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "الديون المسددة ✓ (${settledDebts.size})",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = sem.muted
+                    )
+                    Icon(
+                        imageVector = if (showSettled) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                        contentDescription = if (showSettled) "إخفاء المسددة" else "عرض المسددة",
+                        tint = sem.muted
+                    )
+                }
+                AnimatedVisibility(visible = showSettled) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        settledDebts.forEach { debt ->
+                            DebtCard(
+                                debt = debt,
+                                onPayClick = {},
+                                onDeleteClick = { onDeleteDebt(debt.id) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DebtCard(
+    debt: DebtItem,
+    onPayClick: () -> Unit,
+    onDeleteClick: () -> Unit
+) {
+    val sem = LocalSemanticColors.current
+    val isPayable = debt.type == DebtType.PAYABLE
+    val progress = if (debt.total > 0) (1.0 - debt.remaining / debt.total).toFloat().coerceIn(0f, 1f) else 1f
+    val duePart = if (!debt.dueDate.isNullOrBlank()) " · استحقاق ${debt.dueDate}" else ""
+
+    MeezaniCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(debt.person, style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = if (isPayable) "عليّ" else "لي",
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Bold,
+                color = if (isPayable) sem.alert else sem.good
+            )
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        LtrNumberText(
+            text = FinanceEngine.formatCurrency(debt.remaining, debt.currency),
+            fontSize = 20.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        ToneProgressBar(
+            progress = progress,
+            tone = if (debt.remaining <= 0.0) ToneLevel.GOOD else null
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "من ${FinanceEngine.formatCurrency(debt.total, debt.currency)}$duePart · ${debt.date}",
+                style = MaterialTheme.typography.bodySmall,
+                color = sem.muted,
+                modifier = Modifier.weight(1f)
+            )
+            if (debt.remaining > 0.0) {
+                Button(
+                    onClick = onPayClick,
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("debt_pay_${debt.id}"),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("تسجيل دفعة", style = MaterialTheme.typography.labelMedium)
+                }
+            } else {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("مسدد ✓", color = sem.good, style = MaterialTheme.typography.labelMedium)
+                    OutlinedButton(
+                        onClick = onDeleteClick,
+                        modifier = Modifier.minimumInteractiveComponentSize(),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("حذف", style = MaterialTheme.typography.labelSmall, color = sem.alert)
+                    }
+                }
+            }
+        }
+    }
+}

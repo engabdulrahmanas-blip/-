@@ -1,0 +1,6 @@
+{
+  "name": "ميزانيتي",
+  "description": "تطبيق ميزانيتي الذكية لإدارة المصاريف والمحافظ متعددة العملات والميزانيات والديون وأهداف الادخار مع مساعد مالي ذكي.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

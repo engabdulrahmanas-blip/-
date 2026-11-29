@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">ميزانيتي</string>
+    <string name="widget_summary_label">الملخص والحد اليومي</string>
+    <string name="widget_summary_description">يعرض الرصيد الإجمالي والحد الآمن اليومي ومصروف اليوم مع اختصارات سريعة</string>
+    <string name="widget_quick_label">التسجيل السريع بلمسة</string>
+    <string name="widget_quick_description">أزرار ذكية لتسجيل مصاريفك المتكررة بلمسة واحدة من الشاشة الرئيسية</string>
+    <string name="widget_wallets_label">المحافظ وأسعار الصرف</string>
+    <string name="widget_wallets_description">يعرض أرصدة الدولار والليرة التركية والسورية وأسعار الصرف الحالية</string>
+</resources>
