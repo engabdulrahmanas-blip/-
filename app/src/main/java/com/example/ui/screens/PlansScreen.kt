@@ -13,10 +13,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoGraph
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.ShoppingBag
+import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -36,11 +43,17 @@ import com.example.domain.engine.FinanceEngine
 import com.example.domain.model.BudgetSuggestion
 import com.example.domain.model.SavingsGoalItem
 import com.example.domain.model.ToneLevel
+import com.example.ui.components.BudgetVsActualBarChart
+import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.ExpenseDonutChart
+import com.example.ui.components.IconBadge
 import com.example.ui.components.LtrNumberText
 import com.example.ui.components.MeezaniCard
 import com.example.ui.components.SectionHeaderRow
+import com.example.ui.components.StatusPill
 import com.example.ui.components.ToneColor
 import com.example.ui.components.ToneProgressBar
+import com.example.ui.components.categoryIconAndTint
 import com.example.ui.theme.LocalSemanticColors
 import com.example.ui.viewmodel.MeezaniUiState
 import kotlin.math.ceil
@@ -88,13 +101,14 @@ fun PlansScreen(
     }
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(13.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // 1. Category Budgets Section
         item {
             SectionHeaderRow(
-                title = "📊 الميزانيات الشهرية للفئات",
+                title = "الميزانيات الشهرية",
+                icon = Icons.Rounded.TrackChanges,
                 actionLabel = "+ ميزانية",
                 actionTestTag = "plans_add_budget_button",
                 onActionClick = onAddBudgetClick
@@ -102,21 +116,45 @@ fun PlansScreen(
         }
         if (uiState.budgetAlerts.isEmpty()) {
             item {
+                EmptyStateCard(
+                    icon = Icons.Rounded.TrackChanges,
+                    title = "لا ميزانيات محددة بعد",
+                    subtitle = "حدد سقفاً شهرياً للفئات مثل الطعام أو المواصلات لتلقي تنبيهات مبكرة."
+                )
+            }
+        } else {
+            item {
                 MeezaniCard {
-                    Text(
-                        text = "لم تحدد ميزانيات للفئات بعد (مثال: سقف 100$ للطعام).",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = sem.muted
+                    BudgetVsActualBarChart(
+                        alerts = uiState.budgetAlerts,
+                        settings = settings
                     )
                 }
             }
-        } else {
+            if (metrics.spentUsd > 0.0) {
+                item {
+                    MeezaniCard {
+                        Text(
+                            text = "توزيع مصاريف الشهر حسب الفئة",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        ExpenseDonutChart(
+                            categoryTotalsUsd = metrics.categoryTotalsUsd,
+                            totalSpentUsd = metrics.spentUsd,
+                            settings = settings
+                        )
+                    }
+                }
+            }
             itemsIndexed(uiState.budgetAlerts, key = { _, item -> "b_${item.category}" }) { _, alert ->
                 val tone = when {
                     alert.isOver -> ToneLevel.ALERT
                     alert.isWarning -> ToneLevel.WARN
                     else -> ToneLevel.GOOD
                 }
+                val (catIcon, catTint) = categoryIconAndTint(alert.category)
                 val dailyLeft = (alert.limitUsd - alert.spentUsd) / metrics.daysLeft
                 MeezaniCard {
                     Row(
@@ -124,21 +162,32 @@ fun PlansScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(alert.category, style = MaterialTheme.typography.titleSmall)
-                        Text(
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            IconBadge(
+                                icon = catIcon,
+                                tint = catTint,
+                                size = 32.dp,
+                                iconSize = 17.dp,
+                                cornerRadius = 10.dp
+                            )
+                            Text(alert.category, style = MaterialTheme.typography.titleSmall)
+                        }
+                        StatusPill(
                             text = "${alert.percent}٪",
-                            color = ToneColor(tone),
-                            style = MaterialTheme.typography.labelLarge
+                            color = ToneColor(tone)
                         )
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     LtrNumberText(
                         text = "${FinanceEngine.formatDisplayFromUsd(alert.spentUsd, settings)} / ${FinanceEngine.formatCurrency(alert.budget.amount, alert.budget.currency)}",
-                        fontSize = 14.sp
+                        fontSize = 15.sp
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    ToneProgressBar(progress = (alert.percent / 100f).coerceIn(0f, 1f), tone = tone)
                     Spacer(modifier = Modifier.height(8.dp))
+                    ToneProgressBar(progress = (alert.percent / 100f).coerceIn(0f, 1f), tone = tone)
+                    Spacer(modifier = Modifier.height(10.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -182,10 +231,22 @@ fun PlansScreen(
             item {
                 MeezaniCard(
                     containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.05f),
-                    borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                    borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)
                 ) {
-                    Text("💡 ميزانيات مقترحة لبياناتك", style = MaterialTheme.typography.titleSmall)
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        IconBadge(
+                            icon = Icons.Rounded.Lightbulb,
+                            tint = MaterialTheme.colorScheme.secondary,
+                            size = 30.dp,
+                            iconSize = 17.dp,
+                            cornerRadius = 9.dp
+                        )
+                        Text("ميزانيات مقترحة لبياناتك", style = MaterialTheme.typography.titleSmall)
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = "بنود صرفت عليها بشكل متكرر بدون سقف محدد بعد:",
                         style = MaterialTheme.typography.bodySmall,
@@ -237,7 +298,9 @@ fun PlansScreen(
         item {
             Spacer(modifier = Modifier.height(4.dp))
             SectionHeaderRow(
-                title = "🏦 أهداف الادخار",
+                title = "أهداف الادخار",
+                icon = Icons.Rounded.Savings,
+                iconTint = sem.good,
                 actionLabel = "+ هدف",
                 actionTestTag = "plans_add_goal_button",
                 onActionClick = onAddGoalClick
@@ -245,13 +308,11 @@ fun PlansScreen(
         }
         if (state.goals.isEmpty()) {
             item {
-                MeezaniCard {
-                    Text(
-                        text = "لا أهداف بعد (مثل: صندوق طوارئ).",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = sem.muted
-                    )
-                }
+                EmptyStateCard(
+                    icon = Icons.Rounded.Savings,
+                    title = "لا أهداف ادخار بعد",
+                    subtitle = "أضف هدفاً مثل صندوق الطوارئ أو جهاز جديد وسنحسب لك موعد الوصول."
+                )
             }
         } else {
             itemsIndexed(state.goals, key = { _, g -> "g_${g.id}" }) { _, goal ->
@@ -260,7 +321,7 @@ fun PlansScreen(
                 val lu = FinanceEngine.toUsd(left, goal.currency, settings)
                 val etaText = buildString {
                     if (left <= 0.0) {
-                        append("🎉 تحقق الهدف!")
+                        append("تحقق الهدف بالكامل!")
                     } else {
                         if (netDaily > 0 && lu > 0) {
                             append("بمعدل ادخارك الحالي تصل بعد ≈ ${ceil(lu / netDaily).toInt()} يوماً.")
@@ -278,19 +339,23 @@ fun PlansScreen(
                 MeezaniCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(goal.name, style = MaterialTheme.typography.titleSmall)
-                        Text("${pct.roundToInt()}٪", style = MaterialTheme.typography.bodySmall, color = sem.muted)
+                        StatusPill(
+                            text = "${pct.roundToInt()}٪",
+                            color = sem.good
+                        )
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     LtrNumberText(
                         text = "${FinanceEngine.formatCurrency(goal.saved, goal.currency)} / ${FinanceEngine.formatCurrency(goal.target, goal.currency)}",
-                        fontSize = 14.sp
+                        fontSize = 15.sp
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     ToneProgressBar(progress = (pct / 100.0).toFloat(), tone = ToneLevel.GOOD)
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Text(etaText, style = MaterialTheme.typography.bodySmall, color = sem.muted)
                     Spacer(modifier = Modifier.height(10.dp))
                     Row(
@@ -322,7 +387,9 @@ fun PlansScreen(
         item {
             Spacer(modifier = Modifier.height(4.dp))
             SectionHeaderRow(
-                title = "🛒 خطط الشراء والمشاوير",
+                title = "خطط الشراء والمشاوير",
+                icon = Icons.Rounded.ShoppingBag,
+                iconTint = MaterialTheme.colorScheme.secondary,
                 actionLabel = "+ شراء أو مشوار",
                 actionTestTag = "plans_add_purchase_button",
                 onActionClick = onAddPlanClick
@@ -330,21 +397,30 @@ fun PlansScreen(
         }
         item {
             MeezaniCard {
-                Text(
-                    text = "أضف ما تنوي شراءه، وسأحدد الوقت المناسب مع حفظ احتياط الشهر القادم حتى لا يتركك الشراء في ضائقة.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = sem.muted
-                )
-            }
-        }
-        item {
-            MeezaniCard {
-                Text(
-                    text = "🔮 ماذا لو وفّرت يومياً (${settings.displayCurrency.symbol})؟",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = sem.muted
-                )
-                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    IconBadge(
+                        icon = Icons.Rounded.AutoGraph,
+                        tint = MaterialTheme.colorScheme.primary,
+                        size = 32.dp,
+                        iconSize = 17.dp,
+                        cornerRadius = 10.dp
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "محاكي التوفير: ماذا لو وفّرت يومياً (${settings.displayCurrency.symbol})؟",
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Text(
+                            text = "جرّب إدخال مبلغ يومي لترى كيف تقترب مواعيد الشراء مع حفظ احتياط الشهر القادم.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = sem.muted
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
                 OutlinedTextField(
                     value = whatIfText,
                     onValueChange = { raw ->
@@ -358,26 +434,23 @@ fun PlansScreen(
                     placeholder = { Text("0") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    shape = RoundedCornerShape(13.dp)
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "غيّر الرقم لترى كيف تقترب المواعيد.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = sem.muted
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                        unfocusedBorderColor = sem.cardBorder
+                    )
                 )
             }
         }
 
         if (orderedPlans.isEmpty()) {
             item {
-                MeezaniCard {
-                    Text(
-                        text = "لا خطط بعد. اضغط «+ شراء أو مشوار» لتبدأ.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = sem.muted
-                    )
-                }
+                EmptyStateCard(
+                    icon = Icons.Rounded.ShoppingBag,
+                    title = "لا خطط شراء بعد",
+                    subtitle = "اضغط «+ شراء أو مشوار» وسأخبرك بالوقت الآمن لتنفيذها دون ضائقة."
+                )
             }
         } else {
             itemsIndexed(orderedPlans, key = { _, pair -> "p_${pair.first.id}" }) { index, (plan, priorUsd) ->
@@ -391,25 +464,25 @@ fun PlansScreen(
                 MeezaniCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = "${index + 1}. ${plan.name}",
                             style = MaterialTheme.typography.titleSmall
                         )
-                        Text(
+                        StatusPill(
                             text = plan.priority.arabicLabel,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = sem.muted
+                            color = ToneColor(advice.level)
                         )
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     LtrNumberText(
                         text = FinanceEngine.formatCurrency(plan.amount, plan.currency),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     ToneProgressBar(progress = (advice.percent / 100.0).toFloat(), tone = advice.level)
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(

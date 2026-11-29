@@ -76,6 +76,10 @@ class FinanceRepository(
     }
 
     val expensesFlow: Flow<List<ExpenseEntity>> = dao.observeExpenses()
+    val expenseCountFlow: Flow<Int> = dao.observeExpenseCount()
+
+    suspend fun getRecentExpensesFromDb(limit: Int = 60): List<ExpenseEntity> =
+        dao.getRecentExpenses(limit)
 
     private data class CoreCollections(
         val wallets: List<WalletEntity>,

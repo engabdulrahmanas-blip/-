@@ -1,7 +1,13 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -24,6 +31,21 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Undo
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.CardGiftcard
+import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.FamilyRestroom
+import androidx.compose.material.icons.rounded.Handshake
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.LocalHospital
+import androidx.compose.material.icons.rounded.Restaurant
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.ShoppingBag
+import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -37,32 +59,68 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.engine.FinanceEngine
+import com.example.domain.model.DebtType
 import com.example.domain.model.ToneLevel
 import com.example.domain.model.TransactionItem
 import com.example.domain.model.TransactionType
 import com.example.ui.theme.DisplayNumericFamily
 import com.example.ui.theme.LocalSemanticColors
+import kotlinx.coroutines.delay
+
+@Composable
+fun AnimatedEntrance(
+    delayMillis: Int = 0,
+    content: @Composable () -> Unit
+) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (delayMillis > 0) delay(delayMillis.toLong())
+        visible = true
+    }
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(animationSpec = tween(260)) +
+            slideInVertically(
+                animationSpec = spring(
+                    dampingRatio = 0.85f,
+                    stiffness = Spring.StiffnessMediumLow
+                ),
+                initialOffsetY = { it / 6 }
+            )
+    ) {
+        content()
+    }
+}
 
 @Composable
 fun MeezaniCard(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surface,
-    borderColor: Color = LocalSemanticColors.current.cardBorder,
+    borderColor: Color = LocalSemanticColors.current.cardBorder.copy(alpha = 0.72f),
+    elevationDp: Dp = 1.5.dp,
+    contentPadding: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Card(
@@ -70,12 +128,142 @@ fun MeezaniCard(
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = containerColor),
         border = BorderStroke(1.dp, borderColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = elevationDp)
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(contentPadding),
             content = content
         )
+    }
+}
+
+@Composable
+fun IconBadge(
+    icon: ImageVector,
+    contentDescription: String? = null,
+    tint: Color = MaterialTheme.colorScheme.primary,
+    containerColor: Color = tint.copy(alpha = 0.13f),
+    size: Dp = 38.dp,
+    iconSize: Dp = 20.dp,
+    cornerRadius: Dp = 12.dp,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(cornerRadius))
+            .background(containerColor),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(iconSize)
+        )
+    }
+}
+
+@Composable
+fun StatusPill(
+    text: String,
+    color: Color,
+    icon: ImageVector? = null,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(50),
+        color = color.copy(alpha = 0.13f),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.25f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+            Text(
+                text = text,
+                color = color,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+fun EmptyStateCard(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier
+) {
+    val sem = LocalSemanticColors.current
+    MeezaniCard(modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            IconBadge(
+                icon = icon,
+                tint = MaterialTheme.colorScheme.primary,
+                size = 48.dp,
+                iconSize = 24.dp,
+                cornerRadius = 15.dp
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = sem.muted,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+fun categoryIconAndTint(
+    category: String?,
+    type: TransactionType = TransactionType.EXPENSE
+): Pair<ImageVector, Color> {
+    val sem = LocalSemanticColors.current
+    return when (type) {
+        TransactionType.INCOME -> Icons.Rounded.ArrowDownward to sem.good
+        TransactionType.TRANSFER -> Icons.Rounded.SwapHoriz to MaterialTheme.colorScheme.tertiary
+        TransactionType.LOAN_OUT, TransactionType.DEBT_PAYMENT -> Icons.Rounded.Handshake to MaterialTheme.colorScheme.secondary
+        TransactionType.EXPENSE -> when (category) {
+            "طعام وشراب" -> Icons.Rounded.Restaurant to Color(0xFF0E8F64)
+            "ترفيه" -> Icons.Rounded.SportsEsports to Color(0xFF8A5CF0)
+            "مواصلات" -> Icons.Rounded.DirectionsCar to Color(0xFF14688A)
+            "منزل وفواتير" -> Icons.Rounded.Home to Color(0xFFC48629)
+            "صحة ودواء" -> Icons.Rounded.LocalHospital to Color(0xFFD6455D)
+            "عائلة ومصاريف شخصية" -> Icons.Rounded.FamilyRestroom to Color(0xFFE06C9F)
+            "اتصالات وإنترنت" -> Icons.Rounded.Wifi to Color(0xFF1FA7C9)
+            "ملابس ومشتريات" -> Icons.Rounded.ShoppingBag to Color(0xFFE07A38)
+            "تعليم" -> Icons.Rounded.School to Color(0xFF3F6EE8)
+            "هدايا ومساعدات" -> Icons.Rounded.CardGiftcard to Color(0xFF1098AD)
+            else -> Icons.Rounded.Category to sem.muted
+        }
     }
 }
 
@@ -107,7 +295,7 @@ fun ToneProgressBar(
     progress: Float,
     tone: ToneLevel? = null,
     modifier: Modifier = Modifier,
-    heightDp: Int = 9
+    heightDp: Int = 8
 ) {
     val sem = LocalSemanticColors.current
     val clamped = progress.coerceIn(0f, 1f)
@@ -159,11 +347,24 @@ fun SelectablePillChip(
     text: String,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    leadingIcon: ImageVector? = null
 ) {
-    val bg = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
-    val fg = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-    val border = if (selected) MaterialTheme.colorScheme.primary else LocalSemanticColors.current.cardBorder
+    val bg by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+        animationSpec = tween(180),
+        label = "pill_bg"
+    )
+    val fg by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        animationSpec = tween(180),
+        label = "pill_fg"
+    )
+    val border by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary else LocalSemanticColors.current.cardBorder,
+        animationSpec = tween(180),
+        label = "pill_border"
+    )
 
     Surface(
         modifier = modifier
@@ -174,14 +375,24 @@ fun SelectablePillChip(
         color = bg,
         border = BorderStroke(1.dp, border)
     ) {
-        Box(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-            contentAlignment = Alignment.Center
+        Row(
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
+            if (leadingIcon != null) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    tint = fg,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
             Text(
                 text = text,
                 color = fg,
                 style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 maxLines = 1
             )
         }
@@ -200,7 +411,7 @@ fun TransactionRow(
     val sem = LocalSemanticColors.current
     val sign = when {
         tx.type == TransactionType.INCOME -> "+"
-        tx.type == TransactionType.DEBT_PAYMENT && tx.debtType == com.example.domain.model.DebtType.RECEIVABLE -> "+"
+        tx.type == TransactionType.DEBT_PAYMENT && tx.debtType == DebtType.RECEIVABLE -> "+"
         tx.type == TransactionType.TRANSFER -> "⇄"
         else -> "-"
     }
@@ -218,13 +429,23 @@ fun TransactionRow(
         " ← ${tx.targetMethod.arabicLabel}"
     } else ""
 
+    val (badgeIcon, badgeTint) = categoryIconAndTint(tx.category, tx.type)
+
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
+        IconBadge(
+            icon = badgeIcon,
+            tint = badgeTint,
+            size = 40.dp,
+            iconSize = 20.dp,
+            cornerRadius = 13.dp
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+
         Column(modifier = Modifier.weight(1f)) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -244,21 +465,22 @@ fun TransactionRow(
                             .clickable(onClick = onQuickCategory)
                             .testTag("tx_category_chip_${tx.id}"),
                         shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        border = BorderStroke(1.dp, sem.cardBorder)
+                        color = badgeTint.copy(alpha = 0.11f),
+                        border = BorderStroke(1.dp, badgeTint.copy(alpha = 0.22f))
                     ) {
                         Text(
                             text = tx.category?.ifBlank { "أخرى" } ?: "أخرى",
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = badgeTint,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
             }
             Spacer(modifier = Modifier.height(3.dp))
             Text(
-                text = "${tx.type.arabicLabel} · ${tx.date} · ${tx.method.arabicLabel}$transferTargetMethod",
+                text = "${tx.method.arabicLabel}$transferTargetMethod · ${tx.date}",
                 style = MaterialTheme.typography.bodySmall,
                 color = sem.muted
             )
@@ -278,7 +500,7 @@ fun TransactionRow(
                     IconButton(
                         onClick = onEdit,
                         modifier = Modifier
-                            .size(40.dp)
+                            .minimumInteractiveComponentSize()
                             .testTag("tx_edit_${tx.id}")
                     ) {
                         Icon(
@@ -292,7 +514,7 @@ fun TransactionRow(
                 IconButton(
                     onClick = onUndo,
                     modifier = Modifier
-                        .size(40.dp)
+                        .minimumInteractiveComponentSize()
                         .testTag("tx_undo_${tx.id}")
                 ) {
                     Icon(
@@ -310,6 +532,8 @@ fun TransactionRow(
 @Composable
 fun SectionHeaderRow(
     title: String,
+    icon: ImageVector? = null,
+    iconTint: Color = MaterialTheme.colorScheme.primary,
     actionLabel: String? = null,
     actionTestTag: String? = null,
     onActionClick: (() -> Unit)? = null
@@ -319,18 +543,36 @@ fun SectionHeaderRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium
-        )
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (icon != null) {
+                IconBadge(
+                    icon = icon,
+                    tint = iconTint,
+                    size = 32.dp,
+                    iconSize = 18.dp,
+                    cornerRadius = 10.dp
+                )
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
         if (actionLabel != null && onActionClick != null) {
+            Spacer(modifier = Modifier.width(8.dp))
             OutlinedButton(
                 onClick = onActionClick,
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
                     .let { if (actionTestTag != null) it.testTag(actionTestTag) else it },
                 shape = RoundedCornerShape(12.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
             ) {
                 Text(text = actionLabel, style = MaterialTheme.typography.labelMedium)
             }

@@ -72,7 +72,7 @@ object WidgetPalette {
     val warnText: GlanceColorProvider = ColorProvider(AmberLight, AmberDark)
     val mutedText: GlanceColorProvider = ColorProvider(LightMuted, DarkMuted)
     val softSurface: GlanceColorProvider = ColorProvider(LightSurfaceVariant, DarkSurfaceVariant)
-    val accentSurface: GlanceColorProvider = ColorProvider(Color(0xFFE0E6FF), Color(0xFF24336E))
+    val accentSurface: GlanceColorProvider = ColorProvider(Color(0xFFCFF3E6), Color(0xFF0F4D3B))
     val goodSurface: GlanceColorProvider = ColorProvider(Color(0xFFD2F5E8), Color(0xFF0E4733))
     val alertSurface: GlanceColorProvider = ColorProvider(Color(0xFFFDE8EC), Color(0xFF471822))
     val warnSurface: GlanceColorProvider = ColorProvider(Color(0xFFFEF3D8), Color(0xFF473714))

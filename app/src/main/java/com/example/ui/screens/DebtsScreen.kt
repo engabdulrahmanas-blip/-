@@ -16,6 +16,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Handshake
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,9 +41,12 @@ import com.example.domain.engine.FinanceEngine
 import com.example.domain.model.DebtItem
 import com.example.domain.model.DebtType
 import com.example.domain.model.ToneLevel
+import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.IconBadge
 import com.example.ui.components.LtrNumberText
 import com.example.ui.components.MeezaniCard
 import com.example.ui.components.SectionHeaderRow
+import com.example.ui.components.StatusPill
 import com.example.ui.components.ToneProgressBar
 import com.example.ui.theme.LocalSemanticColors
 import com.example.ui.viewmodel.MeezaniUiState
@@ -67,12 +74,13 @@ fun DebtsScreen(
     var showSettled by remember { mutableStateOf(false) }
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(13.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             SectionHeaderRow(
                 title = "الديون والسلف",
+                icon = Icons.Rounded.Handshake,
                 actionLabel = "+ دين جديد",
                 actionTestTag = "debts_add_button",
                 onActionClick = onAddDebtClick
@@ -85,8 +93,20 @@ fun DebtsScreen(
                 horizontalArrangement = Arrangement.spacedBy(11.dp)
             ) {
                 MeezaniCard(modifier = Modifier.weight(1f)) {
-                    Text("لك عند الناس", style = MaterialTheme.typography.bodySmall, color = sem.muted)
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        IconBadge(
+                            icon = Icons.Rounded.ArrowDownward,
+                            tint = sem.good,
+                            size = 28.dp,
+                            iconSize = 15.dp,
+                            cornerRadius = 8.dp
+                        )
+                        Text("لك عند الناس", style = MaterialTheme.typography.bodySmall, color = sem.muted)
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
                     LtrNumberText(
                         text = FinanceEngine.formatDisplayFromUsd(receivableUsd, settings),
                         color = sem.good,
@@ -95,8 +115,20 @@ fun DebtsScreen(
                     )
                 }
                 MeezaniCard(modifier = Modifier.weight(1f)) {
-                    Text("عليك للناس", style = MaterialTheme.typography.bodySmall, color = sem.muted)
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        IconBadge(
+                            icon = Icons.Rounded.ArrowUpward,
+                            tint = sem.alert,
+                            size = 28.dp,
+                            iconSize = 15.dp,
+                            cornerRadius = 8.dp
+                        )
+                        Text("عليك للناس", style = MaterialTheme.typography.bodySmall, color = sem.muted)
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
                     LtrNumberText(
                         text = FinanceEngine.formatDisplayFromUsd(payableUsd, settings),
                         color = sem.alert,
@@ -109,13 +141,11 @@ fun DebtsScreen(
 
         if (activeDebts.isEmpty()) {
             item {
-                MeezaniCard {
-                    Text(
-                        text = "لا ديون نشطة حالياً 🎉",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = sem.muted
-                    )
-                }
+                EmptyStateCard(
+                    icon = Icons.Rounded.CheckCircle,
+                    title = "لا ديون نشطة حالياً",
+                    subtitle = "سجلّك خالٍ من الديون المفتوحة، يمكنك إضافة سلفة أو دين جديد من الأعلى."
+                )
             }
         } else {
             items(activeDebts, key = { it.id }) { debt ->
@@ -184,25 +214,23 @@ private fun DebtCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(debt.person, style = MaterialTheme.typography.titleSmall)
-            Text(
+            StatusPill(
                 text = if (isPayable) "عليّ" else "لي",
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Bold,
                 color = if (isPayable) sem.alert else sem.good
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(6.dp))
         LtrNumberText(
             text = FinanceEngine.formatCurrency(debt.remaining, debt.currency),
             fontSize = 20.sp,
             fontWeight = FontWeight.ExtraBold
         )
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         ToneProgressBar(
             progress = progress,
             tone = if (debt.remaining <= 0.0) ToneLevel.GOOD else null
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(10.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -229,7 +257,7 @@ private fun DebtCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("مسدد ✓", color = sem.good, style = MaterialTheme.typography.labelMedium)
+                    StatusPill(text = "مسدد ✓", color = sem.good)
                     OutlinedButton(
                         onClick = onDeleteClick,
                         modifier = Modifier.minimumInteractiveComponentSize(),

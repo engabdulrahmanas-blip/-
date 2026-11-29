@@ -1,23 +1,50 @@
 package com.example
 
+import android.app.Activity
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -35,14 +62,17 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
@@ -59,16 +89,28 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
@@ -95,9 +137,13 @@ import com.example.ui.screens.PayDebtDialog
 import com.example.ui.screens.PlansScreen
 import com.example.ui.screens.QuickCategoryDialog
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.theme.HeroEnd
+import com.example.ui.theme.HeroMid
+import com.example.ui.theme.HeroStart
 import com.example.ui.theme.MeezaniTheme
 import com.example.ui.viewmodel.MeezaniViewModel
 import com.example.widget.WidgetDeepLinks
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 
 object Routes {
@@ -129,6 +175,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, R.anim.app_enter, R.anim.app_hold_exit)
+            overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, R.anim.app_hold_enter, R.anim.app_exit)
+        }
 
         // Step 1: Configure Firebase App Check before any UI or ViewModel creation.
         configureAppCheck(this, intent)
@@ -180,6 +231,25 @@ fun MeezaniAppRoot(
     val currentRoute = backStackEntry?.destination?.route ?: Routes.HOME
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    var showLaunchSplash by rememberSaveable { mutableStateOf(widgetAction == null) }
+
+    LaunchedEffect(showLaunchSplash) {
+        if (showLaunchSplash) {
+            delay(700L)
+            showLaunchSplash = false
+        }
+    }
+
+    val contentScale by animateFloatAsState(
+        targetValue = if (showLaunchSplash) 0.96f else 1f,
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
+        label = "app_root_scale"
+    )
+    val contentAlpha by animateFloatAsState(
+        targetValue = if (showLaunchSplash) 0f else 1f,
+        animationSpec = tween(durationMillis = 300),
+        label = "app_root_alpha"
+    )
 
     // Modal / Dialog states
     var showAddSheet by remember { mutableStateOf(false) }
@@ -256,6 +326,7 @@ fun MeezaniAppRoot(
 
     LaunchedEffect(widgetAction) {
         val action = widgetAction ?: return@LaunchedEffect
+        showLaunchSplash = false
         when (action) {
             WidgetDeepLinks.ACTION_ADD -> {
                 navigateToTab(Routes.HOME)
@@ -272,13 +343,16 @@ fun MeezaniAppRoot(
         onWidgetActionHandled()
     }
 
-    if (currentRoute == Routes.ASSISTANT) {
-        BackHandler {
-            navController.popBackStack()
-        }
-    }
-
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                scaleX = contentScale
+                scaleY = contentScale
+                alpha = contentAlpha
+            }
+    ) {
         val useRail = maxWidth >= 680.dp
 
         Scaffold(
@@ -294,7 +368,33 @@ fun MeezaniAppRoot(
                             Routes.ASSISTANT -> "المساعد المالي"
                             else -> "ميزانيتي الذكية"
                         }
-                        Text(title, fontWeight = FontWeight.ExtraBold)
+                        AnimatedContent(
+                            targetState = title,
+                            transitionSpec = {
+                                (fadeIn(tween(200)) + slideInVertically(tween(200)) { -it / 4 }) togetherWith
+                                    (fadeOut(tween(150)) + slideOutVertically(tween(150)) { it / 4 })
+                            },
+                            label = "topbar_title"
+                        ) { targetTitle ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (currentRoute == Routes.HOME) {
+                                    Image(
+                                        painter = painterResource(R.drawable.meezani_app_icon_1795975178631),
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(30.dp)
+                                            .clip(RoundedCornerShape(9.dp))
+                                            .border(
+                                                BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f)),
+                                                RoundedCornerShape(9.dp)
+                                            )
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                }
+                                Text(targetTitle, fontWeight = FontWeight.ExtraBold)
+                            }
+                        }
                     },
                     navigationIcon = {
                         if (currentRoute == Routes.ASSISTANT) {
@@ -321,14 +421,19 @@ fun MeezaniAppRoot(
                                     .padding(end = 8.dp)
                                     .minimumInteractiveComponentSize()
                                     .testTag("topbar_assistant_button"),
-                                shape = RoundedCornerShape(14.dp)
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.AutoAwesome,
-                                    contentDescription = "استشر المساعد المالي"
+                                    contentDescription = "استشر المساعد المالي",
+                                    modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("المساعد")
+                                Text("المساعد", fontWeight = FontWeight.Bold)
                             }
                         }
                     },
@@ -338,28 +443,56 @@ fun MeezaniAppRoot(
                 )
             },
             bottomBar = {
-                if (!useRail && currentRoute != Routes.ASSISTANT) {
-                    NavigationBar(windowInsets = WindowInsets.navigationBars) {
-                        primaryTabs.forEach { tab ->
-                            val selected = currentRoute == tab.route
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { navigateToTab(tab.route) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = tab.label
-                                    )
-                                },
-                                label = { Text(tab.label, maxLines = 1) },
-                                modifier = Modifier.testTag("nav_${tab.route}")
-                            )
+                AnimatedVisibility(
+                    visible = !useRail && currentRoute != Routes.ASSISTANT,
+                    enter = fadeIn(tween(200)) + slideInVertically(tween(240)) { it },
+                    exit = fadeOut(tween(180)) + slideOutVertically(tween(200)) { it }
+                ) {
+                    Column {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+                        NavigationBar(
+                            windowInsets = WindowInsets.navigationBars,
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 0.dp
+                        ) {
+                            primaryTabs.forEach { tab ->
+                                val selected = currentRoute == tab.route
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { navigateToTab(tab.route) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                            contentDescription = tab.label
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = tab.label,
+                                            maxLines = 1,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                        )
+                                    },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f),
+                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                    ),
+                                    modifier = Modifier.testTag("nav_${tab.route}")
+                                )
+                            }
                         }
                     }
                 }
             },
             floatingActionButton = {
-                if (currentRoute != Routes.ASSISTANT) {
+                AnimatedVisibility(
+                    visible = currentRoute != Routes.ASSISTANT,
+                    enter = fadeIn(tween(200)) + scaleIn(initialScale = 0.8f, animationSpec = spring(dampingRatio = 0.75f)),
+                    exit = fadeOut(tween(160)) + scaleOut(targetScale = 0.8f, animationSpec = tween(160))
+                ) {
                     FloatingActionButton(
                         onClick = { showAddSheet = true },
                         modifier = Modifier.testTag("fab_add_transaction"),
@@ -377,7 +510,11 @@ fun MeezaniAppRoot(
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                if (useRail && currentRoute != Routes.ASSISTANT) {
+                AnimatedVisibility(
+                    visible = useRail && currentRoute != Routes.ASSISTANT,
+                    enter = fadeIn(tween(200)) + slideInHorizontally(tween(220)) { it },
+                    exit = fadeOut(tween(180)) + slideOutHorizontally(tween(200)) { it }
+                ) {
                     NavigationRail {
                         primaryTabs.forEach { tab ->
                             val selected = currentRoute == tab.route
@@ -404,6 +541,42 @@ fun MeezaniAppRoot(
                     NavHost(
                         navController = navController,
                         startDestination = Routes.HOME,
+                        enterTransition = {
+                            fadeIn(animationSpec = tween(250, easing = FastOutSlowInEasing)) +
+                                slideInHorizontally(
+                                    animationSpec = tween(260, easing = FastOutSlowInEasing),
+                                    initialOffsetX = { -it / 8 }
+                                ) +
+                                scaleIn(initialScale = 0.97f, animationSpec = tween(250))
+                        },
+                        exitTransition = {
+                            fadeOut(animationSpec = tween(200, easing = FastOutSlowInEasing)) +
+                                slideOutHorizontally(
+                                    animationSpec = tween(220, easing = FastOutSlowInEasing),
+                                    targetOffsetX = { it / 12 }
+                                ) +
+                                scaleOut(targetScale = 0.97f, animationSpec = tween(200))
+                        },
+                        popEnterTransition = {
+                            fadeIn(animationSpec = tween(240, easing = FastOutSlowInEasing)) +
+                                slideInHorizontally(
+                                    animationSpec = tween(240, easing = FastOutSlowInEasing),
+                                    initialOffsetX = { it / 10 }
+                                ) +
+                                scaleIn(initialScale = 0.97f, animationSpec = tween(240))
+                        },
+                        popExitTransition = {
+                            fadeOut(animationSpec = tween(220, easing = FastOutSlowInEasing)) +
+                                slideOutHorizontally(
+                                    animationSpec = tween(240, easing = FastOutSlowInEasing),
+                                    targetOffsetX = { -it / 8 }
+                                ) +
+                                scaleOut(
+                                    targetScale = 0.92f,
+                                    transformOrigin = TransformOrigin(0.5f, 0.5f),
+                                    animationSpec = tween(220)
+                                )
+                        },
                         modifier = Modifier
                             .fillMaxSize()
                             .widthIn(max = 840.dp)
@@ -495,13 +668,17 @@ fun MeezaniAppRoot(
                                 onSendQuery = viewModel::askAssistant,
                                 onClearChat = viewModel::clearChat,
                                 onAddToPlans = viewModel::addAssistantPurchaseToPlans,
-                                onBuyNow = viewModel::buyAssistantPurchaseNow
+                                onBuyNow = viewModel::buyAssistantPurchaseNow,
+                                onRequestAiAdvice = viewModel::requestAiExpenseAdvice
                             )
                         }
                     }
                 }
             }
         }
+    }
+
+    MeezaniLaunchEntranceOverlay(visible = showLaunchSplash)
     }
 
     // --- Modals & Dialogs ---
@@ -637,5 +814,103 @@ fun MeezaniAppRoot(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun MeezaniLaunchEntranceOverlay(visible: Boolean) {
+    val emblemScale = remember { Animatable(0.65f) }
+    val textAlpha = remember { Animatable(0f) }
+
+    LaunchedEffect(Unit) {
+        emblemScale.animateTo(
+            targetValue = 1f,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMediumLow
+            )
+        )
+    }
+    LaunchedEffect(Unit) {
+        delay(120L)
+        textAlpha.animateTo(1f, animationSpec = tween(260))
+    }
+
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(150)),
+        exit = fadeOut(tween(300, easing = FastOutSlowInEasing)) +
+            scaleOut(targetScale = 1.08f, animationSpec = tween(300, easing = FastOutSlowInEasing))
+    ) {
+        val brush = Brush.linearGradient(listOf(HeroStart, HeroMid, HeroEnd))
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(brush)
+                .drawBehind {
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.08f),
+                        radius = size.minDimension * 0.42f,
+                        center = Offset(size.width * 0.5f, size.height * 0.44f),
+                        style = Stroke(width = 2.dp.toPx())
+                    )
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.05f),
+                        radius = size.minDimension * 0.58f,
+                        center = Offset(size.width * 0.5f, size.height * 0.44f),
+                        style = Stroke(width = 22.dp.toPx())
+                    )
+                }
+                .testTag("launch_splash_overlay"),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(104.dp)
+                        .graphicsLayer {
+                            scaleX = emblemScale.value
+                            scaleY = emblemScale.value
+                        }
+                        .clip(RoundedCornerShape(28.dp))
+                        .border(
+                            BorderStroke(2.dp, Color(0xFFF0BC5E).copy(alpha = 0.75f)),
+                            RoundedCornerShape(28.dp)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.meezani_app_icon_1795975178631),
+                        contentDescription = "شعار ميزانيتي الذكية",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                Spacer(modifier = Modifier.height(18.dp))
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.graphicsLayer {
+                        alpha = textAlpha.value
+                        translationY = (1f - textAlpha.value) * 24f
+                    }
+                ) {
+                    Text(
+                        text = "ميزانيتي الذكية",
+                        color = Color.White,
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "محافظك ومصاريفك بذكاء",
+                        color = Color.White.copy(alpha = 0.85f),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+        }
     }
 }

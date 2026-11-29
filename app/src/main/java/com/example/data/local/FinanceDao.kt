@@ -18,6 +18,12 @@ interface FinanceDao {
     @Query("SELECT * FROM expenses ORDER BY date DESC, createdAt DESC")
     fun observeExpenses(): Flow<List<ExpenseEntity>>
 
+    @Query("SELECT * FROM expenses ORDER BY date DESC, createdAt DESC LIMIT :limit")
+    suspend fun getRecentExpenses(limit: Int = 60): List<ExpenseEntity>
+
+    @Query("SELECT COUNT(*) FROM expenses")
+    fun observeExpenseCount(): Flow<Int>
+
     @Query("SELECT * FROM transactions WHERE type = :type ORDER BY seq DESC")
     fun observeTransactionsByType(type: String): Flow<List<TransactionEntity>>
 

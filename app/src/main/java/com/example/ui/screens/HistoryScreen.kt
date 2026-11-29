@@ -9,20 +9,29 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CurrencyExchange
+import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -30,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -37,8 +47,10 @@ import com.example.domain.engine.FinanceEngine
 import com.example.domain.model.CurrencyCode
 import com.example.domain.model.TransactionItem
 import com.example.domain.model.TransactionType
+import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.MeezaniCard
 import com.example.ui.components.SelectablePillChip
+import com.example.ui.components.StatusPill
 import com.example.ui.components.TransactionRow
 import com.example.ui.theme.LocalSemanticColors
 import com.example.ui.viewmodel.HistoryTypeFilter
@@ -113,8 +125,8 @@ fun HistoryScreen(
     var curMenuExpanded by remember { mutableStateOf(false) }
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(11.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             OutlinedTextField(
@@ -126,18 +138,29 @@ fun HistoryScreen(
                 leadingIcon = {
                     Icon(Icons.Outlined.Search, contentDescription = "بحث")
                 },
+                trailingIcon = {
+                    if (uiState.historyQuery.isNotEmpty()) {
+                        IconButton(onClick = { onQueryChange("") }) {
+                            Icon(Icons.Rounded.Close, contentDescription = "مسح البحث")
+                        }
+                    }
+                },
                 placeholder = { Text("ابحث في الملاحظات أو الفئات") },
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedBorderColor = sem.cardBorder
+                )
             )
         }
 
         item {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                HistoryTypeFilter.entries.forEach { f ->
+                items(HistoryTypeFilter.entries) { f ->
                     SelectablePillChip(
                         text = f.label,
                         selected = uiState.historyTypeFilter == f && !uiState.historyOnlyUndocumented,
@@ -149,12 +172,14 @@ fun HistoryScreen(
                     )
                 }
                 if (uiState.undocumentedExpenseCount > 0) {
-                    SelectablePillChip(
-                        text = "بدون وصف (${uiState.undocumentedExpenseCount})",
-                        selected = uiState.historyOnlyUndocumented,
-                        onClick = { onOnlyUndocumentedChange(!uiState.historyOnlyUndocumented) },
-                        modifier = Modifier.testTag("history_filter_undocumented")
-                    )
+                    item {
+                        SelectablePillChip(
+                            text = "بدون وصف (${uiState.undocumentedExpenseCount})",
+                            selected = uiState.historyOnlyUndocumented,
+                            onClick = { onOnlyUndocumentedChange(!uiState.historyOnlyUndocumented) },
+                            modifier = Modifier.testTag("history_filter_undocumented")
+                        )
+                    }
                 }
             }
         }
@@ -171,8 +196,10 @@ fun HistoryScreen(
                             .fillMaxWidth()
                             .minimumInteractiveComponentSize()
                             .testTag("history_category_filter"),
-                        shape = RoundedCornerShape(13.dp)
+                        shape = RoundedCornerShape(14.dp)
                     ) {
+                        Icon(Icons.Rounded.Category, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = uiState.historyCategoryFilter.ifBlank { "كل الفئات" },
                             style = MaterialTheme.typography.bodySmall
@@ -208,8 +235,10 @@ fun HistoryScreen(
                             .fillMaxWidth()
                             .minimumInteractiveComponentSize()
                             .testTag("history_currency_filter"),
-                        shape = RoundedCornerShape(13.dp)
+                        shape = RoundedCornerShape(14.dp)
                     ) {
+                        Icon(Icons.Rounded.CurrencyExchange, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = uiState.historyCurrencyFilter?.arabicName ?: "كل العملات",
                             style = MaterialTheme.typography.bodySmall
@@ -241,27 +270,60 @@ fun HistoryScreen(
         }
 
         item {
-            val summaryText = buildString {
-                append("النتائج: ${filtered.size}")
-                if (sumExp > 0) append(" · مصاريف: ${FinanceEngine.formatDisplayFromUsd(sumExp, settings)}")
-                if (sumInc > 0) append(" · وارد: ${FinanceEngine.formatDisplayFromUsd(sumInc, settings)}")
+            MeezaniCard(contentPadding = 12.dp) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FlowRow(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        StatusPill(
+                            text = "${filtered.size} حركة",
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        if (sumExp > 0) {
+                            StatusPill(
+                                text = "مصاريف ${FinanceEngine.formatDisplayFromUsd(sumExp, settings)}",
+                                color = sem.alert
+                            )
+                        }
+                        if (sumInc > 0) {
+                            StatusPill(
+                                text = "وارد ${FinanceEngine.formatDisplayFromUsd(sumInc, settings)}",
+                                color = sem.good
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    OutlinedButton(
+                        onClick = onExportCsvClick,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("history_export_csv_button"),
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Icon(Icons.Outlined.Download, contentDescription = "تصدير CSV", modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("CSV", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
             }
-            Text(
-                text = summaryText,
-                style = MaterialTheme.typography.bodySmall,
-                color = sem.muted
-            )
         }
 
         item {
-            MeezaniCard {
-                if (filtered.isEmpty()) {
-                    Text(
-                        text = "لا نتائج مطابقة.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = sem.muted
-                    )
-                } else {
+            if (filtered.isEmpty()) {
+                EmptyStateCard(
+                    icon = Icons.Rounded.SearchOff,
+                    title = "لا نتائج مطابقة",
+                    subtitle = "جرّب تغيير كلمة البحث أو تصفية الفئة والعملة."
+                )
+            } else {
+                MeezaniCard {
                     filtered.forEachIndexed { idx, tx ->
                         TransactionRow(
                             tx = tx,
@@ -270,24 +332,10 @@ fun HistoryScreen(
                             onQuickCategory = { onQuickCategory(tx) }
                         )
                         if (idx < filtered.lastIndex) {
-                            HorizontalDivider(color = sem.cardBorder)
+                            HorizontalDivider(color = sem.cardBorder.copy(alpha = 0.65f))
                         }
                     }
                 }
-            }
-        }
-
-        item {
-            OutlinedButton(
-                onClick = onExportCsvClick,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("history_export_csv_button"),
-                shape = RoundedCornerShape(13.dp)
-            ) {
-                Icon(Icons.Outlined.Download, contentDescription = "تصدير CSV")
-                Spacer(modifier = Modifier.padding(4.dp))
-                Text("تصدير CSV")
             }
         }
     }

@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.local.AppDatabase
 import com.example.data.local.SettingsDataStore
 import com.example.data.repository.ActionResult
+import com.example.data.repository.AiAdviceUiState
 import com.example.data.repository.AiAnalystRepository
 import com.example.data.repository.AiStreamEvent
 import com.example.data.repository.FinanceRepository
@@ -83,8 +84,10 @@ data class MeezaniUiState(
     val historyCategoryFilter: String = "",
     val historyCurrencyFilter: CurrencyCode? = null,
     val historyOnlyUndocumented: Boolean = false,
+    val storedExpenseCount: Int = 0,
     val chatMessages: List<ChatMessage> = emptyList(),
-    val isAssistantBusy: Boolean = false
+    val isAssistantBusy: Boolean = false,
+    val aiAdviceState: AiAdviceUiState = AiAdviceUiState.Idle
 )
 
 class MeezaniViewModel(application: Application) : AndroidViewModel(application) {
@@ -105,6 +108,7 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
     private val _historyOnlyUndocumented = MutableStateFlow(false)
     private val _chatMessages = MutableStateFlow<List<ChatMessage>>(emptyList())
     private val _isAssistantBusy = MutableStateFlow(false)
+    private val _aiAdviceState = MutableStateFlow<AiAdviceUiState>(AiAdviceUiState.Idle)
 
     private val _toastEvents = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val toastEvents: SharedFlow<String> = _toastEvents.asSharedFlow()
@@ -124,13 +128,25 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
         _historyOnlyUndocumented
     ) { hq, ht, hcat, hcur, hUndoc -> HistoryControls(hq, ht, hcat, hcur, hUndoc) }
 
-    val uiState: StateFlow<MeezaniUiState> = combine(
+    private val _repoData = combine(
         repository.financeStateFlow,
+        repository.expenseCountFlow
+    ) { state, expenseCount -> state to expenseCount }
+
+    private val _assistantState = combine(
+        _chatMessages,
+        _isAssistantBusy,
+        _aiAdviceState
+    ) { chat, busy, advice -> Triple(chat, busy, advice) }
+
+    val uiState: StateFlow<MeezaniUiState> = combine(
+        _repoData,
         _localUiControls,
         _historyControls,
-        _chatMessages,
-        _isAssistantBusy
-    ) { state, uiCtrl, histCtrl, chat, busy ->
+        _assistantState
+    ) { repoPair, uiCtrl, histCtrl, assistant ->
+        val (state, storedExpenseCount) = repoPair
+        val (chat, busy, adviceState) = assistant
         val metrics = FinanceEngine.computeMetrics(state)
         val preview = buildQuickPreview(uiCtrl.a, uiCtrl.b, state)
         val (bars, totalDisp) = buildChartBars(uiCtrl.c, state)
@@ -162,8 +178,10 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
             historyCategoryFilter = histCtrl.categoryFilter,
             historyCurrencyFilter = histCtrl.currencyFilter,
             historyOnlyUndocumented = histCtrl.onlyUndocumented,
+            storedExpenseCount = storedExpenseCount,
             chatMessages = chat,
-            isAssistantBusy = busy
+            isAssistantBusy = busy,
+            aiAdviceState = adviceState
         )
     }.stateIn(
         scope = viewModelScope,
@@ -552,6 +570,39 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun requestAiExpenseAdvice() {
+        if (_aiAdviceState.value is AiAdviceUiState.Loading) return
+        val state = uiState.value.financeState
+        if (!state.settings.aiEnabled) {
+            _aiAdviceState.value = AiAdviceUiState.Error(
+                "المحلل الذكي متوقف حالياً. فعّله من الإعدادات للحصول على نصائح Gemini."
+            )
+            return
+        }
+        if (!isNetworkAvailable()) {
+            _aiAdviceState.value = AiAdviceUiState.Error(
+                "لا يوجد اتصال بالإنترنت حالياً لتحليل المصاريف عبر Gemini."
+            )
+            return
+        }
+
+        _aiAdviceState.value = AiAdviceUiState.Loading
+        viewModelScope.launch {
+            val expenses = repository.getRecentExpensesFromDb(60)
+            val result = aiRepository.generateStructuredExpenseAdvice(
+                state = state,
+                storedExpenses = expenses
+            )
+            result.onSuccess { advice ->
+                _aiAdviceState.value = AiAdviceUiState.Success(advice)
+            }.onFailure { err ->
+                _aiAdviceState.value = AiAdviceUiState.Error(
+                    err.localizedMessage ?: "تعذر تحليل المصاريف حالياً."
+                )
+            }
+        }
+    }
+
     fun askAssistant(rawQuery: String) {
         val query = rawQuery.trim()
         if (query.isBlank() || _isAssistantBusy.value) return
@@ -590,10 +641,12 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
 
         viewModelScope.launch {
             try {
+                val storedExpenses = repository.getRecentExpensesFromDb(60)
                 aiRepository.streamAnalysis(
                     query = query,
                     history = historySnapshot,
                     state = state,
+                    storedExpenses = storedExpenses,
                     localHint = hint
                 ).collect { event ->
                     when (event) {
@@ -646,7 +699,6 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
             ?: return false
         val activeNetwork = cm.activeNetwork ?: return false
         val caps = cm.getNetworkCapabilities(activeNetwork) ?: return false
-        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 }
