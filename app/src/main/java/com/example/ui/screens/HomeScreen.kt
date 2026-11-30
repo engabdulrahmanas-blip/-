@@ -111,6 +111,11 @@ import com.example.ui.theme.LocalSemanticColors
 import com.example.ui.viewmodel.ChartMode
 import com.example.ui.viewmodel.MeezaniUiState
 
+private enum class HomeViewMode(val label: String) {
+    DASHBOARD("العرض الشامل"),
+    BUDGET_SUMMARY("ملخص الميزانية")
+}
+
 private enum class AnalyticsTab(val label: String) {
     TIMELINE("الإنفاق"),
     CATEGORIES("الفئات"),
@@ -146,6 +151,7 @@ fun HomeScreen(
     val needFx = listOf(CurrencyCode.TRY, CurrencyCode.SYP).any { c ->
         settings.rate(c) <= 0.0 && (state.wallets[c]?.total ?: 0.0) > 0.0
     }
+    var selectedViewMode by rememberSaveable { mutableStateOf(HomeViewMode.DASHBOARD) }
     var selectedAnalyticsTab by rememberSaveable { mutableStateOf(AnalyticsTab.TIMELINE) }
     var expandInsights by rememberSaveable { mutableStateOf(false) }
 
@@ -153,6 +159,40 @@ fun HomeScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // 0. Home View Mode Switcher (Full Dashboard vs Simple Budget Summary)
+        item {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, sem.cardBorder.copy(alpha = 0.7f))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    HomeViewMode.entries.forEach { mode ->
+                        val selected = selectedViewMode == mode
+                        SelectablePillChip(
+                            text = mode.label,
+                            selected = selected,
+                            onClick = { selectedViewMode = mode },
+                            leadingIcon = if (mode == HomeViewMode.BUDGET_SUMMARY) {
+                                Icons.Rounded.TrackChanges
+                            } else {
+                                Icons.Rounded.AccountBalanceWallet
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("home_mode_${mode.name.lowercase()}")
+                        )
+                    }
+                }
+            }
+        }
         // 1. Contextual Action Banners (only when needed)
         if (!hasMoney) {
             item {
@@ -259,6 +299,276 @@ fun HomeScreen(
             }
         }
 
+        if (selectedViewMode == HomeViewMode.BUDGET_SUMMARY) {
+            item {
+                val totalBudgetLimitUsd = uiState.budgetAlerts.sumOf { it.limitUsd }
+                val totalBudgetSpentUsd = uiState.budgetAlerts.sumOf { it.spentUsd }
+                val hasBudgets = totalBudgetLimitUsd > 0.0
+                val remainingUsd = if (hasBudgets) {
+                    totalBudgetLimitUsd - totalBudgetSpentUsd
+                } else {
+                    metrics.liquidUsd
+                }
+                val usedPct = if (hasBudgets) {
+                    ((totalBudgetSpentUsd / totalBudgetLimitUsd) * 100.0).toInt().coerceAtLeast(0)
+                } else if (metrics.spentUsd + metrics.liquidUsd > 0.0) {
+                    ((metrics.spentUsd / (metrics.spentUsd + metrics.liquidUsd)) * 100.0).toInt().coerceAtLeast(0)
+                } else {
+                    0
+                }
+                val tone = when {
+                    remainingUsd < 0.0 || usedPct >= 100 -> ToneLevel.ALERT
+                    usedPct >= 80 -> ToneLevel.WARN
+                    else -> ToneLevel.GOOD
+                }
+                val statusLabel = when {
+                    remainingUsd < 0.0 || usedPct >= 100 -> "تجاوز الميزانية"
+                    usedPct >= 80 -> "اقترب من السقف"
+                    else -> "ضمن المسار الآمن"
+                }
+
+                MeezaniCard(
+                    modifier = Modifier.testTag("budget_summary_remaining_card"),
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    borderColor = ToneColor(tone).copy(alpha = 0.45f)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            IconBadge(
+                                icon = Icons.Rounded.TrackChanges,
+                                tint = ToneColor(tone),
+                                size = 34.dp,
+                                iconSize = 18.dp,
+                                cornerRadius = 10.dp
+                            )
+                            Column {
+                                Text(
+                                    text = if (hasBudgets) "المتبقي من ميزانية هذا الشهر" else "الرصيد المتبقي لهذا الشهر",
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+                                Text(
+                                    text = "متبقي ${metrics.daysLeft} يوم في الشهر",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = sem.muted
+                                )
+                            }
+                        }
+                        StatusPill(text = statusLabel, color = ToneColor(tone))
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+                    LtrNumberText(
+                        text = FinanceEngine.formatDisplayFromUsd(remainingUsd, settings),
+                        color = ToneColor(tone),
+                        fontSize = 30.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ToneProgressBar(
+                        progress = (usedPct / 100f).coerceIn(0f, 1f),
+                        tone = tone,
+                        heightDp = 8
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = if (hasBudgets) {
+                            "المصروف ${FinanceEngine.formatDisplayFromUsd(totalBudgetSpentUsd, settings)} من أصل ${FinanceEngine.formatDisplayFromUsd(totalBudgetLimitUsd, settings)} ($usedPct٪)"
+                        } else {
+                            "السيولة المتاحة الآن للإنفاق حتى نهاية الشهر ($usedPct٪ مستهلك)"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = sem.muted
+                    )
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SimpleSummaryStatCard(
+                        title = "السيولة المتاحة",
+                        value = FinanceEngine.formatDisplayFromUsd(metrics.liquidUsd, settings),
+                        subtitle = "نقدي + إلكتروني",
+                        icon = Icons.Rounded.Wallet,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    SimpleSummaryStatCard(
+                        title = "مصروف هذا الشهر",
+                        value = FinanceEngine.formatDisplayFromUsd(metrics.spentUsd, settings),
+                        subtitle = "الوارد: ${FinanceEngine.formatDisplayFromUsd(metrics.incomeUsd, settings)}",
+                        icon = Icons.Rounded.TrendingDown,
+                        tint = sem.warn,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SimpleSummaryStatCard(
+                        title = "آمن يومياً",
+                        value = FinanceEngine.formatDisplayFromUsd(metrics.safeDailyUsd, settings),
+                        subtitle = "لباقي ${metrics.daysLeft} يوماً",
+                        icon = Icons.Rounded.VerifiedUser,
+                        tint = sem.good,
+                        modifier = Modifier.weight(1f)
+                    )
+                    SimpleSummaryStatCard(
+                        title = "المخبأ والادخار",
+                        value = FinanceEngine.formatDisplayFromUsd(metrics.stashUsd, settings),
+                        subtitle = "صافي الشهر: ${FinanceEngine.formatDisplayFromUsd(metrics.incomeUsd - metrics.spentUsd, settings)}",
+                        icon = Icons.Rounded.Savings,
+                        tint = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            if (uiState.budgetAlerts.isNotEmpty()) {
+                item {
+                    MeezaniCard {
+                        SectionHeaderRow(
+                            title = "رصيد كل ميزانية هذا الشهر",
+                            icon = Icons.Rounded.TrackChanges,
+                            actionLabel = "+ ميزانية",
+                            actionTestTag = "summary_add_budget_button",
+                            onActionClick = onOpenAddBudgetModal
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        uiState.budgetAlerts.forEach { alert ->
+                            val catRemainingUsd = alert.limitUsd - alert.spentUsd
+                            val catTone = when {
+                                alert.isOver -> ToneLevel.ALERT
+                                alert.isWarning -> ToneLevel.WARN
+                                else -> ToneLevel.GOOD
+                            }
+                            val (catIcon, catTint) = categoryIconAndTint(alert.category)
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 8.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            IconBadge(
+                                                icon = catIcon,
+                                                tint = catTint,
+                                                size = 28.dp,
+                                                iconSize = 15.dp,
+                                                cornerRadius = 8.dp
+                                            )
+                                            Text(
+                                                text = alert.category,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                        LtrNumberText(
+                                            text = "المتبقي: ${FinanceEngine.formatDisplayFromUsd(catRemainingUsd, settings)}",
+                                            color = ToneColor(catTone),
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    ToneProgressBar(
+                                        progress = (alert.percent / 100f).coerceIn(0f, 1f),
+                                        tone = catTone,
+                                        heightDp = 6
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "مصروف ${FinanceEngine.formatDisplayFromUsd(alert.spentUsd, settings)} من ${FinanceEngine.formatCurrency(alert.budget.amount, alert.budget.currency)} (${alert.percent}٪)",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = sem.muted
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                item {
+                    MeezaniCard {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("أضف ميزانيات للفئات", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    text = "حدد سقفاً شهرياً للطعام أو المواصلات لمتابعة المتبقي من كل فئة.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = sem.muted
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Button(
+                                onClick = onOpenAddBudgetModal,
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("summary_empty_add_budget_button"),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text("+ ميزانية")
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = onOpenAddModal,
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .testTag("summary_add_tx_button"),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text("تسجيل حركة")
+                    }
+                    OutlinedButton(
+                        onClick = { selectedViewMode = HomeViewMode.DASHBOARD },
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .testTag("summary_back_to_dashboard_button"),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text("العرض الشامل")
+                    }
+                }
+            }
+        } else {
         // 2. Hero Wealth Card (Emerald Vault & Warm Gold)
         item {
             AnimatedEntrance(delayMillis = 20) {
@@ -1223,6 +1533,7 @@ fun HomeScreen(
                 }
             }
         }
+        }
     }
 }
 
@@ -1307,6 +1618,53 @@ private fun QuickActionTile(
                 overflow = TextOverflow.Ellipsis
             )
         }
+    }
+}
+
+@Composable
+private fun SimpleSummaryStatCard(
+    title: String,
+    value: String,
+    subtitle: String,
+    icon: ImageVector,
+    tint: Color,
+    modifier: Modifier = Modifier
+) {
+    val sem = LocalSemanticColors.current
+    MeezaniCard(modifier = modifier, contentPadding = 14.dp) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            IconBadge(
+                icon = icon,
+                tint = tint,
+                size = 28.dp,
+                iconSize = 15.dp,
+                cornerRadius = 8.dp
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodySmall,
+                color = sem.muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        LtrNumberText(
+            text = value,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.labelSmall,
+            color = sem.muted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

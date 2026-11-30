@@ -69,6 +69,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -94,21 +95,15 @@ fun AnimatedEntrance(
     delayMillis: Int = 0,
     content: @Composable () -> Unit
 ) {
-    var visible by remember { mutableStateOf(false) }
+    val alpha = remember { androidx.compose.animation.core.Animatable(0.92f) }
     LaunchedEffect(Unit) {
         if (delayMillis > 0) delay(delayMillis.toLong())
-        visible = true
+        alpha.animateTo(1f, animationSpec = tween(durationMillis = 200))
     }
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(animationSpec = tween(260)) +
-            slideInVertically(
-                animationSpec = spring(
-                    dampingRatio = 0.85f,
-                    stiffness = Spring.StiffnessMediumLow
-                ),
-                initialOffsetY = { it / 6 }
-            )
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer { this.alpha = alpha.value }
     ) {
         content()
     }

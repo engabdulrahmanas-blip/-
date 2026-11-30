@@ -6,7 +6,7 @@
     android:minResizeHeight="@dimen/widget_quick_min_resize_height"
     android:minResizeWidth="@dimen/widget_quick_min_resize_width"
     android:minWidth="@dimen/widget_quick_min_width"
-    android:previewImage="@mipmap/ic_launcher"
+    android:previewImage="@drawable/meezani_app_icon_1795975178631"
     android:resizeMode="horizontal|vertical"
     android:targetCellHeight="2"
     android:targetCellWidth="4"

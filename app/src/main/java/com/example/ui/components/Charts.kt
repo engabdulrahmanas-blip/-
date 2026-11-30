@@ -83,7 +83,7 @@ fun SpendingBarChart(
     val inverseOnSurface = MaterialTheme.colorScheme.inverseOnSurface
 
     val maxVal = remember(bars) {
-        (bars.maxOfOrNull { it.valueDisplay }?.takeIf { it > 0.0 }?.times(1.18)) ?: 10.0
+        ((bars.map { it.valueDisplay }.filter { it.isFinite() && it > 0.0 }.maxOrNull()?.times(1.18)) ?: 10.0).coerceAtLeast(1.0)
     }
 
     val chartData = remember(bars, primary, secondary) {
@@ -94,12 +94,13 @@ fun SpendingBarChart(
             listOf(secondary, primary)
         )
         bars.map { bar ->
+            val safeVal = if (bar.valueDisplay.isFinite() && bar.valueDisplay > 0.0) bar.valueDisplay else 0.0
             Bars(
                 label = bar.label,
                 values = listOf(
                     Bars.Data(
                         label = "المصروف",
-                        value = bar.valueDisplay.coerceAtLeast(0.0),
+                        value = safeVal,
                         color = if (bar.isCurrent) currentBrush else normalBrush
                     )
                 )
@@ -204,7 +205,7 @@ fun ExpenseDonutChart(
     val sem = LocalSemanticColors.current
     val entries = remember(categoryTotalsUsd) {
         categoryTotalsUsd.entries
-            .filter { it.value > 0.0 }
+            .filter { it.value.isFinite() && it.value > 0.0 }
             .sortedByDescending { it.value }
     }
     if (entries.isEmpty() || totalSpentUsd <= 0.0) {
@@ -285,8 +286,8 @@ fun ExpenseDonutChart(
                             selectedCategory = if (selectedCategory == clicked.label) null else clicked.label
                         },
                         selectedScale = 1.12f,
-                        spaceDegree = 3f,
-                        selectedPaddingDegree = 4f,
+                        spaceDegree = if (pieData.size > 1) 3f else 0f,
+                        selectedPaddingDegree = if (pieData.size > 1) 4f else 0f,
                         scaleAnimEnterSpec = spring(
                             dampingRatio = Spring.DampingRatioMediumBouncy,
                             stiffness = Spring.StiffnessLow
@@ -439,8 +440,10 @@ fun BudgetVsActualBarChart(
 
     val chartItems = remember(shownAlerts, settings, primary, good, warn, alertColor) {
         shownAlerts.map { item ->
-            val limitDisp = FinanceEngine.inDisplayAmount(item.limitUsd, settings).coerceAtLeast(0.0)
-            val spentDisp = FinanceEngine.inDisplayAmount(item.spentUsd, settings).coerceAtLeast(0.0)
+            val rawLimit = FinanceEngine.inDisplayAmount(item.limitUsd, settings)
+            val rawSpent = FinanceEngine.inDisplayAmount(item.spentUsd, settings)
+            val limitDisp = if (rawLimit.isFinite() && rawLimit > 0.0) rawLimit else 0.0
+            val spentDisp = if (rawSpent.isFinite() && rawSpent > 0.0) rawSpent else 0.0
             val spentColor = when {
                 item.isOver -> alertColor
                 item.isWarning -> warn
@@ -466,7 +469,7 @@ fun BudgetVsActualBarChart(
     }
 
     val maxDisplayVal = remember(chartItems) {
-        (chartItems.flatMap { it.values }.maxOfOrNull { it.value }?.takeIf { it > 0.0 }?.times(1.18)) ?: 10.0
+        ((chartItems.flatMap { it.values }.map { it.value }.filter { it.isFinite() && it > 0.0 }.maxOrNull()?.times(1.18)) ?: 10.0).coerceAtLeast(1.0)
     }
 
     Column(modifier = modifier.fillMaxWidth()) {

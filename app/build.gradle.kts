@@ -80,6 +80,21 @@ secrets {
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
 
+configurations.configureEach {
+  resolutionStrategy.eachDependency {
+    if (requested.group in setOf(
+        "androidx.compose.animation",
+        "androidx.compose.foundation",
+        "androidx.compose.runtime",
+        "androidx.compose.ui"
+      )
+    ) {
+      useVersion("1.10.2")
+      because("Align compile and runtime Compose versions with compose-charts transitive dependencies")
+    }
+  }
+}
+
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.
 dependencies {

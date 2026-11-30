@@ -95,7 +95,7 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
     private val database = AppDatabase.getInstance(application)
     private val settingsStore = SettingsDataStore(application)
     private val repository = FinanceRepository(database.financeDao(), settingsStore, application.applicationContext)
-    private val aiRepository = AiAnalystRepository()
+    private val aiRepository by lazy { AiAnalystRepository() }
 
     private val _quickInput = MutableStateFlow("")
     private val _quickMethod = MutableStateFlow<WalletMethod?>(null)

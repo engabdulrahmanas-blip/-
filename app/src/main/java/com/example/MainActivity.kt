@@ -30,6 +30,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -177,8 +179,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, R.anim.app_enter, R.anim.app_hold_exit)
-            overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, R.anim.app_hold_enter, R.anim.app_exit)
+            runCatching {
+                overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, R.anim.app_enter, R.anim.app_hold_exit)
+                overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, R.anim.app_hold_enter, R.anim.app_exit)
+            }
         }
 
         // Step 1: Configure Firebase App Check before any UI or ViewModel creation.
@@ -235,21 +239,10 @@ fun MeezaniAppRoot(
 
     LaunchedEffect(showLaunchSplash) {
         if (showLaunchSplash) {
-            delay(700L)
+            delay(550L)
             showLaunchSplash = false
         }
     }
-
-    val contentScale by animateFloatAsState(
-        targetValue = if (showLaunchSplash) 0.96f else 1f,
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
-        label = "app_root_scale"
-    )
-    val contentAlpha by animateFloatAsState(
-        targetValue = if (showLaunchSplash) 0f else 1f,
-        animationSpec = tween(durationMillis = 300),
-        label = "app_root_alpha"
-    )
 
     // Modal / Dialog states
     var showAddSheet by remember { mutableStateOf(false) }
@@ -345,13 +338,7 @@ fun MeezaniAppRoot(
 
     Box(modifier = Modifier.fillMaxSize()) {
     BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .graphicsLayer {
-                scaleX = contentScale
-                scaleY = contentScale
-                alpha = contentAlpha
-            }
+        modifier = Modifier.fillMaxSize()
     ) {
         val useRail = maxWidth >= 680.dp
 
@@ -678,7 +665,10 @@ fun MeezaniAppRoot(
         }
     }
 
-    MeezaniLaunchEntranceOverlay(visible = showLaunchSplash)
+    MeezaniLaunchEntranceOverlay(
+        visible = showLaunchSplash,
+        onDismiss = { showLaunchSplash = false }
+    )
     }
 
     // --- Modals & Dialogs ---
@@ -818,8 +808,11 @@ fun MeezaniAppRoot(
 }
 
 @Composable
-private fun MeezaniLaunchEntranceOverlay(visible: Boolean) {
-    val emblemScale = remember { Animatable(0.65f) }
+private fun MeezaniLaunchEntranceOverlay(
+    visible: Boolean,
+    onDismiss: () -> Unit
+) {
+    val emblemScale = remember { Animatable(0.8f) }
     val textAlpha = remember { Animatable(0f) }
 
     LaunchedEffect(Unit) {
@@ -832,21 +825,27 @@ private fun MeezaniLaunchEntranceOverlay(visible: Boolean) {
         )
     }
     LaunchedEffect(Unit) {
-        delay(120L)
-        textAlpha.animateTo(1f, animationSpec = tween(260))
+        delay(80L)
+        textAlpha.animateTo(1f, animationSpec = tween(220))
     }
 
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(150)),
-        exit = fadeOut(tween(300, easing = FastOutSlowInEasing)) +
-            scaleOut(targetScale = 1.08f, animationSpec = tween(300, easing = FastOutSlowInEasing))
+        enter = fadeIn(tween(120)),
+        exit = fadeOut(tween(260, easing = FastOutSlowInEasing)) +
+            scaleOut(targetScale = 1.05f, animationSpec = tween(260, easing = FastOutSlowInEasing))
     ) {
         val brush = Brush.linearGradient(listOf(HeroStart, HeroMid, HeroEnd))
+        val interactionSource = remember { MutableInteractionSource() }
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(brush)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onDismiss
+                )
                 .drawBehind {
                     drawCircle(
                         color = Color.White.copy(alpha = 0.08f),
