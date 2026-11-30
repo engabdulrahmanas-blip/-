@@ -175,4 +175,106 @@ class FinanceEngineTest {
         val recurringReply = FinanceEngine.answerLocally("ما هي مصاريفي المتكررة؟", state)
         assertTrue(recurringReply.lines.isNotEmpty())
     }
+
+    @Test
+    fun `monthly comparison computes category and currency deltas and builds shareable reports`() {
+        val curMonth = "2026-11"
+        val prevMonth = "2026-10"
+        val state = FinanceState(
+            settings = FinanceSettings(displayCurrency = CurrencyCode.USD, fxTry = 35.0, fxSyp = 13000.0),
+            wallets = mapOf(
+                CurrencyCode.USD to WalletBalance(CurrencyCode.USD, cash = 300.0, electronic = 500.0),
+                CurrencyCode.TRY to WalletBalance(CurrencyCode.TRY, cash = 1750.0),
+                CurrencyCode.SYP to WalletBalance(CurrencyCode.SYP)
+            ),
+            transactions = listOf(
+                TransactionItem(
+                    id = "p1",
+                    type = TransactionType.EXPENSE,
+                    amount = 100.0,
+                    currency = CurrencyCode.USD,
+                    method = WalletMethod.CASH,
+                    usdValue = 100.0,
+                    date = "$prevMonth-10",
+                    createdAt = "2026-10-10T10:00:00Z",
+                    category = "طعام وشراب",
+                    note = "مطعم"
+                ),
+                TransactionItem(
+                    id = "p2",
+                    type = TransactionType.EXPENSE,
+                    amount = 700.0,
+                    currency = CurrencyCode.TRY,
+                    method = WalletMethod.ELECTRONIC,
+                    usdValue = 20.0,
+                    date = "$prevMonth-15",
+                    createdAt = "2026-10-15T10:00:00Z",
+                    category = "مواصلات",
+                    note = "بنزين"
+                ),
+                TransactionItem(
+                    id = "c1",
+                    type = TransactionType.EXPENSE,
+                    amount = 150.0,
+                    currency = CurrencyCode.USD,
+                    method = WalletMethod.CASH,
+                    usdValue = 150.0,
+                    date = "$curMonth-05",
+                    createdAt = "2026-11-05T10:00:00Z",
+                    category = "طعام وشراب",
+                    note = "سوبرماركت"
+                ),
+                TransactionItem(
+                    id = "c2",
+                    type = TransactionType.EXPENSE,
+                    amount = 350.0,
+                    currency = CurrencyCode.TRY,
+                    method = WalletMethod.ELECTRONIC,
+                    usdValue = 10.0,
+                    date = "$curMonth-12",
+                    createdAt = "2026-11-12T10:00:00Z",
+                    category = "مواصلات",
+                    note = "تكسي"
+                ),
+                TransactionItem(
+                    id = "c3",
+                    type = TransactionType.INCOME,
+                    amount = 500.0,
+                    currency = CurrencyCode.USD,
+                    method = WalletMethod.ELECTRONIC,
+                    usdValue = 500.0,
+                    date = "$curMonth-01",
+                    createdAt = "2026-11-01T08:00:00Z",
+                    note = "دفعة عمل"
+                )
+            )
+        )
+
+        val report = FinanceEngine.computeMonthlyComparison(state, curMonth, prevMonth)
+        assertEquals(160.0, report.currentSpentUsd, 0.01)
+        assertEquals(120.0, report.previousSpentUsd, 0.01)
+        assertEquals(40.0, report.spentDeltaUsd, 0.01)
+        assertEquals(33, report.spentDeltaPercent)
+        assertEquals(500.0, report.currentIncomeUsd, 0.01)
+
+        val food = report.categoryComparisons.first { it.category == "طعام وشراب" }
+        assertEquals(150.0, food.currentMonthUsd, 0.01)
+        assertEquals(100.0, food.previousMonthUsd, 0.01)
+        assertEquals(50, food.deltaPercent)
+
+        val tryCmp = report.currencyComparisons.first { it.currency == CurrencyCode.TRY }
+        assertEquals(350.0, tryCmp.currentAmount, 0.01)
+        assertEquals(700.0, tryCmp.previousAmount, 0.01)
+        assertEquals(-50, tryCmp.deltaPercent)
+
+        val shareText = FinanceEngine.buildMonthlyReportText(state, report)
+        assertTrue(shareText.contains("نوفمبر 2026"))
+        assertTrue(shareText.contains("طعام وشراب"))
+        assertTrue(shareText.contains("ليرة تركية"))
+
+        val csv = FinanceEngine.exportMonthlyReportCsv(state, report)
+        assertTrue(csv.contains("المقارنة حسب الفئة"))
+        assertTrue(csv.contains("المقارنة حسب العملة"))
+        assertTrue(csv.contains("طعام وشراب"))
+    }
 }

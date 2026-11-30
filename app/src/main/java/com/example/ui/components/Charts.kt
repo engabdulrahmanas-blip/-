@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -22,14 +23,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +47,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,6 +60,7 @@ import com.example.domain.model.CurrencyCode
 import com.example.domain.model.CurrencyShare
 import com.example.domain.model.ExpenseCategories
 import com.example.domain.model.FinanceSettings
+import com.example.domain.model.MonthlyComparisonReport
 import com.example.domain.model.ToneLevel
 import com.example.ui.theme.CairoFontFamily
 import com.example.ui.theme.LocalSemanticColors
@@ -64,6 +75,7 @@ import ir.ehsannarmani.compose_charts.models.LabelHelperProperties
 import ir.ehsannarmani.compose_charts.models.LabelProperties
 import ir.ehsannarmani.compose_charts.models.Pie
 import ir.ehsannarmani.compose_charts.models.PopupProperties
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @Composable
@@ -643,6 +655,472 @@ fun CurrencyExposureBar(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+private enum class CompareBreakdownMode(val label: String) {
+    BY_CATEGORY("حسب الفئة"),
+    BY_CURRENCY("حسب العملة")
+}
+
+@Composable
+fun MonthlyComparisonChartsSection(
+    report: MonthlyComparisonReport,
+    settings: FinanceSettings,
+    onShareMonthlyReport: () -> Unit,
+    onExportMonthlyReport: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val sem = LocalSemanticColors.current
+    val primary = MaterialTheme.colorScheme.primary
+    val secondary = MaterialTheme.colorScheme.secondary
+    val muted = sem.muted
+    val surfaceColor = MaterialTheme.colorScheme.inverseSurface
+    val inverseOnSurface = MaterialTheme.colorScheme.inverseOnSurface
+
+    var mode by rememberSaveable { mutableStateOf(CompareBreakdownMode.BY_CATEGORY) }
+
+    val hasAnyData = report.currentSpentUsd > 0.0 || report.previousSpentUsd > 0.0
+    val deltaTone = when {
+        report.previousSpentUsd <= 0.0 -> ToneLevel.GOOD
+        report.spentDeltaUsd > 0.0 -> ToneLevel.ALERT
+        else -> ToneLevel.GOOD
+    }
+    val deltaBadgeText = when {
+        report.previousSpentUsd <= 0.0 && report.currentSpentUsd > 0.0 -> "بداية الشهر"
+        report.spentDeltaPercent == null -> "متوازن"
+        report.spentDeltaUsd > 0.0 -> "ارتفاع +${report.spentDeltaPercent}٪"
+        report.spentDeltaUsd < 0.0 -> "انخفاض ${abs(report.spentDeltaPercent)}٪"
+        else -> "ثابت 0٪"
+    }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        // Month-over-Month headline KPI row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Surface(
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(12.dp),
+                color = primary.copy(alpha = 0.08f),
+                border = BorderStroke(1.dp, primary.copy(alpha = 0.25f))
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                    Text(
+                        text = report.currentMonthLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = sem.muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    LtrNumberText(
+                        text = FinanceEngine.formatDisplayFromUsd(report.currentSpentUsd, settings),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = primary
+                    )
+                }
+            }
+            Surface(
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                    Text(
+                        text = report.previousMonthLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = sem.muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    LtrNumberText(
+                        text = FinanceEngine.formatDisplayFromUsd(report.previousSpentUsd, settings),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            StatusPill(
+                text = deltaBadgeText,
+                color = ToneColor(deltaTone)
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                SelectablePillChip(
+                    text = CompareBreakdownMode.BY_CATEGORY.label,
+                    selected = mode == CompareBreakdownMode.BY_CATEGORY,
+                    onClick = { mode = CompareBreakdownMode.BY_CATEGORY },
+                    modifier = Modifier.testTag("compare_mode_category")
+                )
+                SelectablePillChip(
+                    text = CompareBreakdownMode.BY_CURRENCY.label,
+                    selected = mode == CompareBreakdownMode.BY_CURRENCY,
+                    onClick = { mode = CompareBreakdownMode.BY_CURRENCY },
+                    modifier = Modifier.testTag("compare_mode_currency")
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        if (!hasAnyData) {
+            Text(
+                text = "سجّل مصاريف هذا الشهر أو الشهر الماضي لعرض المقارنة التفاعلية حسب الفئة والعملة.",
+                style = MaterialTheme.typography.bodySmall,
+                color = sem.muted
+            )
+        } else {
+            val prevBrush = SolidColor(secondary.copy(alpha = 0.45f))
+            val curBrush = SolidColor(primary)
+
+            val chartBars = remember(report, mode, settings, primary, secondary) {
+                when (mode) {
+                    CompareBreakdownMode.BY_CATEGORY -> {
+                        report.categoryComparisons.take(5).map { item ->
+                            val prevVal = FinanceEngine.inDisplayAmount(item.previousMonthUsd, settings)
+                                .takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+                            val curVal = FinanceEngine.inDisplayAmount(item.currentMonthUsd, settings)
+                                .takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+                            val shortCat = item.category.split(" ").firstOrNull()?.take(8) ?: item.category
+                            Bars(
+                                label = shortCat,
+                                values = listOf(
+                                    Bars.Data(
+                                        label = report.previousMonthLabel,
+                                        value = prevVal,
+                                        color = prevBrush
+                                    ),
+                                    Bars.Data(
+                                        label = report.currentMonthLabel,
+                                        value = curVal,
+                                        color = curBrush
+                                    )
+                                )
+                            )
+                        }
+                    }
+
+                    CompareBreakdownMode.BY_CURRENCY -> {
+                        report.currencyComparisons.map { item ->
+                            val prevVal = FinanceEngine.inDisplayAmount(item.previousUsd, settings)
+                                .takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+                            val curVal = FinanceEngine.inDisplayAmount(item.currentUsd, settings)
+                                .takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+                            Bars(
+                                label = item.currency.name,
+                                values = listOf(
+                                    Bars.Data(
+                                        label = report.previousMonthLabel,
+                                        value = prevVal,
+                                        color = SolidColor(item.currency.chartColor.copy(alpha = 0.40f))
+                                    ),
+                                    Bars.Data(
+                                        label = report.currentMonthLabel,
+                                        value = curVal,
+                                        color = SolidColor(item.currency.chartColor)
+                                    )
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+
+            val maxDisplayVal = remember(chartBars) {
+                ((chartBars.flatMap { it.values }.map { it.value }.filter { it.isFinite() && it > 0.0 }
+                    .maxOrNull()?.times(1.18)) ?: 10.0).coerceAtLeast(1.0)
+            }
+
+            if (chartBars.isNotEmpty()) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    ColumnChart(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(178.dp),
+                        data = chartBars,
+                        maxValue = maxDisplayVal,
+                        minValue = 0.0,
+                        barProperties = BarProperties(
+                            thickness = 12.dp,
+                            spacing = 3.dp,
+                            cornerRadius = Bars.Data.Radius.Rectangle(topLeft = 5.dp, topRight = 5.dp)
+                        ),
+                        labelProperties = LabelProperties(
+                            enabled = true,
+                            textStyle = TextStyle(
+                                color = muted,
+                                fontSize = 10.sp,
+                                fontFamily = CairoFontFamily,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        ),
+                        indicatorProperties = HorizontalIndicatorProperties(
+                            enabled = true,
+                            textStyle = TextStyle(
+                                color = muted,
+                                fontSize = 10.sp,
+                                fontFamily = CairoFontFamily
+                            ),
+                            contentBuilder = { v ->
+                                if (v >= 1000.0) "${(v / 1000.0).let { "%.1f".format(it) }}k"
+                                else v.roundToInt().toString()
+                            }
+                        ),
+                        gridProperties = GridProperties(enabled = true),
+                        labelHelperProperties = LabelHelperProperties(enabled = false),
+                        popupProperties = PopupProperties(
+                            enabled = true,
+                            containerColor = surfaceColor,
+                            cornerRadius = 8.dp,
+                            textStyle = TextStyle(
+                                color = inverseOnSurface,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = CairoFontFamily
+                            ),
+                            contentBuilder = { popup ->
+                                FinanceEngine.formatCurrency(popup.value, settings.displayCurrency)
+                            }
+                        )
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(9.dp)
+                                .clip(CircleShape)
+                                .background(secondary.copy(alpha = 0.55f))
+                        )
+                        Text("الشهر الماضي", style = MaterialTheme.typography.labelSmall, color = sem.muted)
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(9.dp)
+                                .clip(CircleShape)
+                                .background(primary)
+                        )
+                        Text("هذا الشهر", style = MaterialTheme.typography.labelSmall, color = sem.muted)
+                    }
+                    Spacer(modifier = Modifier.weight(1f))
+                    Text("اضغط على عمود للتفاصيل", style = MaterialTheme.typography.labelSmall, color = sem.muted)
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+
+            // Detailed breakdown list
+            when (mode) {
+                CompareBreakdownMode.BY_CATEGORY -> {
+                    report.categoryComparisons.take(5).forEach { catItem ->
+                        val (catIcon, catTint) = categoryIconAndTint(catItem.category)
+                        val catTone = when {
+                            catItem.previousMonthUsd <= 0.0 -> ToneLevel.GOOD
+                            catItem.deltaUsd > 0.0 -> ToneLevel.ALERT
+                            else -> ToneLevel.GOOD
+                        }
+                        val pctLabel = when {
+                            catItem.previousMonthUsd <= 0.0 && catItem.currentMonthUsd > 0.0 -> "جديد"
+                            catItem.deltaPercent == null -> "0٪"
+                            catItem.deltaPercent > 0 -> "+${catItem.deltaPercent}٪"
+                            else -> "${catItem.deltaPercent}٪"
+                        }
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 6.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    IconBadge(
+                                        icon = catIcon,
+                                        tint = catTint,
+                                        size = 28.dp,
+                                        iconSize = 15.dp,
+                                        cornerRadius = 8.dp
+                                    )
+                                    Column {
+                                        Text(
+                                            text = catItem.category,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "السابق: ${FinanceEngine.formatDisplayFromUsd(catItem.previousMonthUsd, settings)}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = sem.muted
+                                        )
+                                    }
+                                }
+                                Column(horizontalAlignment = Alignment.End) {
+                                    LtrNumberText(
+                                        text = FinanceEngine.formatDisplayFromUsd(catItem.currentMonthUsd, settings),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                    Text(
+                                        text = pctLabel,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = ToneColor(catTone)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                CompareBreakdownMode.BY_CURRENCY -> {
+                    report.currencyComparisons.forEach { curItem ->
+                        val curTone = when {
+                            curItem.previousAmount <= 0.0 -> ToneLevel.GOOD
+                            curItem.deltaUsd > 0.0 -> ToneLevel.ALERT
+                            else -> ToneLevel.GOOD
+                        }
+                        val pctLabel = when {
+                            curItem.previousAmount <= 0.0 && curItem.currentAmount > 0.0 -> "جديد"
+                            curItem.deltaPercent == null -> "0٪"
+                            curItem.deltaPercent > 0 -> "+${curItem.deltaPercent}٪"
+                            else -> "${curItem.deltaPercent}٪"
+                        }
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 6.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            color = curItem.currency.chartColor.copy(alpha = 0.09f),
+                            border = BorderStroke(1.dp, curItem.currency.chartColor.copy(alpha = 0.22f))
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(8.dp)
+                                                .clip(CircleShape)
+                                                .background(curItem.currency.chartColor)
+                                        )
+                                        Text(
+                                            text = curItem.currency.arabicName,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                    Text(
+                                        text = "السابق: ${FinanceEngine.formatCurrency(curItem.previousAmount, curItem.currency)}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = sem.muted
+                                    )
+                                }
+                                Column(horizontalAlignment = Alignment.End) {
+                                    LtrNumberText(
+                                        text = FinanceEngine.formatCurrency(curItem.currentAmount, curItem.currency),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = curItem.currency.chartColor
+                                    )
+                                    Text(
+                                        text = "≈ ${FinanceEngine.formatDisplayFromUsd(curItem.currentUsd, settings)} ($pctLabel)",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = ToneColor(curTone)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Button(
+                onClick = onShareMonthlyReport,
+                modifier = Modifier
+                    .weight(1f)
+                    .minimumInteractiveComponentSize()
+                    .testTag("monthly_report_share_button"),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Share,
+                    contentDescription = "مشاركة التقرير الشهري",
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("مشاركة التقرير", style = MaterialTheme.typography.labelMedium)
+            }
+            OutlinedButton(
+                onClick = onExportMonthlyReport,
+                modifier = Modifier
+                    .weight(1f)
+                    .minimumInteractiveComponentSize()
+                    .testTag("monthly_report_export_button"),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Download,
+                    contentDescription = "تصدير تقرير المقارنة",
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("تصدير CSV", style = MaterialTheme.typography.labelMedium)
             }
         }
     }

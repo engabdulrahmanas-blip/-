@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CompareArrows
 import androidx.compose.material.icons.rounded.CurrencyExchange
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -96,6 +97,7 @@ import com.example.ui.components.ExpenseDonutChart
 import com.example.ui.components.IconBadge
 import com.example.ui.components.LtrNumberText
 import com.example.ui.components.MeezaniCard
+import com.example.ui.components.MonthlyComparisonChartsSection
 import com.example.ui.components.SectionHeaderRow
 import com.example.ui.components.SelectablePillChip
 import com.example.ui.components.SpendingBarChart
@@ -118,6 +120,7 @@ private enum class HomeViewMode(val label: String) {
 
 private enum class AnalyticsTab(val label: String) {
     TIMELINE("الإنفاق"),
+    MONTHLY_COMPARE("مقارنة شهرية"),
     CATEGORIES("الفئات"),
     BUDGETS("الميزانية"),
     CURRENCIES("العملات")
@@ -140,7 +143,9 @@ fun HomeScreen(
     onChartModeChange: (ChartMode) -> Unit,
     onEditTransaction: (TransactionItem) -> Unit,
     onUndoTransaction: (String) -> Unit,
-    onQuickCategory: (TransactionItem) -> Unit
+    onQuickCategory: (TransactionItem) -> Unit,
+    onShareMonthlyReport: () -> Unit,
+    onExportMonthlyReport: () -> Unit
 ) {
     val state = uiState.financeState
     val settings = state.settings
@@ -1140,6 +1145,7 @@ fun HomeScreen(
                     title = "التحليلات والتوزيع",
                     icon = when (selectedAnalyticsTab) {
                         AnalyticsTab.TIMELINE -> Icons.Rounded.Insights
+                        AnalyticsTab.MONTHLY_COMPARE -> Icons.Rounded.CompareArrows
                         AnalyticsTab.CATEGORIES -> Icons.Rounded.PieChart
                         AnalyticsTab.BUDGETS -> Icons.Rounded.TrackChanges
                         AnalyticsTab.CURRENCIES -> Icons.Rounded.CurrencyExchange
@@ -1213,6 +1219,15 @@ fun HomeScreen(
                                         currency = settings.displayCurrency
                                     )
                                 }
+                            }
+
+                            AnalyticsTab.MONTHLY_COMPARE -> {
+                                MonthlyComparisonChartsSection(
+                                    report = uiState.monthlyComparison,
+                                    settings = settings,
+                                    onShareMonthlyReport = onShareMonthlyReport,
+                                    onExportMonthlyReport = onExportMonthlyReport
+                                )
                             }
 
                             AnalyticsTab.CATEGORIES -> {

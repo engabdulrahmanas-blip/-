@@ -4,8 +4,10 @@ import com.example.domain.model.AssistantReply
 import com.example.domain.model.BudgetAlert
 import com.example.domain.model.BudgetSuggestion
 import com.example.domain.model.CategoryBudgetItem
+import com.example.domain.model.CategoryMonthComparison
 import com.example.domain.model.CoachSummary
 import com.example.domain.model.CurrencyCode
+import com.example.domain.model.CurrencyMonthComparison
 import com.example.domain.model.CurrencyShare
 import com.example.domain.model.DebtItem
 import com.example.domain.model.DebtType
@@ -17,6 +19,7 @@ import com.example.domain.model.FrequentTemplate
 import com.example.domain.model.FxExposureReport
 import com.example.domain.model.FxLogEntry
 import com.example.domain.model.InsightItem
+import com.example.domain.model.MonthlyComparisonReport
 import com.example.domain.model.PlannedPurchaseItem
 import com.example.domain.model.PurchaseActionPayload
 import com.example.domain.model.PurchaseAdvice
@@ -2234,6 +2237,289 @@ object FinanceEngine {
                 )
             )
         }
+        rows.forEachIndexed { idx, r ->
+            sb.append(r.joinToString(",") { cell -> "\"${cell.replace("\"", "\"\"")}\"" })
+            if (idx < rows.lastIndex) sb.append("\r\n")
+        }
+        return sb.toString()
+    }
+
+    fun formatMonthArabicLabel(monthKey: String): String {
+        val parts = monthKey.split("-")
+        if (parts.size < 2) return monthKey
+        val year = parts[0]
+        val monthNum = parts[1].toIntOrNull() ?: return monthKey
+        val monthName = when (monthNum) {
+            1 -> "يناير"
+            2 -> "فبراير"
+            3 -> "مارس"
+            4 -> "أبريل"
+            5 -> "مايو"
+            6 -> "يونيو"
+            7 -> "يوليو"
+            8 -> "أغسطس"
+            9 -> "سبتمبر"
+            10 -> "أكتوبر"
+            11 -> "نوفمبر"
+            12 -> "ديسمبر"
+            else -> parts[1]
+        }
+        return "$monthName $year"
+    }
+
+    fun computeMonthlyComparison(
+        state: FinanceState,
+        currentMonthKey: String = monthKey(),
+        previousMonthKey: String = monthAgoKey(1)
+    ): MonthlyComparisonReport {
+        val settings = state.settings
+        val curExpenses = state.transactions.filter {
+            it.type == TransactionType.EXPENSE && it.date.startsWith(currentMonthKey)
+        }
+        val prevExpenses = state.transactions.filter {
+            it.type == TransactionType.EXPENSE && it.date.startsWith(previousMonthKey)
+        }
+        val curIncomeUsd = state.transactions
+            .filter { it.type == TransactionType.INCOME && it.date.startsWith(currentMonthKey) }
+            .sumOf { txUsd(it, settings) }
+        val prevIncomeUsd = state.transactions
+            .filter { it.type == TransactionType.INCOME && it.date.startsWith(previousMonthKey) }
+            .sumOf { txUsd(it, settings) }
+
+        val curSpentUsd = curExpenses.sumOf { txUsd(it, settings) }
+        val prevSpentUsd = prevExpenses.sumOf { txUsd(it, settings) }
+        val spentDeltaUsd = curSpentUsd - prevSpentUsd
+        val spentDeltaPct = if (prevSpentUsd > 0.0) {
+            ((spentDeltaUsd / prevSpentUsd) * 100.0).roundToInt()
+        } else null
+
+        val curCatMap = mutableMapOf<String, Double>()
+        curExpenses.forEach { t ->
+            val cat = t.category?.ifBlank { "أخرى" } ?: "أخرى"
+            curCatMap[cat] = (curCatMap[cat] ?: 0.0) + txUsd(t, settings)
+        }
+        val prevCatMap = mutableMapOf<String, Double>()
+        prevExpenses.forEach { t ->
+            val cat = t.category?.ifBlank { "أخرى" } ?: "أخرى"
+            prevCatMap[cat] = (prevCatMap[cat] ?: 0.0) + txUsd(t, settings)
+        }
+
+        val allCats = (curCatMap.keys + prevCatMap.keys).distinct()
+        val categoryComparisons = allCats.map { cat ->
+            val cur = curCatMap[cat] ?: 0.0
+            val prev = prevCatMap[cat] ?: 0.0
+            val delta = cur - prev
+            val pct = if (prev > 0.0) ((delta / prev) * 100.0).roundToInt() else null
+            CategoryMonthComparison(
+                category = cat,
+                currentMonthUsd = cur,
+                previousMonthUsd = prev,
+                deltaUsd = delta,
+                deltaPercent = pct
+            )
+        }.sortedByDescending { max(it.currentMonthUsd, it.previousMonthUsd) }
+
+        val currencyComparisons = CurrencyCode.entries.mapNotNull { curCode ->
+            val curList = curExpenses.filter { it.currency == curCode }
+            val prevList = prevExpenses.filter { it.currency == curCode }
+            val curAmt = curList.sumOf { it.amount }
+            val prevAmt = prevList.sumOf { it.amount }
+            val curUsd = curList.sumOf { txUsd(it, settings) }
+            val prevUsd = prevList.sumOf { txUsd(it, settings) }
+            if (curAmt <= 0.0 && prevAmt <= 0.0 && curUsd <= 0.0 && prevUsd <= 0.0) {
+                null
+            } else {
+                val deltaUsd = curUsd - prevUsd
+                val pct = if (prevUsd > 0.0) {
+                    ((deltaUsd / prevUsd) * 100.0).roundToInt()
+                } else if (prevAmt > 0.0) {
+                    (((curAmt - prevAmt) / prevAmt) * 100.0).roundToInt()
+                } else null
+                CurrencyMonthComparison(
+                    currency = curCode,
+                    currentAmount = curAmt,
+                    previousAmount = prevAmt,
+                    currentUsd = curUsd,
+                    previousUsd = prevUsd,
+                    deltaUsd = deltaUsd,
+                    deltaPercent = pct
+                )
+            }
+        }.sortedByDescending { max(it.currentUsd, it.previousUsd) }
+
+        return MonthlyComparisonReport(
+            currentMonthKey = currentMonthKey,
+            previousMonthKey = previousMonthKey,
+            currentMonthLabel = formatMonthArabicLabel(currentMonthKey),
+            previousMonthLabel = formatMonthArabicLabel(previousMonthKey),
+            currentSpentUsd = curSpentUsd,
+            previousSpentUsd = prevSpentUsd,
+            spentDeltaUsd = spentDeltaUsd,
+            spentDeltaPercent = spentDeltaPct,
+            currentIncomeUsd = curIncomeUsd,
+            previousIncomeUsd = prevIncomeUsd,
+            currentTxCount = curExpenses.size,
+            previousTxCount = prevExpenses.size,
+            categoryComparisons = categoryComparisons,
+            currencyComparisons = currencyComparisons
+        )
+    }
+
+    fun buildMonthlyReportText(
+        state: FinanceState,
+        comparison: MonthlyComparisonReport = computeMonthlyComparison(state)
+    ): String {
+        val settings = state.settings
+        val metrics = computeMetrics(state)
+        val alerts = computeBudgetAlerts(state, metrics)
+        val sb = StringBuilder()
+
+        sb.appendLine("📊 التقرير المالي الشهري — ${comparison.currentMonthLabel}")
+        sb.appendLine("────────────────────────")
+        sb.appendLine("• مصاريف الشهر: ${formatDisplayFromUsd(comparison.currentSpentUsd, settings)} (${comparison.currentTxCount} عملية)")
+        sb.appendLine("• وارد الشهر: ${formatDisplayFromUsd(comparison.currentIncomeUsd, settings)}")
+        val netUsd = comparison.currentIncomeUsd - comparison.currentSpentUsd
+        sb.appendLine("• صافي الشهر: ${formatDisplayFromUsd(netUsd, settings)}")
+        sb.appendLine("• السيولة المتاحة الآن: ${formatDisplayFromUsd(metrics.liquidUsd, settings)}")
+
+        sb.appendLine()
+        sb.appendLine("📈 مقارنة مع ${comparison.previousMonthLabel}:")
+        sb.appendLine("• مصاريف الشهر الماضي: ${formatDisplayFromUsd(comparison.previousSpentUsd, settings)}")
+        val deltaSign = if (comparison.spentDeltaUsd > 0) "+" else ""
+        val pctTxt = comparison.spentDeltaPercent?.let { " ($deltaSign$it٪)" } ?: ""
+        val trendWord = when {
+            comparison.previousSpentUsd <= 0.0 -> "بداية تسجيل الشهر"
+            comparison.spentDeltaUsd > 0 -> "ارتفاع بمقدار ${formatDisplayFromUsd(comparison.spentDeltaUsd, settings)}$pctTxt"
+            comparison.spentDeltaUsd < 0 -> "انخفاض بمقدار ${formatDisplayFromUsd(abs(comparison.spentDeltaUsd), settings)}$pctTxt"
+            else -> "ثابت بدون تغيير"
+        }
+        sb.appendLine("• التغير: $trendWord")
+
+        if (comparison.categoryComparisons.isNotEmpty()) {
+            sb.appendLine()
+            sb.appendLine("🏷️ حسب الفئة:")
+            comparison.categoryComparisons.take(8).forEach { c ->
+                val p = c.deltaPercent?.let {
+                    val s = if (it > 0) "+" else ""
+                    " | التغير: $s$it٪"
+                } ?: if (c.previousMonthUsd <= 0.0 && c.currentMonthUsd > 0.0) " | جديد" else ""
+                sb.appendLine("- ${c.category}: ${formatDisplayFromUsd(c.currentMonthUsd, settings)} (السابق: ${formatDisplayFromUsd(c.previousMonthUsd, settings)}$p)")
+            }
+        }
+
+        if (comparison.currencyComparisons.isNotEmpty()) {
+            sb.appendLine()
+            sb.appendLine("💱 حسب العملة:")
+            comparison.currencyComparisons.forEach { cur ->
+                val p = cur.deltaPercent?.let {
+                    val s = if (it > 0) "+" else ""
+                    " ($s$it٪)"
+                } ?: ""
+                sb.appendLine(
+                    "- ${cur.currency.arabicName}: ${formatCurrency(cur.currentAmount, cur.currency)} " +
+                        "[≈ ${formatDisplayFromUsd(cur.currentUsd, settings)}] مقابل " +
+                        "${formatCurrency(cur.previousAmount, cur.currency)}$p"
+                )
+            }
+        }
+
+        if (alerts.isNotEmpty()) {
+            sb.appendLine()
+            sb.appendLine("🎯 حالة الميزانيات:")
+            alerts.forEach { a ->
+                val rem = a.limitUsd - a.spentUsd
+                sb.appendLine("- ${a.category}: ${a.percent}٪ مستخدم (المتبقي ${formatDisplayFromUsd(rem, settings)})")
+            }
+        }
+
+        sb.appendLine()
+        sb.append("تم إنشاء التقرير من تطبيق ميزانيتي الذكية")
+        return sb.toString()
+    }
+
+    fun exportMonthlyReportCsv(
+        state: FinanceState,
+        comparison: MonthlyComparisonReport = computeMonthlyComparison(state)
+    ): String {
+        val settings = state.settings
+        val rows = mutableListOf<List<String>>()
+        rows.add(listOf("تقرير المقارنة الشهرية", comparison.currentMonthLabel, "مقابل", comparison.previousMonthLabel))
+        rows.add(listOf("عملة العرض", settings.displayCurrency.name, "تاريخ التصدير", todayStr()))
+        rows.add(emptyList())
+
+        rows.add(listOf("الملخص العام", comparison.currentMonthLabel, comparison.previousMonthLabel, "الفرق", "نسبة التغير %"))
+        rows.add(
+            listOf(
+                "إجمالي المصاريف",
+                formatDisplayFromUsd(comparison.currentSpentUsd, settings),
+                formatDisplayFromUsd(comparison.previousSpentUsd, settings),
+                formatDisplayFromUsd(comparison.spentDeltaUsd, settings),
+                comparison.spentDeltaPercent?.toString() ?: "-"
+            )
+        )
+        rows.add(
+            listOf(
+                "إجمالي الوارد",
+                formatDisplayFromUsd(comparison.currentIncomeUsd, settings),
+                formatDisplayFromUsd(comparison.previousIncomeUsd, settings),
+                formatDisplayFromUsd(comparison.currentIncomeUsd - comparison.previousIncomeUsd, settings),
+                if (comparison.previousIncomeUsd > 0.0) {
+                    (((comparison.currentIncomeUsd - comparison.previousIncomeUsd) / comparison.previousIncomeUsd) * 100.0).roundToInt().toString()
+                } else "-"
+            )
+        )
+        rows.add(emptyList())
+
+        rows.add(listOf("المقارنة حسب الفئة", comparison.currentMonthLabel, comparison.previousMonthLabel, "الفرق", "نسبة التغير %"))
+        comparison.categoryComparisons.forEach { c ->
+            rows.add(
+                listOf(
+                    c.category,
+                    formatDisplayFromUsd(c.currentMonthUsd, settings),
+                    formatDisplayFromUsd(c.previousMonthUsd, settings),
+                    formatDisplayFromUsd(c.deltaUsd, settings),
+                    c.deltaPercent?.toString() ?: "جديد"
+                )
+            )
+        }
+        rows.add(emptyList())
+
+        rows.add(listOf("المقارنة حسب العملة", "مبلغ الشهر الحالي", "مبلغ الشهر الماضي", "المكافئ الحالي", "المكافئ السابق", "نسبة التغير %"))
+        comparison.currencyComparisons.forEach { cur ->
+            rows.add(
+                listOf(
+                    cur.currency.arabicName,
+                    formatCurrency(cur.currentAmount, cur.currency),
+                    formatCurrency(cur.previousAmount, cur.currency),
+                    formatDisplayFromUsd(cur.currentUsd, settings),
+                    formatDisplayFromUsd(cur.previousUsd, settings),
+                    cur.deltaPercent?.toString() ?: "جديد"
+                )
+            )
+        }
+
+        val currentMonthTxs = state.transactions.filter { it.date.startsWith(comparison.currentMonthKey) }
+        if (currentMonthTxs.isNotEmpty()) {
+            rows.add(emptyList())
+            rows.add(listOf("تفاصيل حركات ${comparison.currentMonthLabel}"))
+            rows.add(listOf("التاريخ", "النوع", "الفئة", "الوصف", "الوسيلة", "المبلغ", "العملة"))
+            currentMonthTxs.forEach { x ->
+                rows.add(
+                    listOf(
+                        x.date,
+                        x.type.arabicLabel,
+                        x.category ?: "",
+                        x.note.ifBlank { x.person ?: "" },
+                        x.method.arabicLabel,
+                        x.amount.toString(),
+                        x.currency.name
+                    )
+                )
+            }
+        }
+
+        val sb = StringBuilder()
+        sb.append('\uFEFF')
         rows.forEachIndexed { idx, r ->
             sb.append(r.joinToString(",") { cell -> "\"${cell.replace("\"", "\"\"")}\"" })
             if (idx < rows.lastIndex) sb.append("\r\n")

@@ -1,6 +1,7 @@
 package com.example
 
 import android.app.Activity
+import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -302,6 +303,36 @@ fun MeezaniAppRoot(
         }
     }
 
+    val exportMonthlyReportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(viewModel.exportMonthlyReportCsv().toByteArray(Charsets.UTF_8))
+                }
+                viewModel.showToast("تم تصدير تقرير المقارنة الشهرية ✓")
+            } catch (_: Exception) {
+                viewModel.showToast("تعذر تصدير التقرير")
+            }
+        }
+    }
+
+    fun shareMonthlyReport() {
+        val text = viewModel.buildMonthlyShareReportText()
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "تقرير ميزانيتي — ${uiState.monthlyComparison.currentMonthLabel}")
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        val chooser = Intent.createChooser(sendIntent, "مشاركة التقرير الشهري")
+        try {
+            context.startActivity(chooser)
+        } catch (_: Exception) {
+            viewModel.showToast("تعذر فتح نافذة المشاركة")
+        }
+    }
+
     LaunchedEffect(Unit) {
         viewModel.toastEvents.collect { message ->
             snackbarHostState.currentSnackbarData?.dismiss()
@@ -586,7 +617,13 @@ fun MeezaniAppRoot(
                                 onChartModeChange = viewModel::setChartMode,
                                 onEditTransaction = { editingTx = it },
                                 onUndoTransaction = { undoTxId = it },
-                                onQuickCategory = { quickCatTx = it }
+                                onQuickCategory = { quickCatTx = it },
+                                onShareMonthlyReport = { shareMonthlyReport() },
+                                onExportMonthlyReport = {
+                                    exportMonthlyReportLauncher.launch(
+                                        "meezani-report-${uiState.monthlyComparison.currentMonthKey}.csv"
+                                    )
+                                }
                             )
                         }
 
@@ -629,7 +666,8 @@ fun MeezaniAppRoot(
                                 onQuickCategory = { quickCatTx = it },
                                 onExportCsvClick = {
                                     exportCsvLauncher.launch("transactions-${FinanceEngine.todayStr()}.csv")
-                                }
+                                },
+                                onShareMonthlyReport = { shareMonthlyReport() }
                             )
                         }
 

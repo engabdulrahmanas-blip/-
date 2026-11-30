@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CurrencyExchange
 import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -68,7 +69,8 @@ fun HistoryScreen(
     onEditTransaction: (TransactionItem) -> Unit,
     onUndoTransaction: (String) -> Unit,
     onQuickCategory: (TransactionItem) -> Unit,
-    onExportCsvClick: () -> Unit
+    onExportCsvClick: () -> Unit,
+    onShareMonthlyReport: () -> Unit
 ) {
     val state = uiState.financeState
     val settings = state.settings
@@ -299,17 +301,30 @@ fun HistoryScreen(
                         }
                     }
                     Spacer(modifier = Modifier.width(8.dp))
-                    OutlinedButton(
-                        onClick = onExportCsvClick,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("history_export_csv_button"),
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Icon(Icons.Outlined.Download, contentDescription = "تصدير CSV", modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("CSV", style = MaterialTheme.typography.labelMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        IconButton(
+                            onClick = onShareMonthlyReport,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("history_share_report_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Share,
+                                contentDescription = "مشاركة التقرير الشهري"
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = onExportCsvClick,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("history_export_csv_button"),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Icon(Icons.Outlined.Download, contentDescription = "تصدير CSV", modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("CSV", style = MaterialTheme.typography.labelMedium)
+                        }
                     }
                 }
             }

@@ -26,6 +26,7 @@ import com.example.domain.model.FinanceState
 import com.example.domain.model.FrequentTemplate
 import com.example.domain.model.FxExposureReport
 import com.example.domain.model.InsightItem
+import com.example.domain.model.MonthlyComparisonReport
 import com.example.domain.model.PurchaseActionPayload
 import com.example.domain.model.PurchasePriority
 import com.example.domain.model.RecurringPattern
@@ -87,7 +88,8 @@ data class MeezaniUiState(
     val storedExpenseCount: Int = 0,
     val chatMessages: List<ChatMessage> = emptyList(),
     val isAssistantBusy: Boolean = false,
-    val aiAdviceState: AiAdviceUiState = AiAdviceUiState.Idle
+    val aiAdviceState: AiAdviceUiState = AiAdviceUiState.Idle,
+    val monthlyComparison: MonthlyComparisonReport = FinanceEngine.computeMonthlyComparison(FinanceState())
 )
 
 class MeezaniViewModel(application: Application) : AndroidViewModel(application) {
@@ -181,7 +183,8 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
             storedExpenseCount = storedExpenseCount,
             chatMessages = chat,
             isAssistantBusy = busy,
-            aiAdviceState = adviceState
+            aiAdviceState = adviceState,
+            monthlyComparison = FinanceEngine.computeMonthlyComparison(state)
         )
     }.stateIn(
         scope = viewModelScope,
@@ -532,6 +535,12 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
     fun exportBackupJson(): String = FinanceEngine.exportBackupJson(uiState.value.financeState)
 
     fun exportTransactionsCsv(): String = FinanceEngine.exportTransactionsCsv(uiState.value.financeState.transactions)
+
+    fun buildMonthlyShareReportText(): String =
+        FinanceEngine.buildMonthlyReportText(uiState.value.financeState, uiState.value.monthlyComparison)
+
+    fun exportMonthlyReportCsv(): String =
+        FinanceEngine.exportMonthlyReportCsv(uiState.value.financeState, uiState.value.monthlyComparison)
 
     // --- Assistant ---
 

@@ -379,6 +379,41 @@ data class ChatMessage(
     val localReply: AssistantReply? = null
 )
 
+data class CategoryMonthComparison(
+    val category: String,
+    val currentMonthUsd: Double,
+    val previousMonthUsd: Double,
+    val deltaUsd: Double,
+    val deltaPercent: Int?
+)
+
+data class CurrencyMonthComparison(
+    val currency: CurrencyCode,
+    val currentAmount: Double,
+    val previousAmount: Double,
+    val currentUsd: Double,
+    val previousUsd: Double,
+    val deltaUsd: Double,
+    val deltaPercent: Int?
+)
+
+data class MonthlyComparisonReport(
+    val currentMonthKey: String,
+    val previousMonthKey: String,
+    val currentMonthLabel: String,
+    val previousMonthLabel: String,
+    val currentSpentUsd: Double,
+    val previousSpentUsd: Double,
+    val spentDeltaUsd: Double,
+    val spentDeltaPercent: Int?,
+    val currentIncomeUsd: Double,
+    val previousIncomeUsd: Double,
+    val currentTxCount: Int,
+    val previousTxCount: Int,
+    val categoryComparisons: List<CategoryMonthComparison>,
+    val currencyComparisons: List<CurrencyMonthComparison>
+)
+
 data class FinanceState(
     val settings: FinanceSettings = FinanceSettings(),
     val wallets: Map<CurrencyCode, WalletBalance> = CurrencyCode.entries.associateWith { WalletBalance(it) },
