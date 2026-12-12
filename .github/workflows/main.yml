@@ -50,6 +50,18 @@ jobs:
             echo "Found existing app/google-services.json."
           fi
 
+      - name: Configure optional App Check debug token
+        env:
+          FIREBASE_APPCHECK_DEBUG_TOKEN: ${{ secrets.FIREBASE_APPCHECK_DEBUG_TOKEN }}
+        run: |
+          ROOT_DIR=$(find . -maxdepth 3 -name "settings.gradle.kts" -exec dirname {} \; | head -n 1)
+          cd "${ROOT_DIR:-.}"
+          if [ -n "$FIREBASE_APPCHECK_DEBUG_TOKEN" ]; then
+            mkdir -p app/src/debug/res/values
+            printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="appcheck_debug_token" translatable="false">%s</string>\n</resources>\n' "$FIREBASE_APPCHECK_DEBUG_TOKEN" > app/src/debug/res/values/appcheck_debug_token.xml
+            echo "Configured App Check debug token for debug APK build."
+          fi
+
       - name: Ensure consistent debug.keystore exists
         env:
           DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
