@@ -187,12 +187,33 @@ class AiAnalystRepository {
     }
 
     private fun formatFriendlyError(e: Exception, defaultMsg: String): String {
-        val raw = e.localizedMessage.orEmpty()
-        if (raw.contains("Default FirebaseApp is not initialized", ignoreCase = true)) {
+        val raw = buildString {
+            val main = e.localizedMessage?.trim().orEmpty()
+            val cause = e.cause?.localizedMessage?.trim().orEmpty()
+            if (main.isNotEmpty()) append(main)
+            if (cause.isNotEmpty() && !main.contains(cause, ignoreCase = true)) {
+                if (isNotEmpty()) append(" | ")
+                append(cause)
+            }
+        }
+        val lower = raw.lowercase()
+        val shortDetail = raw.take(220)
+        val appCheckMode = com.example.firebase.activeAppCheckMode
+
+        if (lower.contains("default firebaseapp is not initialized")) {
             return "إعدادات Firebase (ملف google-services.json) غير مدمجة في هذه النسخة. أضف GOOGLE_SERVICES_JSON في أسرار GitHub ثم أعد بناء التطبيق."
         }
-        if (raw.contains("App Check", ignoreCase = true) || raw.contains("403")) {
-            return "تعذر التحقق الأمني (App Check) للاتصال بالمحلل الذكي. تأكد من اتصال الإنترنت وتحديث خدمات Google Play ثم أعد المحاولة، أو أضف FIREBASE_APPCHECK_DEBUG_TOKEN في أسرار GitHub."
+        if (lower.contains("location is not supported") ||
+            lower.contains("not available in your country") ||
+            lower.contains("region") && lower.contains("not supported")
+        ) {
+            return "خدمة الذكاء الاصطناعي غير متاحة في منطقتك الجغرافية حالياً. جرّب تشغيل VPN على دولة مدعومة (مثل أوروبا أو أمريكا) ثم أعد المحاولة."
+        }
+        if (lower.contains("app check") || lower.contains("recaptcha") || lower.contains("attestation")) {
+            return "تعذر التحقق الأمني (App Check) [الوضع الحالي: $appCheckMode]. يمكنك إدخال رمز App Check Debug Token مباشرة من الإعدادات -> المحلل الاقتصادي.\nالتفاصيل: $shortDetail"
+        }
+        if (lower.contains("403") || lower.contains("permission_denied") || lower.contains("forbidden")) {
+            return "تم رفض الاتصال بالمحلل الذكي (403) [وضع التحقق: $appCheckMode]. قد يكون السبب الحظر الجغرافي (جرّب VPN) أو حاجة نسخة Debug لإدخال رمز App Check من الإعدادات.\nالتفاصيل: $shortDetail"
         }
         return raw.ifBlank { defaultMsg }
     }

@@ -23,6 +23,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,11 +43,16 @@ import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import com.example.BuildConfig
 import com.example.domain.engine.FinanceEngine
 import com.example.domain.model.CurrencyCode
 import com.example.domain.model.ThemeMode
 import com.example.domain.model.WalletBalance
 import com.example.domain.model.WalletMethod
+import com.example.firebase.activeAppCheckMode
+import com.example.firebase.clearManualDebugToken
+import com.example.firebase.getSavedManualDebugToken
+import com.example.firebase.saveManualDebugToken
 import com.example.ui.components.MeezaniCard
 import com.example.ui.theme.LocalSemanticColors
 import com.example.ui.viewmodel.MeezaniUiState
@@ -130,6 +136,100 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = sem.muted
                 )
+
+                if (BuildConfig.DEBUG) {
+                    var showAppCheckBox by remember { mutableStateOf(false) }
+                    var debugTokenInput by remember { mutableStateOf(getSavedManualDebugToken(context)) }
+                    var currentModeLabel by remember { mutableStateOf(activeAppCheckMode) }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "التحقق الأمني: $currentModeLabel",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = sem.muted,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            onClick = { showAppCheckBox = !showAppCheckBox },
+                            modifier = Modifier.testTag("settings_toggle_appcheck_box")
+                        ) {
+                            Text(if (showAppCheckBox) "إخفاء" else "رمز App Check")
+                        }
+                    }
+
+                    if (showAppCheckBox) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Surface(
+                            shape = RoundedCornerShape(13.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "إذا ظهر خطأ App Check على نسخة GitHub، أنشئ Debug Token من Firebase Console ← App Check ← Apps ← Manage debug tokens ثم الصقه هنا:",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = sem.muted
+                                )
+                                OutlinedTextField(
+                                    value = debugTokenInput,
+                                    onValueChange = { debugTokenInput = it },
+                                    label = { Text("App Check Debug Token (UUID)") },
+                                    placeholder = { Text("xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx") },
+                                    singleLine = true,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("settings_appcheck_token_input"),
+                                    shape = RoundedCornerShape(12.dp)
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Button(
+                                        onClick = {
+                                            val ok = saveManualDebugToken(context, debugTokenInput)
+                                            currentModeLabel = activeAppCheckMode
+                                            onShowMessage(
+                                                if (ok) "تم حفظ وتفعيل رمز App Check. جرّب المحلل الذكي الآن (أو أعد فتح التطبيق)."
+                                                else "يرجى إدخال رمز Debug Token صالح أولاً."
+                                            )
+                                        },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("settings_appcheck_save_btn"),
+                                        shape = RoundedCornerShape(12.dp)
+                                    ) {
+                                        Text("حفظ وتفعيل")
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            clearManualDebugToken(context)
+                                            debugTokenInput = ""
+                                            currentModeLabel = activeAppCheckMode
+                                            onShowMessage("تم مسح الرمز والعودة للتحقق التلقائي.")
+                                        },
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("settings_appcheck_clear_btn"),
+                                        shape = RoundedCornerShape(12.dp)
+                                    ) {
+                                        Text("مسح")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 

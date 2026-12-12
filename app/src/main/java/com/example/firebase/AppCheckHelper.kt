@@ -19,10 +19,15 @@ private const val VERIFIED_TOKEN_KEY = "verified_debug_token"
 private const val DEBUG_TOKEN_RES = "appcheck_debug_token"
 private const val RECAPTCHA_SITE_KEY_RES = "recaptcha_site_key"
 
+@Volatile
+var activeAppCheckMode: String = "غير مهيأ"
+    private set
+
 fun configureAppCheck(context: Context, intent: Intent?) {
     try {
         if (FirebaseApp.getApps(context).isEmpty()) {
             FirebaseApp.initializeApp(context) ?: run {
+                activeAppCheckMode = "Firebase غير مهيأ (ينقص google-services.json)"
                 Log.w(TAG, "FirebaseApp.initializeApp returned null; google-services.json may be missing from this build.")
                 return
             }
@@ -52,7 +57,12 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                 FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
                     DebugAppCheckProviderFactory.getInstance()
                 )
-                Log.d(TAG, "DebugAppCheckProviderFactory installed.")
+                activeAppCheckMode = if (intentDebugToken != null) {
+                    "Debug Token (محاكي AI Studio)"
+                } else {
+                    "Debug Token (مُدمج من GitHub)"
+                }
+                Log.d(TAG, "DebugAppCheckProviderFactory installed ($activeAppCheckMode).")
                 return
             }
 
@@ -64,6 +74,7 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                 FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
                     DebugAppCheckProviderFactory.getInstance()
                 )
+                activeAppCheckMode = "Debug Token (محفوظ يدوياً)"
                 Log.d(TAG, "DebugAppCheckProviderFactory installed from verified persisted debug secret.")
                 return
             }
@@ -79,13 +90,64 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                 FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
                     DebugAppCheckProviderFactory.getInstance()
                 )
+                activeAppCheckMode = "Debug (بدون رمز مسجل - مفتاح reCAPTCHA غير موجود)"
                 Log.d(TAG, "DebugAppCheckProviderFactory installed as fallback (no recaptcha_site_key).")
             }
         } else {
             installRecaptchaProvider(context)
         }
     } catch (t: Throwable) {
+        activeAppCheckMode = "خطأ في التهيئة: ${t.localizedMessage ?: t.javaClass.simpleName}"
         Log.e(TAG, "Failed to initialize Firebase App Check", t)
+    }
+}
+
+fun getSavedManualDebugToken(context: Context): String {
+    val metaPrefs = context.getSharedPreferences(META_PREFS_NAME, Context.MODE_PRIVATE)
+    return metaPrefs.getString(VERIFIED_TOKEN_KEY, null)?.trim().orEmpty()
+}
+
+fun saveManualDebugToken(context: Context, rawToken: String): Boolean {
+    val token = rawToken.trim()
+    if (token.isEmpty()) return false
+    return try {
+        if (FirebaseApp.getApps(context).isEmpty()) {
+            FirebaseApp.initializeApp(context) ?: return false
+        }
+        val persistenceKey = FirebaseApp.getInstance().persistenceKey
+        val debugStorePrefs = context.getSharedPreferences(
+            "$DEBUG_STORE_PREFIX$persistenceKey",
+            Context.MODE_PRIVATE
+        )
+        val metaPrefs = context.getSharedPreferences(META_PREFS_NAME, Context.MODE_PRIVATE)
+        debugStorePrefs.edit().putString(DEBUG_SECRET_KEY, token).commit()
+        metaPrefs.edit().putString(VERIFIED_TOKEN_KEY, token).commit()
+        FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
+            DebugAppCheckProviderFactory.getInstance()
+        )
+        activeAppCheckMode = "Debug Token (محفوظ يدوياً)"
+        true
+    } catch (t: Throwable) {
+        Log.e(TAG, "Failed to save manual App Check debug token", t)
+        false
+    }
+}
+
+fun clearManualDebugToken(context: Context) {
+    try {
+        val metaPrefs = context.getSharedPreferences(META_PREFS_NAME, Context.MODE_PRIVATE)
+        metaPrefs.edit().remove(VERIFIED_TOKEN_KEY).commit()
+        if (FirebaseApp.getApps(context).isNotEmpty()) {
+            val persistenceKey = FirebaseApp.getInstance().persistenceKey
+            val debugStorePrefs = context.getSharedPreferences(
+                "$DEBUG_STORE_PREFIX$persistenceKey",
+                Context.MODE_PRIVATE
+            )
+            debugStorePrefs.edit().remove(DEBUG_SECRET_KEY).commit()
+            installRecaptchaProvider(context)
+        }
+    } catch (t: Throwable) {
+        Log.e(TAG, "Failed to clear manual App Check debug token", t)
     }
 }
 
@@ -101,9 +163,11 @@ private fun installRecaptchaProvider(context: Context): Boolean {
         FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
             RecaptchaAppCheckProviderFactory.getInstance(siteKey)
         )
+        activeAppCheckMode = "reCAPTCHA Enterprise (تلقائي)"
         Log.d(TAG, "RecaptchaAppCheckProviderFactory installed.")
         return true
     }
+    activeAppCheckMode = "مفتاح reCAPTCHA غير موجود"
     Log.e(TAG, "recaptcha_site_key string resource not found or blank in package.")
     return false
 }
