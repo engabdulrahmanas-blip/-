@@ -191,6 +191,9 @@ class AiAnalystRepository {
         if (raw.contains("Default FirebaseApp is not initialized", ignoreCase = true)) {
             return "إعدادات Firebase (ملف google-services.json) غير مدمجة في هذه النسخة. أضف GOOGLE_SERVICES_JSON في أسرار GitHub ثم أعد بناء التطبيق."
         }
+        if (raw.contains("App Check", ignoreCase = true) || raw.contains("403")) {
+            return "تعذر التحقق الأمني (App Check) للاتصال بالمحلل الذكي. تأكد من اتصال الإنترنت وتحديث خدمات Google Play ثم أعد المحاولة، أو أضف FIREBASE_APPCHECK_DEBUG_TOKEN في أسرار GitHub."
+        }
         return raw.ifBlank { defaultMsg }
     }
 

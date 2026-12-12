@@ -38,10 +38,10 @@ jobs:
               printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '[:space:]' | base64 -d > app/google-services.json
               echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON_BASE64 secret."
             elif [ -n "$GOOGLE_SERVICES_JSON" ]; then
-              printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+              printf '%s' "$GOOGLE_SERVICES_JSON" | sed '1s/^\xEF\xBB\xBF//' > app/google-services.json
               echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON secret."
             elif [ -n "$GOOGLE_SERVICES_JSON_VAR" ]; then
-              printf '%s' "$GOOGLE_SERVICES_JSON_VAR" > app/google-services.json
+              printf '%s' "$GOOGLE_SERVICES_JSON_VAR" | sed '1s/^\xEF\xBB\xBF//' > app/google-services.json
               echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON variable."
             else
               echo "::warning::GOOGLE_SERVICES_JSON secret is empty; building APK without Firebase/Gemini cloud features. Add GOOGLE_SERVICES_JSON under GitHub -> Settings -> Secrets and variables -> Actions -> Repository secrets to enable Gemini."
@@ -50,16 +50,32 @@ jobs:
             echo "Found existing app/google-services.json."
           fi
 
-      - name: Configure optional App Check debug token
+          if [ -f "app/google-services.json" ]; then
+            if grep -q '"project_info"' app/google-services.json; then
+              echo "Validated app/google-services.json contains project_info."
+            else
+              echo "::error::app/google-services.json does not appear to be valid Firebase JSON. Check your GOOGLE_SERVICES_JSON secret."
+              exit 1
+            fi
+          fi
+
+      - name: Configure App Check for AI Logic
         env:
           FIREBASE_APPCHECK_DEBUG_TOKEN: ${{ secrets.FIREBASE_APPCHECK_DEBUG_TOKEN }}
+          FIREBASE_APPCHECK_DEBUG_TOKEN_VAR: ${{ vars.FIREBASE_APPCHECK_DEBUG_TOKEN }}
         run: |
           ROOT_DIR=$(find . -maxdepth 3 -name "settings.gradle.kts" -exec dirname {} \; | head -n 1)
           cd "${ROOT_DIR:-.}"
-          if [ -n "$FIREBASE_APPCHECK_DEBUG_TOKEN" ]; then
+          TOKEN="${FIREBASE_APPCHECK_DEBUG_TOKEN:-$FIREBASE_APPCHECK_DEBUG_TOKEN_VAR}"
+          TOKEN=$(printf '%s' "$TOKEN" | tr -d '[:space:]')
+          if [ -n "$TOKEN" ]; then
             mkdir -p app/src/debug/res/values
-            printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="appcheck_debug_token" translatable="false">%s</string>\n</resources>\n' "$FIREBASE_APPCHECK_DEBUG_TOKEN" > app/src/debug/res/values/appcheck_debug_token.xml
-            echo "Configured App Check debug token for debug APK build."
+            printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="appcheck_debug_token" translatable="false">%s</string>\n</resources>\n' "$TOKEN" > app/src/debug/res/values/appcheck_debug_token.xml
+            echo "Configured explicit App Check debug token for debug APK build."
+          elif grep -q 'recaptcha_site_key' app/src/main/res/values/firebase_applet_config.xml 2>/dev/null; then
+            echo "Using bundled recaptcha_site_key from firebase_applet_config.xml for App Check attestation on physical devices."
+          else
+            echo "::warning::Neither FIREBASE_APPCHECK_DEBUG_TOKEN nor recaptcha_site_key was found."
           fi
 
       - name: Ensure consistent debug.keystore exists
@@ -87,6 +103,7 @@ jobs:
                 -dname "CN=Android Debug,O=Android,C=US"
             fi
           fi
+          keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E 'SHA1:|SHA256:' || true
 
       - name: Build APK
         run: |
