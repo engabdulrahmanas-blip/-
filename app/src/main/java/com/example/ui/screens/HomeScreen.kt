@@ -30,11 +30,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CompareArrows
 import androidx.compose.material.icons.rounded.CreditCard
@@ -56,7 +54,6 @@ import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Wallet
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -79,7 +76,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -87,15 +83,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.engine.FinanceEngine
+import com.example.domain.model.BudgetSuggestion
 import com.example.domain.model.CurrencyCode
 import com.example.domain.model.ToneLevel
 import com.example.domain.model.TransactionItem
-import com.example.domain.model.WalletBalance
 import com.example.domain.model.WalletMethod
 import com.example.ui.components.AnimatedEntrance
 import com.example.ui.components.BudgetVsActualBarChart
 import com.example.ui.components.CurrencyExposureBar
-import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.ExpenseDonutChart
 import com.example.ui.components.IconBadge
 import com.example.ui.components.LtrNumberText
@@ -109,7 +104,6 @@ import com.example.ui.components.ToneColor
 import com.example.ui.components.ToneContainerColor
 import com.example.ui.components.ToneOnContainerColor
 import com.example.ui.components.ToneProgressBar
-import com.example.ui.components.TransactionRow
 import com.example.ui.components.categoryIconAndTint
 import com.example.ui.theme.HeroEnd
 import com.example.ui.theme.HeroGoldGlow
@@ -141,12 +135,15 @@ fun HomeScreen(
     onQuickMethodChange: (WalletMethod?) -> Unit,
     onQuickSave: () -> Unit,
     onAutoCategorize: () -> Unit,
+    onAcceptBudgetSuggestion: (BudgetSuggestion) -> Unit = {},
     onOpenAddModal: () -> Unit,
+    onOpenTransferModal: (CurrencyCode?, Double?) -> Unit = { _, _ -> },
     onOpenAddBudgetModal: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToAssistant: () -> Unit,
     onNavigateToPlans: () -> Unit,
     onNavigateToHistory: () -> Unit,
+    onNavigateToUndocumentedHistory: () -> Unit = onNavigateToHistory,
     onChartModeChange: (ChartMode) -> Unit,
     onEditTransaction: (TransactionItem) -> Unit,
     onUndoTransaction: (String) -> Unit,
@@ -171,7 +168,7 @@ fun HomeScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 0. Stitch Pill Segmented View Switcher (العرض الشامل vs ملخص الميزانية)
+        // 0. Pill Segmented View Switcher (العرض الشامل vs ملخص الميزانية)
         item {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -216,6 +213,7 @@ fun HomeScreen(
                 }
             }
         }
+
         // 1. Contextual Action Banners (only when needed)
         if (!hasMoney) {
             item {
@@ -319,6 +317,29 @@ fun HomeScreen(
                         }
                     }
                 }
+            }
+        }
+
+        uiState.fxProtectionAlert?.let { fxAlert ->
+            item {
+                FxProtectionBannerCard(
+                    alert = fxAlert,
+                    onOpenTransferClick = {
+                        onOpenTransferModal(
+                            fxAlert.currency,
+                            fxAlert.suggestedConvertAmount.takeIf { it > 0.0 }
+                        )
+                    }
+                )
+            }
+        }
+
+        if (uiState.undocumentedExpenseCount >= 3) {
+            item {
+                UndocumentedExpensesBannerCard(
+                    count = uiState.undocumentedExpenseCount,
+                    onReviewClick = onNavigateToUndocumentedHistory
+                )
             }
         }
 
@@ -492,7 +513,6 @@ fun HomeScreen(
                 }
             }
 
-            // 4 Compact Stitch Stat Cards (السيولة، المصروف، آمن يومياً، الادخار)
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -542,7 +562,6 @@ fun HomeScreen(
                 }
             }
 
-            // Category Budget Remaining Cards (Stitch style)
             if (uiState.budgetAlerts.isNotEmpty()) {
                 item {
                     Row(
@@ -666,238 +685,193 @@ fun HomeScreen(
                 }
             }
         } else {
-        // 2. Stitch Hero Wealth Card (Directional Emerald & Subtle Warm Gold Radial Accent)
-        item {
-            AnimatedEntrance(delayMillis = 20) {
-                val heroBrush = Brush.linearGradient(listOf(HeroStart, HeroMid, HeroEnd))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(26.dp))
-                        .background(heroBrush)
-                        .drawBehind {
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(HeroGoldGlow.copy(alpha = 0.25f), Color.Transparent),
-                                    center = Offset(size.width * 0.14f, size.height * 0.18f),
-                                    radius = size.width * 0.55f
-                                ),
-                                center = Offset(size.width * 0.14f, size.height * 0.18f),
-                                radius = size.width * 0.55f
-                            )
-                        }
-                        .padding(20.dp)
-                ) {
-                    Column {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "إجمالي أموالك (سيولة + مخبأ)",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.90f)
-                            )
+            // 2. Total Balance Summary Hero Card Across Multiple Currencies (USD / TRY / SYP)
+            item {
+                AnimatedEntrance(delayMillis = 20) {
+                    TotalBalanceHeroCard(
+                        metrics = metrics,
+                        wallets = state.wallets,
+                        settings = settings
+                    )
+                }
+            }
 
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = HeroEnd.copy(alpha = 0.80f),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.20f))
+            // 3. Two-Column KPI Cards
+            item {
+                AnimatedEntrance(delayMillis = 45) {
+                    val pct = if (metrics.incomeUsd > 0.0) {
+                        (metrics.spentUsd / metrics.incomeUsd).toFloat().coerceIn(0f, 1f)
+                    } else if (metrics.spentUsd + metrics.liquidUsd > 0.0) {
+                        (metrics.spentUsd / (metrics.spentUsd + metrics.liquidUsd)).toFloat().coerceIn(0f, 1f)
+                    } else 0f
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        MeezaniCard(modifier = Modifier.weight(1f), contentPadding = 16.dp) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Schedule,
-                                        contentDescription = null,
-                                        tint = Color(0xFFFFEEDA),
-                                        modifier = Modifier.size(13.dp)
-                                    )
-                                    Text(
-                                        text = "${metrics.daysLeft} يوم متبقي",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color.White
-                                    )
-                                }
+                                IconBadge(
+                                    icon = Icons.Rounded.VerifiedUser,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    containerColor = sem.goodContainer,
+                                    size = 36.dp,
+                                    iconSize = 18.dp,
+                                    cornerRadius = 12.dp
+                                )
+                                Text(
+                                    text = "آمن يومياً",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    maxLines = 1
+                                )
                             }
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-                        LtrNumberText(
-                            text = FinanceEngine.formatDisplayFromUsd(metrics.liquidUsd + metrics.stashUsd, settings),
-                            color = Color.White,
-                            fontSize = 32.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            HeroSubStatTile(
-                                label = "سيولة متاحة",
-                                value = FinanceEngine.formatDisplayFromUsd(metrics.liquidUsd, settings),
-                                icon = Icons.Rounded.Payments,
-                                isGoldAccent = false,
-                                modifier = Modifier.weight(1f)
+                            Spacer(modifier = Modifier.height(14.dp))
+                            LtrNumberText(
+                                text = FinanceEngine.formatDisplayFromUsd(metrics.safeDailyUsd, settings),
+                                color = MaterialTheme.colorScheme.primary,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold
                             )
-                            HeroSubStatTile(
-                                label = "المخبأ والادخار",
-                                value = FinanceEngine.formatDisplayFromUsd(metrics.stashUsd, settings),
-                                icon = Icons.Rounded.Savings,
-                                isGoldAccent = true,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // 3. Two-Column Stitch Outlined KPI Cards
-        item {
-            AnimatedEntrance(delayMillis = 55) {
-                val pct = if (metrics.incomeUsd > 0.0) {
-                    (metrics.spentUsd / metrics.incomeUsd).toFloat().coerceIn(0f, 1f)
-                } else if (metrics.spentUsd + metrics.liquidUsd > 0.0) {
-                    (metrics.spentUsd / (metrics.spentUsd + metrics.liquidUsd)).toFloat().coerceIn(0f, 1f)
-                } else 0f
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    MeezaniCard(modifier = Modifier.weight(1f), contentPadding = 16.dp) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            IconBadge(
-                                icon = Icons.Rounded.VerifiedUser,
-                                tint = MaterialTheme.colorScheme.primary,
-                                containerColor = sem.goodContainer,
-                                size = 36.dp,
-                                iconSize = 18.dp,
-                                cornerRadius = 12.dp
-                            )
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "آمن يومياً",
-                                style = MaterialTheme.typography.titleSmall,
-                                maxLines = 1
+                                text = if (metrics.rawSafeDailyUsd > metrics.safeDailyUsd * 1.8) "يحفظ الشهر القادم" else "ضمن النطاق الآمن",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = sem.muted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Spacer(modifier = Modifier.height(14.dp))
-                        LtrNumberText(
-                            text = FinanceEngine.formatDisplayFromUsd(metrics.safeDailyUsd, settings),
-                            color = MaterialTheme.colorScheme.primary,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = if (metrics.rawSafeDailyUsd > metrics.safeDailyUsd * 1.8) "يحفظ الشهر القادم" else "ضمن النطاق الآمن",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = sem.muted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
 
-                    MeezaniCard(modifier = Modifier.weight(1f), contentPadding = 16.dp) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            IconBadge(
-                                icon = Icons.Rounded.DonutLarge,
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                size = 36.dp,
-                                iconSize = 18.dp,
-                                cornerRadius = 12.dp
+                        MeezaniCard(modifier = Modifier.weight(1f), contentPadding = 16.dp) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                IconBadge(
+                                    icon = Icons.Rounded.DonutLarge,
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    size = 36.dp,
+                                    iconSize = 18.dp,
+                                    cornerRadius = 12.dp
+                                )
+                                Text(
+                                    text = "مصروف الشهر",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    maxLines = 1
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            LtrNumberText(
+                                text = FinanceEngine.formatDisplayFromUsd(metrics.spentUsd, settings),
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold
                             )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            ToneProgressBar(progress = pct, tone = ToneLevel.GOOD, heightDp = 6)
+                            Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "مصروف الشهر",
-                                style = MaterialTheme.typography.titleSmall,
-                                maxLines = 1
+                                text = "الدخل: ${FinanceEngine.formatDisplayFromUsd(metrics.incomeUsd, settings)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = sem.muted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Spacer(modifier = Modifier.height(10.dp))
-                        LtrNumberText(
-                            text = FinanceEngine.formatDisplayFromUsd(metrics.spentUsd, settings),
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold
+                    }
+                }
+            }
+
+            // 4. Quick Action Dock
+            item {
+                AnimatedEntrance(delayMillis = 70) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        QuickActionTile(
+                            label = "حركة جديدة",
+                            icon = Icons.Rounded.AddCircleOutline,
+                            tint = MaterialTheme.colorScheme.primary,
+                            onClick = onOpenAddModal,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("coach_add_button")
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        ToneProgressBar(progress = pct, tone = ToneLevel.GOOD, heightDp = 6)
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "الدخل: ${FinanceEngine.formatDisplayFromUsd(metrics.incomeUsd, settings)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = sem.muted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                        QuickActionTile(
+                            label = "المساعد",
+                            icon = Icons.Outlined.AutoAwesome,
+                            tint = MaterialTheme.colorScheme.secondary,
+                            onClick = onNavigateToAssistant,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("coach_ask_button")
+                        )
+                        QuickActionTile(
+                            label = "الميزانيات",
+                            icon = Icons.Rounded.TrackChanges,
+                            tint = MaterialTheme.colorScheme.tertiary,
+                            onClick = onNavigateToPlans,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("coach_plans_button")
+                        )
+                        QuickActionTile(
+                            label = "السجل",
+                            icon = Icons.Rounded.ReceiptLong,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            onClick = onNavigateToHistory,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("coach_history_button")
                         )
                     }
                 }
             }
-        }
 
-        // 4. Quick Action Dock (Accessible 1-tap shortcuts)
-        item {
-            AnimatedEntrance(delayMillis = 85) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    QuickActionTile(
-                        label = "حركة جديدة",
-                        icon = Icons.Rounded.AddCircleOutline,
-                        tint = MaterialTheme.colorScheme.primary,
-                        onClick = onOpenAddModal,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("coach_add_button")
-                    )
-                    QuickActionTile(
-                        label = "المساعد",
-                        icon = Icons.Outlined.AutoAwesome,
-                        tint = MaterialTheme.colorScheme.secondary,
-                        onClick = onNavigateToAssistant,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("coach_ask_button")
-                    )
-                    QuickActionTile(
-                        label = "الميزانيات",
-                        icon = Icons.Rounded.TrackChanges,
-                        tint = MaterialTheme.colorScheme.tertiary,
-                        onClick = onNavigateToPlans,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("coach_plans_button")
-                    )
-                    QuickActionTile(
-                        label = "السجل",
-                        icon = Icons.Rounded.ReceiptLong,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        onClick = onNavigateToHistory,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("coach_history_button")
+            // 5. Prominent Monthly Budget Progress Bars Card
+            item {
+                AnimatedEntrance(delayMillis = 90) {
+                    MonthlyBudgetProgressCard(
+                        budgetAlerts = uiState.budgetAlerts,
+                        budgetSuggestions = uiState.budgetSuggestions,
+                        metrics = metrics,
+                        settings = settings,
+                        onAddBudgetClick = onOpenAddBudgetModal,
+                        onAcceptBudgetSuggestion = onAcceptBudgetSuggestion,
+                        onViewAllPlansClick = onNavigateToPlans
                     )
                 }
             }
-        }
 
-        // 5. Smart Quick Natural Language Entry Card
-        item {
-            AnimatedEntrance(delayMillis = 110) {
+            // 6. Recent Transactions List Card
+            item {
+                AnimatedEntrance(delayMillis = 110) {
+                    RecentTransactionsCard(
+                        transactions = state.transactions,
+                        onNavigateToHistory = onNavigateToHistory,
+                        onOpenAddModal = onOpenAddModal,
+                        onEditTransaction = onEditTransaction,
+                        onUndoTransaction = onUndoTransaction,
+                        onQuickCategory = onQuickCategory
+                    )
+                }
+            }
+
+            // 7. Multi-Currency Wallets Detailed Breakdown Card
+            item {
+                MultiCurrencyWalletsCard(
+                    wallets = state.wallets,
+                    settings = settings,
+                    onEditWalletsClick = onNavigateToSettings
+                )
+            }
+
+            // 8. Smart Quick Natural Language Entry Card
+            item {
                 MeezaniCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1060,798 +1034,436 @@ fun HomeScreen(
                     }
                 }
             }
-        }
 
-        // 6. Smart Monitor Coach & Insights Card
-        item {
-            val coach = uiState.coachSummary
-            val allInsights = remember(coach.tips, uiState.insights) {
-                (coach.tips.map { "✧" to it } + uiState.insights.map { it.icon to it.text })
-                    .distinctBy { it.second }
-            }
-            val shownInsights = if (expandInsights) allInsights else allInsights.take(3)
-
-            MeezaniCard(
-                containerColor = MaterialTheme.colorScheme.surface,
-                borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(13.dp))
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
-                                )
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.AutoAwesome,
-                            contentDescription = "المراقب الذكي",
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("المراقب الذكي والرؤى", style = MaterialTheme.typography.titleSmall)
-                        Text("ملخص وتوجيه مبني على أرقامك", style = MaterialTheme.typography.bodySmall, color = sem.muted)
-                    }
-                    StatusPill(
-                        text = coach.status,
-                        color = ToneColor(coach.tone)
-                    )
+            // 9. Smart Monitor Coach & Insights Card
+            item {
+                val coach = uiState.coachSummary
+                val allInsights = remember(coach.tips, uiState.insights) {
+                    (coach.tips.map { "✧" to it } + uiState.insights.map { it.icon to it.text })
+                        .distinctBy { it.second }
                 }
+                val shownInsights = if (expandInsights) allInsights else allInsights.take(3)
 
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = coach.message,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Surface(
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(13.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
-                    ) {
-                        Column(modifier = Modifier.padding(10.dp)) {
-                            Text("آخر 7 أيام", style = MaterialTheme.typography.labelSmall, color = sem.muted)
-                            Spacer(modifier = Modifier.height(2.dp))
-                            LtrNumberText(
-                                text = FinanceEngine.formatDisplayFromUsd(coach.last7DaysUsd, settings),
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                        }
-                    }
-                    Surface(
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(13.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
-                    ) {
-                        Column(modifier = Modifier.padding(10.dp)) {
-                            Text("مصروف اليوم", style = MaterialTheme.typography.labelSmall, color = sem.muted)
-                            Spacer(modifier = Modifier.height(2.dp))
-                            LtrNumberText(
-                                text = FinanceEngine.formatDisplayFromUsd(coach.todaySpendUsd, settings),
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                        }
-                    }
-                }
-
-                if (shownInsights.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    shownInsights.forEach { (_, text) ->
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 6.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.Top
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Lightbulb,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.secondary,
-                                    modifier = Modifier
-                                        .padding(top = 2.dp)
-                                        .size(16.dp)
-                                )
-                                Text(text, style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                    }
-                    if (allInsights.size > 3) {
-                        TextButton(
-                            onClick = { expandInsights = !expandInsights },
-                            modifier = Modifier.align(Alignment.CenterHorizontally)
-                        ) {
-                            Text(
-                                text = if (expandInsights) "إخفاء التفاصيل" else "عرض المزيد (${allInsights.size - 3})",
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Icon(
-                                imageVector = if (expandInsights) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // 7. Consolidated Interactive Analytics Hub (Stitch Card + Delta Pill)
-        item {
-            val cmp = uiState.monthlyComparison
-            val headerDeltaPill = cmp.spentDeltaPercent?.let { pct ->
-                val isIncrease = cmp.spentDeltaUsd > 0.0
-                Triple(
-                    if (isIncrease) "ارتفاع +$pct٪" else "انخفاض ${abs(pct)}٪",
-                    if (isIncrease) ToneLevel.ALERT else ToneLevel.GOOD,
-                    if (isIncrease) Icons.Rounded.TrendingUp else Icons.Rounded.TrendingDown
-                )
-            }
-            MeezaniCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                MeezaniCard(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
                 ) {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(13.dp))
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
+                                    )
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.AutoAwesome,
+                                contentDescription = "المراقب الذكي",
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("المراقب الذكي والرؤى", style = MaterialTheme.typography.titleSmall)
+                            Text("ملخص وتوجيه مبني على أرقامك", style = MaterialTheme.typography.bodySmall, color = sem.muted)
+                        }
+                        StatusPill(
+                            text = coach.status,
+                            color = ToneColor(coach.tone)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = coach.message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        IconBadge(
-                            icon = when (selectedAnalyticsTab) {
-                                AnalyticsTab.TIMELINE -> Icons.Rounded.Insights
-                                AnalyticsTab.MONTHLY_COMPARE -> Icons.Rounded.CompareArrows
-                                AnalyticsTab.CATEGORIES -> Icons.Rounded.PieChart
-                                AnalyticsTab.BUDGETS -> Icons.Rounded.TrackChanges
-                                AnalyticsTab.CURRENCIES -> Icons.Rounded.CurrencyExchange
-                            },
-                            tint = MaterialTheme.colorScheme.primary,
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            size = 36.dp,
-                            iconSize = 19.dp,
-                            cornerRadius = 12.dp
-                        )
-                        Text(
-                            text = "التحليلات والتوزيع",
-                            style = MaterialTheme.typography.titleLarge
-                        )
+                        Surface(
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(13.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Text("آخر 7 أيام", style = MaterialTheme.typography.labelSmall, color = sem.muted)
+                                Spacer(modifier = Modifier.height(2.dp))
+                                LtrNumberText(
+                                    text = FinanceEngine.formatDisplayFromUsd(coach.last7DaysUsd, settings),
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
+                        Surface(
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(13.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Text("مصروف اليوم", style = MaterialTheme.typography.labelSmall, color = sem.muted)
+                                Spacer(modifier = Modifier.height(2.dp))
+                                LtrNumberText(
+                                    text = FinanceEngine.formatDisplayFromUsd(coach.todaySpendUsd, settings),
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
                     }
-                    headerDeltaPill?.let { (label, tone, icon) ->
-                        StatusPill(
-                            text = label,
-                            color = ToneOnContainerColor(tone),
-                            containerColor = ToneContainerColor(tone),
-                            icon = icon
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    items(AnalyticsTab.entries) { tab ->
-                        SelectablePillChip(
-                            text = tab.label,
-                            selected = selectedAnalyticsTab == tab,
-                            onClick = { selectedAnalyticsTab = tab },
-                            modifier = Modifier.testTag("analytics_tab_${tab.name.lowercase()}")
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(12.dp))
 
-                AnimatedContent(
-                    targetState = selectedAnalyticsTab,
-                    transitionSpec = {
-                        fadeIn(tween(180)) togetherWith fadeOut(tween(140))
-                    },
-                    label = "analytics_hub_content"
-                ) { tab ->
-                    Column {
-                        when (tab) {
-                            AnalyticsTab.TIMELINE -> {
-                                if (uiState.chartBars.isEmpty()) {
-                                    Text(
-                                        text = "لا توجد مصاريف لعرض الرسم البياني بعد.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = sem.muted
+                    if (shownInsights.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        shownInsights.forEach { (_, text) ->
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 6.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Lightbulb,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.secondary,
+                                        modifier = Modifier
+                                            .padding(top = 2.dp)
+                                            .size(16.dp)
                                     )
-                                } else {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        val avgText = if (uiState.chartMode == ChartMode.LAST_7_DAYS) {
-                                            val avg = FinanceEngine.formatCurrency(uiState.chartTotalDisplay / 7.0, settings.displayCurrency)
-                                            " · متوسط $avg/يوم"
-                                        } else ""
-                                        Text(
-                                            text = "المجموع: ${FinanceEngine.formatCurrency(uiState.chartTotalDisplay, settings.displayCurrency)}$avgText",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = sem.muted,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            SelectablePillChip(
-                                                text = "7 أيام",
-                                                selected = uiState.chartMode == ChartMode.LAST_7_DAYS,
-                                                onClick = { onChartModeChange(ChartMode.LAST_7_DAYS) }
-                                            )
-                                            SelectablePillChip(
-                                                text = "الشهر",
-                                                selected = uiState.chartMode == ChartMode.MONTH_WEEKLY,
-                                                onClick = { onChartModeChange(ChartMode.MONTH_WEEKLY) }
-                                            )
-                                        }
-                                    }
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    SpendingBarChart(
-                                        bars = uiState.chartBars,
-                                        currency = settings.displayCurrency
-                                    )
+                                    Text(text, style = MaterialTheme.typography.bodySmall)
                                 }
                             }
-
-                            AnalyticsTab.MONTHLY_COMPARE -> {
-                                MonthlyComparisonChartsSection(
-                                    report = uiState.monthlyComparison,
-                                    settings = settings,
-                                    onShareMonthlyReport = onShareMonthlyReport,
-                                    onExportMonthlyReport = onExportMonthlyReport
+                        }
+                        if (allInsights.size > 3) {
+                            TextButton(
+                                onClick = { expandInsights = !expandInsights },
+                                modifier = Modifier.align(Alignment.CenterHorizontally)
+                            ) {
+                                Text(
+                                    text = if (expandInsights) "إخفاء التفاصيل" else "عرض المزيد (${allInsights.size - 3})",
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Icon(
+                                    imageVector = if (expandInsights) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
+                        }
+                    }
+                }
+            }
 
-                            AnalyticsTab.CATEGORIES -> {
-                                ExpenseDonutChart(
-                                    categoryTotalsUsd = metrics.categoryTotalsUsd,
-                                    totalSpentUsd = metrics.spentUsd,
-                                    settings = settings
-                                )
-                            }
+            // 10. Consolidated Interactive Analytics Hub
+            item {
+                val cmp = uiState.monthlyComparison
+                val headerDeltaPill = cmp.spentDeltaPercent?.let { pct ->
+                    val isIncrease = cmp.spentDeltaUsd > 0.0
+                    Triple(
+                        if (isIncrease) "ارتفاع +$pct٪" else "انخفاض ${abs(pct)}٪",
+                        if (isIncrease) ToneLevel.ALERT else ToneLevel.GOOD,
+                        if (isIncrease) Icons.Rounded.TrendingUp else Icons.Rounded.TrendingDown
+                    )
+                }
+                MeezaniCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            IconBadge(
+                                icon = when (selectedAnalyticsTab) {
+                                    AnalyticsTab.TIMELINE -> Icons.Rounded.Insights
+                                    AnalyticsTab.MONTHLY_COMPARE -> Icons.Rounded.CompareArrows
+                                    AnalyticsTab.CATEGORIES -> Icons.Rounded.PieChart
+                                    AnalyticsTab.BUDGETS -> Icons.Rounded.TrackChanges
+                                    AnalyticsTab.CURRENCIES -> Icons.Rounded.CurrencyExchange
+                                },
+                                tint = MaterialTheme.colorScheme.primary,
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                size = 36.dp,
+                                iconSize = 19.dp,
+                                cornerRadius = 12.dp
+                            )
+                            Text(
+                                text = "التحليلات والتوزيع",
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                        }
+                        headerDeltaPill?.let { (label, tone, icon) ->
+                            StatusPill(
+                                text = label,
+                                color = ToneOnContainerColor(tone),
+                                containerColor = ToneContainerColor(tone),
+                                icon = icon
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        items(AnalyticsTab.entries) { tab ->
+                            SelectablePillChip(
+                                text = tab.label,
+                                selected = selectedAnalyticsTab == tab,
+                                onClick = { selectedAnalyticsTab = tab },
+                                modifier = Modifier.testTag("analytics_tab_${tab.name.lowercase()}")
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                            AnalyticsTab.BUDGETS -> {
-                                if (uiState.budgetAlerts.isEmpty()) {
-                                    Column(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalAlignment = Alignment.Start
-                                    ) {
+                    AnimatedContent(
+                        targetState = selectedAnalyticsTab,
+                        transitionSpec = {
+                            fadeIn(tween(180)) togetherWith fadeOut(tween(140))
+                        },
+                        label = "analytics_hub_content"
+                    ) { tab ->
+                        Column {
+                            when (tab) {
+                                AnalyticsTab.TIMELINE -> {
+                                    if (uiState.chartBars.isEmpty()) {
                                         Text(
-                                            text = "لم تحدد ميزانيات للفئات بعد. أضف ميزانية لمقارنة السقف بالإنفاق الفعلي بالأعمدة التفاعلية.",
+                                            text = "لا توجد مصاريف لعرض الرسم البياني بعد.",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = sem.muted
                                         )
-                                        Spacer(modifier = Modifier.height(10.dp))
-                                        OutlinedButton(
-                                            onClick = onOpenAddBudgetModal,
-                                            modifier = Modifier.minimumInteractiveComponentSize(),
-                                            shape = RoundedCornerShape(12.dp)
+                                    } else {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text("+ إضافة ميزانية")
-                                        }
-                                    }
-                                } else {
-                                    BudgetVsActualBarChart(
-                                        alerts = uiState.budgetAlerts,
-                                        settings = settings
-                                    )
-                                }
-                            }
-
-                            AnalyticsTab.CURRENCIES -> {
-                                if (uiState.currencyShares.isEmpty() && uiState.fxReports.isEmpty()) {
-                                    Text(
-                                        text = "أضف أرصدة العملات من الإعدادات لعرض توزيع القوة الشرائية.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = sem.muted
-                                    )
-                                } else {
-                                    CurrencyExposureBar(shares = uiState.currencyShares)
-                                    if (uiState.fxReports.isNotEmpty()) {
-                                        Spacer(modifier = Modifier.height(10.dp))
-                                        uiState.fxReports.forEach { rep ->
-                                            Surface(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(bottom = 6.dp),
-                                                shape = RoundedCornerShape(12.dp),
-                                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                                            ) {
-                                                Text(
-                                                    text = rep.summaryText,
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    modifier = Modifier.padding(10.dp)
+                                            val avgText = if (uiState.chartMode == ChartMode.LAST_7_DAYS) {
+                                                val avg = FinanceEngine.formatCurrency(uiState.chartTotalDisplay / 7.0, settings.displayCurrency)
+                                                " · متوسط $avg/يوم"
+                                            } else ""
+                                            Text(
+                                                text = "المجموع: ${FinanceEngine.formatCurrency(uiState.chartTotalDisplay, settings.displayCurrency)}$avgText",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = sem.muted,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                SelectablePillChip(
+                                                    text = "7 أيام",
+                                                    selected = uiState.chartMode == ChartMode.LAST_7_DAYS,
+                                                    onClick = { onChartModeChange(ChartMode.LAST_7_DAYS) }
+                                                )
+                                                SelectablePillChip(
+                                                    text = "الشهر",
+                                                    selected = uiState.chartMode == ChartMode.MONTH_WEEKLY,
+                                                    onClick = { onChartModeChange(ChartMode.MONTH_WEEKLY) }
                                                 )
                                             }
                                         }
+                                        Spacer(modifier = Modifier.height(12.dp))
+                                        SpendingBarChart(
+                                            bars = uiState.chartBars,
+                                            currency = settings.displayCurrency
+                                        )
                                     }
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = "حدّث أسعار الصرف دورياً من الإعدادات لتتبع القوة الشرائية.",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = sem.muted
+                                }
+
+                                AnalyticsTab.MONTHLY_COMPARE -> {
+                                    MonthlyComparisonChartsSection(
+                                        report = uiState.monthlyComparison,
+                                        settings = settings,
+                                        onShareMonthlyReport = onShareMonthlyReport,
+                                        onExportMonthlyReport = onExportMonthlyReport
                                     )
+                                }
+
+                                AnalyticsTab.CATEGORIES -> {
+                                    ExpenseDonutChart(
+                                        categoryTotalsUsd = metrics.categoryTotalsUsd,
+                                        totalSpentUsd = metrics.spentUsd,
+                                        settings = settings
+                                    )
+                                }
+
+                                AnalyticsTab.BUDGETS -> {
+                                    if (uiState.budgetAlerts.isEmpty()) {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalAlignment = Alignment.Start
+                                        ) {
+                                            Text(
+                                                text = "لم تحدد ميزانيات للفئات بعد. أضف ميزانية لمقارنة السقف بالإنفاق الفعلي بالأعمدة التفاعلية.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = sem.muted
+                                            )
+                                            Spacer(modifier = Modifier.height(10.dp))
+                                            OutlinedButton(
+                                                onClick = onOpenAddBudgetModal,
+                                                modifier = Modifier.minimumInteractiveComponentSize(),
+                                                shape = RoundedCornerShape(12.dp)
+                                            ) {
+                                                Text("+ إضافة ميزانية")
+                                            }
+                                        }
+                                    } else {
+                                        BudgetVsActualBarChart(
+                                            alerts = uiState.budgetAlerts,
+                                            settings = settings
+                                        )
+                                    }
+                                }
+
+                                AnalyticsTab.CURRENCIES -> {
+                                    if (uiState.currencyShares.isEmpty() && uiState.fxReports.isEmpty()) {
+                                        Text(
+                                            text = "أضف أرصدة العملات من الإعدادات لعرض توزيع القوة الشرائية.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = sem.muted
+                                        )
+                                    } else {
+                                        CurrencyExposureBar(shares = uiState.currencyShares)
+                                        if (uiState.fxReports.isNotEmpty()) {
+                                            Spacer(modifier = Modifier.height(10.dp))
+                                            uiState.fxReports.forEach { rep ->
+                                                Surface(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(bottom = 6.dp),
+                                                    shape = RoundedCornerShape(12.dp),
+                                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                                                ) {
+                                                    Text(
+                                                        text = rep.summaryText,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        modifier = Modifier.padding(10.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = "حدّث أسعار الصرف دورياً من الإعدادات لتتبع القوة الشرائية.",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = sem.muted
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
-        }
 
-        // 8. Category Budgets Summary
-        if (uiState.budgetAlerts.isNotEmpty()) {
-            item {
-                MeezaniCard {
-                    SectionHeaderRow(
-                        title = "ميزانيات الفئات",
-                        icon = Icons.Rounded.TrackChanges,
-                        actionLabel = "+ ميزانية",
-                        actionTestTag = "home_add_budget_button",
-                        onActionClick = onOpenAddBudgetModal
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    uiState.budgetAlerts.forEach { alert ->
-                        val tone = when {
-                            alert.isOver -> ToneLevel.ALERT
-                            alert.isWarning -> ToneLevel.WARN
-                            else -> ToneLevel.GOOD
-                        }
-                        val (catIcon, catTint) = categoryIconAndTint(alert.category)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                IconBadge(
-                                    icon = catIcon,
-                                    tint = catTint,
-                                    size = 26.dp,
-                                    iconSize = 14.dp,
-                                    cornerRadius = 8.dp
-                                )
-                                Text(alert.category, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-                            }
-                            LtrNumberText(
-                                text = "${FinanceEngine.formatDisplayFromUsd(alert.spentUsd, settings)} / ${FinanceEngine.formatCurrency(alert.budget.amount, alert.budget.currency)} (${alert.percent}٪)",
-                                color = ToneColor(tone),
-                                fontSize = 12.sp
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        ToneProgressBar(progress = (alert.percent / 100f).coerceIn(0f, 1f), tone = tone)
+            // 11. Detected Recurring Patterns
+            if (uiState.recurringPatterns.isNotEmpty()) {
+                item {
+                    MeezaniCard {
+                        SectionHeaderRow(
+                            title = "أنماط وتكرارات مكتشفة",
+                            icon = Icons.Rounded.Repeat,
+                            iconTint = MaterialTheme.colorScheme.secondary
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "مصاريف تتكرر في سجلك؛ اضغط على المبلغ لإدخالها سريعاً:",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = sem.muted
+                        )
                         Spacer(modifier = Modifier.height(10.dp))
-                    }
-                }
-            }
-        }
-
-        // 9. Detected Recurring Patterns
-        if (uiState.recurringPatterns.isNotEmpty()) {
-            item {
-                MeezaniCard {
-                    SectionHeaderRow(
-                        title = "أنماط وتكرارات مكتشفة",
-                        icon = Icons.Rounded.Repeat,
-                        iconTint = MaterialTheme.colorScheme.secondary
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "مصاريف تتكرر في سجلك؛ اضغط على المبلغ لإدخالها سريعاً:",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = sem.muted
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    uiState.recurringPatterns.forEach { pattern ->
-                        val intervalText = pattern.averageIntervalDays?.let { "كل ≈ $it يوماً" } ?: "${pattern.count} مرات"
-                        val lastAmtText = FinanceEngine.formatCurrency(pattern.lastAmount, pattern.lastCurrency)
-                        val (catIcon, catTint) = categoryIconAndTint(pattern.category)
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 8.dp),
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                            border = if (pattern.isDueSoon) BorderStroke(1.dp, sem.warn) else null
-                        ) {
-                            Row(
+                        uiState.recurringPatterns.forEach { pattern ->
+                            val intervalText = pattern.averageIntervalDays?.let { "كل ≈ $it يوماً" } ?: "${pattern.count} مرات"
+                            val lastAmtText = FinanceEngine.formatCurrency(pattern.lastAmount, pattern.lastCurrency)
+                            val (catIcon, catTint) = categoryIconAndTint(pattern.category)
+                            Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 11.dp, vertical = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                    .padding(bottom = 8.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                border = if (pattern.isDueSoon) BorderStroke(1.dp, sem.warn) else null
                             ) {
-                                IconBadge(
-                                    icon = catIcon,
-                                    tint = catTint,
-                                    size = 34.dp,
-                                    iconSize = 17.dp,
-                                    cornerRadius = 10.dp
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = pattern.label,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        if (pattern.isDueSoon) {
-                                            StatusPill(
-                                                text = "قريباً",
-                                                color = sem.warn,
-                                                icon = Icons.Rounded.Schedule
-                                            )
-                                        }
-                                    }
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = "${pattern.category} · $intervalText · ${pattern.preferredMethod.arabicLabel}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = sem.muted
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                OutlinedButton(
-                                    onClick = {
-                                        onQuickInputChange("${pattern.label} ${pattern.lastAmount} ${pattern.lastCurrency.name} ${pattern.preferredMethod.arabicLabel}")
-                                    },
+                                Row(
                                     modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .testTag("recurring_fill_${pattern.label}"),
-                                    shape = RoundedCornerShape(11.dp),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 11.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(lastAmtText, style = MaterialTheme.typography.labelMedium)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // 10. Stitch Compact Multi-Currency Wallets Card
-        item {
-            MeezaniCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        IconBadge(
-                            icon = Icons.Rounded.CurrencyExchange,
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            size = 36.dp,
-                            iconSize = 18.dp,
-                            cornerRadius = 12.dp
-                        )
-                        Text("توزيع المحافظ", style = MaterialTheme.typography.titleLarge)
-                    }
-                    Text(
-                        text = "${CurrencyCode.entries.size} عملات نشطة",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = sem.muted
-                    )
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                CurrencyCode.entries.forEachIndexed { idx, c ->
-                    val wb = state.wallets[c] ?: WalletBalance(c)
-                    val symbolBg = when (c) {
-                        CurrencyCode.USD -> sem.goodContainer
-                        CurrencyCode.TRY -> MaterialTheme.colorScheme.primaryContainer
-                        CurrencyCode.SYP -> MaterialTheme.colorScheme.surfaceVariant
-                    }
-                    val symbolFg = when (c) {
-                        CurrencyCode.USD -> MaterialTheme.colorScheme.primary
-                        CurrencyCode.TRY -> MaterialTheme.colorScheme.primary
-                        CurrencyCode.SYP -> MaterialTheme.colorScheme.onSurface
-                    }
-                    Column(modifier = Modifier.padding(vertical = 10.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Surface(
-                                    modifier = Modifier.size(34.dp),
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = symbolBg
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
+                                    IconBadge(
+                                        icon = catIcon,
+                                        tint = catTint,
+                                        size = 34.dp,
+                                        iconSize = 17.dp,
+                                        cornerRadius = 10.dp
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = pattern.label,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            if (pattern.isDueSoon) {
+                                                StatusPill(
+                                                    text = "قريباً",
+                                                    color = sem.warn,
+                                                    icon = Icons.Rounded.Schedule
+                                                )
+                                            }
+                                        }
+                                        Spacer(modifier = Modifier.height(2.dp))
                                         Text(
-                                            text = c.symbol,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.Bold,
-                                            color = symbolFg
+                                            text = "${pattern.category} · $intervalText · ${pattern.preferredMethod.arabicLabel}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = sem.muted
                                         )
                                     }
-                                }
-                                Column {
-                                    Text(c.arabicName, style = MaterialTheme.typography.titleSmall)
-                                    Text(c.name, style = MaterialTheme.typography.labelSmall, color = sem.muted)
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    OutlinedButton(
+                                        onClick = {
+                                            onQuickInputChange("${pattern.label} ${pattern.lastAmount} ${pattern.lastCurrency.name} ${pattern.preferredMethod.arabicLabel}")
+                                        },
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("recurring_fill_${pattern.label}"),
+                                        shape = RoundedCornerShape(11.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                                    ) {
+                                        Text(lastAmtText, style = MaterialTheme.typography.labelMedium)
+                                    }
                                 }
                             }
-                            LtrNumberText(
-                                text = FinanceEngine.formatCurrency(wb.total, c),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            WalletMethodMiniChip(
-                                label = WalletMethod.CASH.arabicLabel,
-                                value = FinanceEngine.formatCurrency(wb.cash, c),
-                                isGoldAccent = false
-                            )
-                            WalletMethodMiniChip(
-                                label = WalletMethod.ELECTRONIC.arabicLabel,
-                                value = FinanceEngine.formatCurrency(wb.electronic, c),
-                                isGoldAccent = false
-                            )
-                            WalletMethodMiniChip(
-                                label = WalletMethod.STASH.arabicLabel,
-                                value = FinanceEngine.formatCurrency(wb.stash, c),
-                                isGoldAccent = true
-                            )
-                        }
-                    }
-                    if (idx < CurrencyCode.entries.lastIndex) {
-                        HorizontalDivider(color = sem.cardBorder)
-                    }
-                }
-            }
-        }
-
-        // 11. Recent Transactions
-        item {
-            val recent = state.transactions.takeLast(5).reversed()
-            if (recent.isEmpty()) {
-                EmptyStateCard(
-                    icon = Icons.Rounded.ReceiptLong,
-                    title = "لا حركات مسجلة بعد",
-                    subtitle = "جرّب التسجيل السريع بالأعلى أو اضغط زر الإضافة لتسجيل أول حركة."
-                )
-            } else {
-                MeezaniCard {
-                    SectionHeaderRow(
-                        title = "آخر الحركات",
-                        icon = Icons.Rounded.ReceiptLong,
-                        actionLabel = "كل السجل",
-                        actionTestTag = "home_all_history_button",
-                        onActionClick = onNavigateToHistory
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    recent.forEachIndexed { idx, tx ->
-                        TransactionRow(
-                            tx = tx,
-                            onEdit = { onEditTransaction(tx) },
-                            onUndo = { onUndoTransaction(tx.id) },
-                            onQuickCategory = { onQuickCategory(tx) }
-                        )
-                        if (idx < recent.lastIndex) {
-                            HorizontalDivider(color = sem.cardBorder.copy(alpha = 0.65f))
                         }
                     }
                 }
             }
-        }
-        }
-    }
-}
-
-@Composable
-private fun HeroSubStatTile(
-    label: String,
-    value: String,
-    icon: ImageVector,
-    isGoldAccent: Boolean = false,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
-        color = Color.White.copy(alpha = 0.12f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f))
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(24.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(
-                            if (isGoldAccent) HeroGoldGlow.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.15f)
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = if (isGoldAccent) Color(0xFFFFEEDA) else Color.White,
-                        modifier = Modifier.size(14.dp)
-                    )
-                }
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.88f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-            LtrNumberText(
-                text = value,
-                color = Color.White,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
-    }
-}
-
-@Composable
-private fun QuickActionTile(
-    label: String,
-    icon: ImageVector,
-    tint: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier
-            .minimumInteractiveComponentSize()
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, LocalSemanticColors.current.cardBorder)
-    ) {
-        Column(
-            modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            IconBadge(
-                icon = icon,
-                tint = tint,
-                size = 34.dp,
-                iconSize = 18.dp,
-                cornerRadius = 11.dp
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun SimpleSummaryStatCard(
-    title: String,
-    value: String,
-    icon: ImageVector,
-    tint: Color,
-    containerColor: Color,
-    valueColor: Color = MaterialTheme.colorScheme.onSurface,
-    modifier: Modifier = Modifier
-) {
-    MeezaniCard(modifier = modifier, contentPadding = 16.dp) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            IconBadge(
-                icon = icon,
-                tint = tint,
-                containerColor = containerColor,
-                size = 36.dp,
-                iconSize = 18.dp,
-                cornerRadius = 12.dp
-            )
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Spacer(modifier = Modifier.height(12.dp))
-        LtrNumberText(
-            text = value,
-            color = valueColor,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold
-        )
-    }
-}
-
-@Composable
-private fun WalletMethodMiniChip(
-    label: String,
-    value: String,
-    isGoldAccent: Boolean = false,
-    modifier: Modifier = Modifier
-) {
-    val sem = LocalSemanticColors.current
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(8.dp),
-        color = if (isGoldAccent) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.background,
-        border = if (isGoldAccent) null else BorderStroke(1.dp, sem.cardBorder)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = if (isGoldAccent) MaterialTheme.colorScheme.onSecondaryContainer else sem.muted,
-                maxLines = 1
-            )
-            LtrNumberText(
-                text = value,
-                color = if (isGoldAccent) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold
-            )
         }
     }
 }

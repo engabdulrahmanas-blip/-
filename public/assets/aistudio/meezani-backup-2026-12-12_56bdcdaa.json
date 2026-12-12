@@ -1,0 +1,2462 @@
+{
+  "version": 1,
+  "updatedAt": 1797096259556,
+  "initialBalancesSet": true,
+  "settings": {
+    "displayCurrency": "USD",
+    "fx": {
+      "USD": 1,
+      "TRY": 50,
+      "SYP": 150
+    },
+    "savingsPercent": 15,
+    "theme": "auto"
+  },
+  "lastMethodByCurrency": {
+    "USD": "electronic",
+    "TRY": "cash",
+    "SYP": "electronic"
+  },
+  "wallets": {
+    "USD": {
+      "cash": 150,
+      "electronic": 0.08999999999999986,
+      "stash": 0
+    },
+    "TRY": {
+      "cash": 5,
+      "electronic": 0,
+      "stash": 0
+    },
+    "SYP": {
+      "cash": 635,
+      "electronic": 91598.75,
+      "stash": 0
+    }
+  },
+  "debts": [
+    {
+      "id": "mw2xv6dp-vd6elzz",
+      "type": "receivable",
+      "person": "شذى",
+      "total": 238,
+      "remaining": 0,
+      "currency": "USD",
+      "date": "2026-11-05",
+      "disbursed": false,
+      "disbursementMethod": "cash",
+      "createdAt": "2026-11-05T02:40:59.149Z"
+    },
+    {
+      "id": "mw6jptq9bkgnd8",
+      "type": "receivable",
+      "person": "ابو عمر بكري",
+      "total": 160,
+      "remaining": 0,
+      "currency": "SYP",
+      "date": "2026-11-07",
+      "disbursed": true,
+      "disbursementMethod": "electronic",
+      "createdAt": "2026-11-07T15:15:59.554Z"
+    },
+    {
+      "id": "mwwffa0jv9amap",
+      "type": "receivable",
+      "person": "عبدالله",
+      "total": 440,
+      "remaining": 0,
+      "currency": "SYP",
+      "date": "2026-11-25",
+      "dueDate": "2026-11-26",
+      "disbursed": true,
+      "disbursementMethod": "electronic",
+      "createdAt": "2026-11-25T17:57:49.555Z"
+    },
+    {
+      "id": "mwxgl74xa0dk49",
+      "type": "receivable",
+      "person": "ابو عمر بكري",
+      "total": 300,
+      "remaining": 0,
+      "currency": "SYP",
+      "date": "2026-11-26",
+      "disbursed": true,
+      "disbursementMethod": "cash",
+      "createdAt": "2026-11-26T11:18:11.554Z"
+    },
+    {
+      "id": "mxctcm9u4a03a4",
+      "type": "receivable",
+      "person": "يعقوب",
+      "total": 300,
+      "remaining": 0,
+      "currency": "SYP",
+      "date": "2026-12-07",
+      "disbursed": true,
+      "disbursementMethod": "cash",
+      "createdAt": "2026-12-07T08:11:58Z"
+    }
+  ],
+  "transactions": [
+    {
+      "id": "mw3cxvma-e90fw8z",
+      "type": "income",
+      "amount": 38700,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 272.53521126760563,
+      "date": "2026-11-05",
+      "createdAt": "2026-11-05T09:42:59.410Z",
+      "note": "مبلغ وارد",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 142
+      }
+    },
+    {
+      "id": "mw3dlhbp-lv45rne",
+      "type": "expense",
+      "amount": 120,
+      "currency": "TRY",
+      "method": "cash",
+      "usdValue": 2.4,
+      "date": "2026-11-05",
+      "createdAt": "2026-11-05T10:01:20.629Z",
+      "category": "طعام وشراب",
+      "priceAmount": 120,
+      "priceCurrency": "TRY",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 142
+      }
+    },
+    {
+      "id": "mw3dqbkw-5a2p2fk",
+      "type": "expense",
+      "amount": 90,
+      "currency": "TRY",
+      "method": "cash",
+      "usdValue": 1.8,
+      "date": "2026-11-05",
+      "createdAt": "2026-11-05T10:05:06.464Z",
+      "category": "طعام وشراب",
+      "priceAmount": 90,
+      "priceCurrency": "TRY",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 142
+      }
+    },
+    {
+      "id": "mw3dxfjn-mwnakbw",
+      "type": "expense",
+      "amount": 140,
+      "currency": "TRY",
+      "method": "cash",
+      "usdValue": 2.8,
+      "date": "2026-11-05",
+      "createdAt": "2026-11-05T10:10:38.195Z",
+      "category": "طعام وشراب",
+      "note": "فروج",
+      "priceAmount": 140,
+      "priceCurrency": "TRY",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 142
+      }
+    },
+    {
+      "id": "mw3euals-ycksl61",
+      "type": "expense",
+      "amount": 30,
+      "currency": "TRY",
+      "method": "cash",
+      "usdValue": 0.6,
+      "date": "2026-11-05",
+      "createdAt": "2026-11-05T10:36:11.440Z",
+      "category": "طعام وشراب",
+      "note": "بطاطا",
+      "priceAmount": 30,
+      "priceCurrency": "TRY",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 142
+      }
+    },
+    {
+      "id": "mw3tl9bwpimytm",
+      "type": "expense",
+      "amount": 145.5,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 1.0246478873239437,
+      "date": "2026-11-05",
+      "createdAt": "2026-11-05T17:29:04.124Z",
+      "category": "منزل وفواتير",
+      "note": "نظافة",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 142
+      }
+    },
+    {
+      "id": "mw3tlzjexq2vaq",
+      "type": "expense",
+      "amount": 320.1,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 2.2542253521126763,
+      "date": "2026-11-05",
+      "createdAt": "2026-11-05T17:29:38.090Z",
+      "category": "منزل وفواتير",
+      "note": "مياه",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 142
+      }
+    },
+    {
+      "id": "mw3tpzaqctio3j",
+      "type": "expense",
+      "amount": 2000,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 14.084507042253522,
+      "date": "2026-11-05",
+      "createdAt": "2026-11-05T17:32:44.402Z",
+      "category": "منزل وفواتير",
+      "note": "كهرباء",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 142
+      }
+    },
+    {
+      "id": "mw4t6i7jja1ak2",
+      "type": "expense",
+      "amount": 45,
+      "currency": "TRY",
+      "method": "cash",
+      "usdValue": 0.9,
+      "date": "2026-11-06",
+      "createdAt": "2026-11-06T10:05:21.967Z",
+      "category": "طعام وشراب",
+      "note": "خبز",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 142
+      }
+    },
+    {
+      "id": "mw561c62jm7bh9",
+      "type": "expense",
+      "amount": 7350,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 51.76056338028169,
+      "date": "2026-11-06",
+      "createdAt": "2026-11-06T16:05:15.866Z",
+      "category": "طعام وشراب",
+      "note": "طون بالجملة",
+      "priceAmount": 50,
+      "priceCurrency": "USD",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 142
+      }
+    },
+    {
+      "id": "mw5jrq6xb6o7sn",
+      "type": "expense",
+      "amount": 312,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 2.1517241379310343,
+      "date": "2026-11-07",
+      "createdAt": "2026-11-06T22:29:42.105Z",
+      "category": "اتصالات وإنترنت",
+      "note": "رصيد",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mw67yugnsr3d2l",
+      "type": "expense",
+      "amount": 400,
+      "currency": "TRY",
+      "method": "cash",
+      "usdValue": 8,
+      "date": "2026-11-07",
+      "createdAt": "2026-11-07T09:47:05.015Z",
+      "category": "عائلة ومصاريف شخصية",
+      "note": "مصروف لحلا",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mw67zblu9nyv3f",
+      "type": "expense",
+      "amount": 200,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 1.3793103448275863,
+      "date": "2026-11-07",
+      "createdAt": "2026-11-07T09:47:27.234Z",
+      "category": "عائلة ومصاريف شخصية",
+      "note": "مصروف لحلا",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mw6jouifk5qp4g",
+      "type": "expense",
+      "amount": 300,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 2.0689655172413794,
+      "date": "2026-11-07",
+      "createdAt": "2026-11-07T15:15:13.911Z",
+      "category": "طعام وشراب",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mw6jptqa71d5qx",
+      "type": "loan_out",
+      "amount": 160,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 1.103448275862069,
+      "date": "2026-11-07",
+      "createdAt": "2026-11-07T15:15:59.554Z",
+      "note": "تسليم سلفة",
+      "person": "ابو عمر بكري",
+      "debtId": "mw6jptq9bkgnd8",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 0,
+        "SYP": 0
+      }
+    },
+    {
+      "id": "mw6k9w1cj8yh62",
+      "type": "expense",
+      "amount": 150,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 1.0344827586206897,
+      "date": "2026-11-07",
+      "createdAt": "2026-11-07T15:31:35.664Z",
+      "category": "ترفيه",
+      "note": "بسكويت",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mw6o57pfftbzex",
+      "type": "expense",
+      "amount": 100,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.6896551724137931,
+      "date": "2026-11-07",
+      "createdAt": "2026-11-07T17:19:55.971Z",
+      "category": "ترفيه",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mw7p6yrzf1seu5",
+      "type": "expense",
+      "amount": 280,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 1.9310344827586208,
+      "date": "2026-11-08",
+      "createdAt": "2026-11-08T10:37:03.503Z",
+      "category": "ترفيه",
+      "note": "تفاح",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mw8xmk58vl0i7n",
+      "type": "expense",
+      "amount": 300,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 2.0689655172413794,
+      "date": "2026-11-09",
+      "createdAt": "2026-11-09T07:20:54.140Z",
+      "category": "مواصلات",
+      "note": "تكسي",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mw8xopjbxn1emk",
+      "type": "expense",
+      "amount": 70,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 0.4827586206896552,
+      "date": "2026-11-08",
+      "createdAt": "2026-11-09T07:22:34.439Z",
+      "category": "طعام وشراب",
+      "note": "عصير",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mw8yj1tqbursh4",
+      "type": "expense",
+      "amount": 50,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.3448275862068966,
+      "date": "2026-11-09",
+      "createdAt": "2026-11-09T07:46:10.046Z",
+      "category": "مواصلات",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mw8yxtsjwte692",
+      "type": "expense",
+      "amount": 420,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 2.896551724137931,
+      "date": "2026-11-09",
+      "createdAt": "2026-11-09T07:57:39.475Z",
+      "category": "طعام وشراب",
+      "note": "معجنات",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mw907ik6h3qy89",
+      "type": "expense",
+      "amount": 750,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 5.172413793103448,
+      "date": "2026-11-09",
+      "createdAt": "2026-11-09T08:33:11.094Z",
+      "category": "منزل وفواتير",
+      "note": "بيم دمشق",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mw90mss1clwfkd",
+      "type": "expense",
+      "amount": 600,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 4.137931034482759,
+      "date": "2026-11-09",
+      "createdAt": "2026-11-09T08:45:04.177Z",
+      "category": "طعام وشراب",
+      "note": "شاوما",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mw90nex54sr6sx",
+      "type": "expense",
+      "amount": 125,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.8620689655172413,
+      "date": "2026-11-09",
+      "createdAt": "2026-11-09T08:45:32.873Z",
+      "category": "ترفيه",
+      "note": "بطاطا",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mw91svxxzsicaj",
+      "type": "expense",
+      "amount": 200,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 1.3793103448275863,
+      "date": "2026-11-09",
+      "createdAt": "2026-11-09T09:17:47.829Z",
+      "category": "صحة ودواء",
+      "note": "معجون أسنان",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mw91w9t1bxb0ay",
+      "type": "expense",
+      "amount": 250,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 1.7241379310344827,
+      "date": "2026-11-09",
+      "createdAt": "2026-11-09T09:20:25.765Z",
+      "category": "هدايا ومساعدات",
+      "note": "كفار",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mw92sohei0ecb9",
+      "type": "expense",
+      "amount": 130,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.896551724137931,
+      "date": "2026-11-09",
+      "createdAt": "2026-11-09T09:45:37.778Z",
+      "category": "مواصلات",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mw9i395jfo4r7l",
+      "type": "debt_payment",
+      "amount": 160,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 1.103448275862069,
+      "date": "2026-11-09",
+      "createdAt": "2026-11-09T16:53:45.367Z",
+      "person": "ابو عمر بكري",
+      "debtId": "mw6jptq9bkgnd8",
+      "debtType": "receivable",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 0,
+        "SYP": 0
+      }
+    },
+    {
+      "id": "mwae3n82egvoaw",
+      "type": "expense",
+      "amount": 40,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 0.27586206896551724,
+      "date": "2026-11-10",
+      "createdAt": "2026-11-10T07:49:51.315Z",
+      "category": "طعام وشراب",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwayrhpi2zmted",
+      "type": "expense",
+      "amount": 200,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 1.3793103448275863,
+      "date": "2026-11-10",
+      "createdAt": "2026-11-10T17:28:16.230Z",
+      "category": "ترفيه",
+      "note": "بزر",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwde7vwf2ufyuj",
+      "type": "expense",
+      "amount": 100,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 0.6896551724137931,
+      "date": "2026-11-12",
+      "createdAt": "2026-11-12T10:16:27.711Z",
+      "category": "طعام وشراب",
+      "note": "فلافل",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwdlviggwhmdh7",
+      "type": "expense",
+      "amount": 270,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 1.8620689655172413,
+      "date": "2026-11-12",
+      "createdAt": "2026-11-12T13:50:47.344Z",
+      "category": "ترفيه",
+      "note": "حلو",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwet64r16k8ose",
+      "type": "expense",
+      "amount": 40,
+      "currency": "TRY",
+      "method": "cash",
+      "usdValue": 0.8,
+      "date": "2026-11-13",
+      "createdAt": "2026-11-13T10:02:46.285Z",
+      "category": "طعام وشراب",
+      "note": "خبز وبندورة",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwfen35y0wf8iv",
+      "type": "debt_payment",
+      "amount": 238,
+      "currency": "USD",
+      "method": "cash",
+      "usdValue": 238,
+      "date": "2026-11-13",
+      "createdAt": "2026-11-13T20:03:49.318Z",
+      "person": "شذى",
+      "debtId": "mw2xv6dp-vd6elzz",
+      "debtType": "receivable",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 0,
+        "SYP": 0
+      }
+    },
+    {
+      "id": "mwgffx2qxc962c",
+      "type": "expense",
+      "amount": 200,
+      "currency": "TRY",
+      "method": "cash",
+      "usdValue": 4,
+      "date": "2026-11-14",
+      "createdAt": "2026-11-14T13:14:00.626Z",
+      "category": "طعام وشراب",
+      "note": "خضرة",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwgfxx1jmqun0j",
+      "type": "expense",
+      "amount": 300,
+      "currency": "TRY",
+      "method": "cash",
+      "usdValue": 6,
+      "date": "2026-11-14",
+      "createdAt": "2026-11-14T13:28:00.391Z",
+      "category": "طعام وشراب",
+      "note": "اكل",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwhca27ahu2qwf",
+      "type": "expense",
+      "amount": 45,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.3103448275862069,
+      "date": "2026-11-15",
+      "createdAt": "2026-11-15T04:33:14.662Z",
+      "category": "مواصلات",
+      "note": "حلا",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwj0prj111huf5",
+      "type": "expense",
+      "amount": 1600,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 11.03448275862069,
+      "date": "2026-11-16",
+      "createdAt": "2026-11-16T08:45:04.285Z",
+      "category": "هدايا ومساعدات",
+      "note": "شرشف للاهل",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwj34c812dnzr6",
+      "type": "expense",
+      "amount": 300,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 2.0689655172413794,
+      "date": "2026-11-16",
+      "createdAt": "2026-11-16T09:52:23.522Z",
+      "category": "طعام وشراب",
+      "note": "خبز",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwj3fdw58ktsk1",
+      "type": "expense",
+      "amount": 600,
+      "currency": "TRY",
+      "method": "cash",
+      "usdValue": 12,
+      "date": "2026-11-16",
+      "createdAt": "2026-11-16T10:00:58.901Z",
+      "category": "طعام وشراب",
+      "note": "منسف ونص",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwj4isjpz8xxfx",
+      "type": "expense",
+      "amount": 100,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.6896551724137931,
+      "date": "2026-11-16",
+      "createdAt": "2026-11-16T10:31:37.477Z",
+      "category": "أخرى",
+      "note": "عدلية",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwj56512nl34eh",
+      "type": "expense",
+      "amount": 1850,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 12.758620689655173,
+      "date": "2026-11-16",
+      "createdAt": "2026-11-16T10:49:46.742Z",
+      "category": "مواصلات",
+      "note": "بنزين",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwkcfnqjkcbeal",
+      "type": "expense",
+      "amount": 1000,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 6.896551724137931,
+      "date": "2026-11-17",
+      "createdAt": "2026-11-17T07:00:54.379Z",
+      "category": "مواصلات",
+      "note": "حماة",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwkgx6m7i9m6to",
+      "type": "transfer",
+      "amount": 10000,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 68.96551724137932,
+      "date": "2026-11-17",
+      "createdAt": "2026-11-17T09:06:30.463Z",
+      "targetAmount": 10000,
+      "targetCurrency": "SYP",
+      "targetMethod": "cash",
+      "feePercent": 0,
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwkli3zsxpfnfd",
+      "type": "expense",
+      "amount": 100,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.6896551724137931,
+      "date": "2026-11-17",
+      "createdAt": "2026-11-17T11:14:45.304Z",
+      "category": "طعام وشراب",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwkluw9suwwy0j",
+      "type": "expense",
+      "amount": 100,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.6896551724137931,
+      "date": "2026-11-17",
+      "createdAt": "2026-11-17T11:24:41.824Z",
+      "category": "طعام وشراب",
+      "note": "حلو",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwknd73gp45o9g",
+      "type": "expense",
+      "amount": 50,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 0.3448275862068966,
+      "date": "2026-11-17",
+      "createdAt": "2026-11-17T12:06:55.276Z",
+      "category": "أخرى",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwkq4vxp8n7t2s",
+      "type": "expense",
+      "amount": 20,
+      "currency": "TRY",
+      "method": "cash",
+      "usdValue": 0.4,
+      "date": "2026-11-17",
+      "createdAt": "2026-11-17T13:24:26.413Z",
+      "category": "طعام وشراب",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwkxy75yffvjsb",
+      "type": "expense",
+      "amount": 50,
+      "currency": "TRY",
+      "method": "cash",
+      "usdValue": 1,
+      "date": "2026-11-17",
+      "createdAt": "2026-11-17T17:03:11.302Z",
+      "category": "صحة ودواء",
+      "note": "ابي",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwm48dtociqiuq",
+      "type": "expense",
+      "amount": 20,
+      "currency": "TRY",
+      "method": "cash",
+      "usdValue": 0.4,
+      "date": "2026-11-18",
+      "createdAt": "2026-11-18T12:46:50.364Z",
+      "category": "طعام وشراب",
+      "note": "مي",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwm48nx6vg42ta",
+      "type": "expense",
+      "amount": 200,
+      "currency": "TRY",
+      "method": "cash",
+      "usdValue": 4,
+      "date": "2026-11-18",
+      "createdAt": "2026-11-18T12:47:03.450Z",
+      "category": "طعام وشراب",
+      "note": "فروج",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwm49422ixhppy",
+      "type": "expense",
+      "amount": 130,
+      "currency": "TRY",
+      "method": "cash",
+      "usdValue": 2.6,
+      "date": "2026-11-18",
+      "createdAt": "2026-11-18T12:47:24.362Z",
+      "category": "طعام وشراب",
+      "note": "بيض",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwm49ib1ju49hw",
+      "type": "expense",
+      "amount": 40,
+      "currency": "TRY",
+      "method": "cash",
+      "usdValue": 0.8,
+      "date": "2026-11-18",
+      "createdAt": "2026-11-18T12:47:42.829Z",
+      "category": "طعام وشراب",
+      "note": "لبن",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwmbee1h7k8ot9",
+      "type": "expense",
+      "amount": 1750,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 12.068965517241379,
+      "date": "2026-11-18",
+      "createdAt": "2026-11-18T16:07:27.893Z",
+      "category": "هدايا ومساعدات",
+      "priceAmount": 12,
+      "priceCurrency": "USD",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwmcani0lp66no",
+      "type": "income",
+      "amount": 8580,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 59.172413793103445,
+      "date": "2026-11-18",
+      "createdAt": "2026-11-18T16:32:33.144Z",
+      "note": "بدل اطعام",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwnf85o01ocsir",
+      "type": "expense",
+      "amount": 180,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 1.2413793103448276,
+      "date": "2026-11-19",
+      "createdAt": "2026-11-19T10:42:21.744Z",
+      "category": "ترفيه",
+      "note": "بزر",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwntv5yym4hg85",
+      "type": "expense",
+      "amount": 80,
+      "currency": "TRY",
+      "method": "cash",
+      "usdValue": 1.6,
+      "date": "2026-11-19",
+      "createdAt": "2026-11-19T17:32:09.850Z",
+      "category": "ترفيه",
+      "note": "بزر وبشار",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwovxef6f832tk",
+      "type": "expense",
+      "amount": 60,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.41379310344827586,
+      "date": "2026-11-20",
+      "createdAt": "2026-11-20T11:17:39.522Z",
+      "category": "طعام وشراب",
+      "priceAmount": 20,
+      "priceCurrency": "TRY",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwpjzpzknfui71",
+      "type": "expense",
+      "amount": 500,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 3.4482758620689653,
+      "date": "2026-11-21",
+      "createdAt": "2026-11-20T22:31:18.608Z",
+      "category": "اتصالات وإنترنت",
+      "note": "حلا رصيد",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwq052shp4x67y",
+      "type": "expense",
+      "amount": 500,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 3.4482758620689653,
+      "date": "2026-11-21",
+      "createdAt": "2026-11-21T06:03:22.339Z",
+      "category": "عائلة ومصاريف شخصية",
+      "note": "حلا",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwqf1pnabamky9",
+      "type": "expense",
+      "amount": 150,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 1.0344827586206897,
+      "date": "2026-11-21",
+      "createdAt": "2026-11-21T13:00:39.574Z",
+      "category": "طعام وشراب",
+      "note": "كروما",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwqf20n6snog6i",
+      "type": "expense",
+      "amount": 100,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.6896551724137931,
+      "date": "2026-11-21",
+      "createdAt": "2026-11-21T13:00:53.826Z",
+      "category": "ترفيه",
+      "note": "شيبس",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwqi0ldld4qqmb",
+      "type": "expense",
+      "amount": 150,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 1.0344827586206897,
+      "date": "2026-11-21",
+      "createdAt": "2026-11-21T14:23:46.234Z",
+      "category": "ترفيه",
+      "note": "كولا",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwqi0u6tson4mk",
+      "type": "expense",
+      "amount": 75,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.5172413793103449,
+      "date": "2026-11-21",
+      "createdAt": "2026-11-21T14:23:57.653Z",
+      "category": "ترفيه",
+      "note": "حلو",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwrxjh3zek4noh",
+      "type": "expense",
+      "amount": 125,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.8620689655172413,
+      "date": "2026-11-22",
+      "createdAt": "2026-11-22T14:26:07.583Z",
+      "category": "طعام وشراب",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwrybpvm9el6zc",
+      "type": "expense",
+      "amount": 370,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 2.5517241379310347,
+      "date": "2026-11-22",
+      "createdAt": "2026-11-22T14:48:05.315Z",
+      "category": "ترفيه",
+      "note": "بزر",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwrycihf2qjmnt",
+      "type": "expense",
+      "amount": 155,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 1.0689655172413792,
+      "date": "2026-11-22",
+      "createdAt": "2026-11-22T14:48:42.387Z",
+      "category": "ترفيه",
+      "note": "نابلسية",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwsw7z92mj0wz7",
+      "type": "expense",
+      "amount": 110,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.7586206896551724,
+      "date": "2026-11-23",
+      "createdAt": "2026-11-23T06:36:57.782Z",
+      "category": "تعليم",
+      "note": "تعليم عالي",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwsw8bywexb31z",
+      "type": "expense",
+      "amount": 50,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.3448275862068966,
+      "date": "2026-11-23",
+      "createdAt": "2026-11-23T06:37:14.264Z",
+      "category": "مواصلات",
+      "note": "باص",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwsx5vu6fvw32b",
+      "type": "expense",
+      "amount": 300,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 2.0689655172413794,
+      "date": "2026-11-23",
+      "createdAt": "2026-11-23T07:03:19.662Z",
+      "category": "طعام وشراب",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwsxoii7lxxyz1",
+      "type": "expense",
+      "amount": 300,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 2.0689655172413794,
+      "date": "2026-11-23",
+      "createdAt": "2026-11-23T07:17:48.847Z",
+      "category": "صحة ودواء",
+      "note": "قطرة",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwsy1l2vazk7pw",
+      "type": "expense",
+      "amount": 125,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.8620689655172413,
+      "date": "2026-11-23",
+      "createdAt": "2026-11-23T07:27:58.711Z",
+      "category": "مواصلات",
+      "note": "غسولة",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwtp3a9jur0zj8",
+      "type": "expense",
+      "amount": 100,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.6896551724137931,
+      "date": "2026-11-23",
+      "createdAt": "2026-11-23T20:05:07.639Z",
+      "category": "أخرى",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwtp3q1u86nf4d",
+      "type": "expense",
+      "amount": 200,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 1.3793103448275863,
+      "date": "2026-11-23",
+      "createdAt": "2026-11-23T20:05:28.098Z",
+      "category": "عائلة ومصاريف شخصية",
+      "note": "حلاقة",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwtp40xfxf3nlb",
+      "type": "expense",
+      "amount": 60,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 0.41379310344827586,
+      "date": "2026-11-23",
+      "createdAt": "2026-11-23T20:05:42.195Z",
+      "category": "ترفيه",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwuy86atqne9vy",
+      "type": "expense",
+      "amount": 50,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 0.3448275862068966,
+      "date": "2026-11-24",
+      "createdAt": "2026-11-24T17:08:38.503Z",
+      "category": "طعام وشراب",
+      "note": "خبز",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwwffa0l2283on",
+      "type": "loan_out",
+      "amount": 440,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 3.0344827586206895,
+      "date": "2026-11-25",
+      "createdAt": "2026-11-25T17:57:49.557Z",
+      "note": "تسليم سلفة",
+      "person": "عبدالله",
+      "debtId": "mwwffa0jv9amap",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 0,
+        "SYP": 0
+      }
+    },
+    {
+      "id": "mwx5iiqo2ntui8",
+      "type": "debt_payment",
+      "amount": 440,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 3.0344827586206895,
+      "date": "2026-11-26",
+      "createdAt": "2026-11-26T06:08:10.848Z",
+      "person": "عبدالله",
+      "debtId": "mwwffa0jv9amap",
+      "debtType": "receivable",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 0,
+        "SYP": 0
+      }
+    },
+    {
+      "id": "mwxgl750nley0g",
+      "type": "loan_out",
+      "amount": 300,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 2.0689655172413794,
+      "date": "2026-11-26",
+      "createdAt": "2026-11-26T11:18:11.556Z",
+      "note": "تسليم سلفة",
+      "person": "ابو عمر بكري",
+      "debtId": "mwxgl74xa0dk49",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 0,
+        "SYP": 0
+      }
+    },
+    {
+      "id": "mwyf64x8ypb4rc",
+      "type": "expense",
+      "amount": 200,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 1.3793103448275863,
+      "date": "2026-11-27",
+      "createdAt": "2026-11-27T03:26:15.404Z",
+      "category": "ترفيه",
+      "note": "بزر",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwyvyw0kfd19d8",
+      "type": "debt_payment",
+      "amount": 300,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 2.0689655172413794,
+      "date": "2026-11-27",
+      "createdAt": "2026-11-27T11:16:30.740Z",
+      "person": "ابو عمر بكري",
+      "debtId": "mwxgl74xa0dk49",
+      "debtType": "receivable",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 0,
+        "SYP": 0
+      }
+    },
+    {
+      "id": "mwz7u72v3nnkae",
+      "type": "expense",
+      "amount": 60,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.41379310344827586,
+      "date": "2026-11-27",
+      "createdAt": "2026-11-27T16:48:47.192Z",
+      "category": "ترفيه",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwz7wl2ykqlyyz",
+      "type": "expense",
+      "amount": 600,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 4.137931034482759,
+      "date": "2026-11-27",
+      "createdAt": "2026-11-27T16:50:38.650Z",
+      "category": "طعام وشراب",
+      "note": "حلاوة الجبن",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mwzc158uddtyf0",
+      "type": "expense",
+      "amount": 390,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 2.689655172413793,
+      "date": "2026-11-27",
+      "createdAt": "2026-11-27T18:46:09.870Z",
+      "category": "ترفيه",
+      "note": "هريسة",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mx008oda4gjv4v",
+      "type": "expense",
+      "amount": 400,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 2.7586206896551726,
+      "date": "2026-11-28",
+      "createdAt": "2026-11-28T06:03:52.031Z",
+      "category": "طعام وشراب",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mx075rq71e5yhm",
+      "type": "expense",
+      "amount": 1850,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 12.758620689655173,
+      "date": "2026-11-28",
+      "createdAt": "2026-11-28T09:17:33.727Z",
+      "category": "مواصلات",
+      "note": "بانزين",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 145
+      }
+    },
+    {
+      "id": "mx09svj9ionsyn",
+      "type": "expense",
+      "amount": 600,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 4,
+      "date": "2026-11-28",
+      "createdAt": "2026-11-28T10:31:30.982Z",
+      "category": "طعام وشراب",
+      "note": "خبز",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx1p8yjw71mntb",
+      "type": "expense",
+      "amount": 1260,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 8.4,
+      "date": "2026-11-29",
+      "createdAt": "2026-11-29T10:31:41.804Z",
+      "category": "طعام وشراب",
+      "note": "غراض للبيت",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx1pgdr5f7w208",
+      "type": "expense",
+      "amount": 1080,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 7.2,
+      "date": "2026-11-29",
+      "createdAt": "2026-11-29T10:37:28.098Z",
+      "category": "طعام وشراب",
+      "note": "فروج 2 كليو",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx1wzsux806tn0",
+      "type": "expense",
+      "amount": 1000,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 6.666666666666667,
+      "date": "2026-11-29",
+      "createdAt": "2026-11-29T14:08:31.449Z",
+      "category": "منزل وفواتير",
+      "note": "كهربا",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx2zit808666af",
+      "type": "expense",
+      "amount": 100,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.6666666666666666,
+      "date": "2026-11-30",
+      "createdAt": "2026-11-30T11:07:03Z",
+      "category": "طعام وشراب",
+      "note": "سحلب وكعك",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx2zx777c54e75",
+      "type": "expense",
+      "amount": 15,
+      "currency": "TRY",
+      "method": "cash",
+      "usdValue": 0.3,
+      "date": "2026-11-30",
+      "createdAt": "2026-11-30T11:18:15Z",
+      "category": "ترفيه",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx31dcl20cf100",
+      "type": "expense",
+      "amount": 30,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.2,
+      "date": "2026-11-30",
+      "createdAt": "2026-11-30T11:58:48Z",
+      "category": "صحة ودواء",
+      "note": "شاش",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx3bsy9t772978",
+      "type": "expense",
+      "amount": 120,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.8,
+      "date": "2026-11-30",
+      "createdAt": "2026-11-30T16:50:52Z",
+      "category": "ترفيه",
+      "note": "قهوة",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx3kw44sd20395",
+      "type": "expense",
+      "amount": 500,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 3.3333333333333335,
+      "date": "2026-11-30",
+      "createdAt": "2026-11-30T21:05:16Z",
+      "category": "تعليم",
+      "note": "رسوم تسجيل جامعة محمد",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx4cyiju4c20de",
+      "type": "expense",
+      "amount": 25,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.16666666666666666,
+      "date": "2026-12-01",
+      "createdAt": "2026-12-01T10:10:57Z",
+      "category": "أخرى",
+      "note": "تصديق شهادة",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx4d7u3ac9d7ba",
+      "type": "expense",
+      "amount": 200,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 1.3333333333333333,
+      "date": "2026-12-01",
+      "createdAt": "2026-12-01T10:18:12Z",
+      "category": "أخرى",
+      "note": "لا حكم عليه",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx4ef60o05914f",
+      "type": "expense",
+      "amount": 150,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 1,
+      "date": "2026-12-01",
+      "createdAt": "2026-12-01T10:51:54Z",
+      "category": "أخرى",
+      "note": "مصنف",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx4hn7laa98c49",
+      "type": "expense",
+      "amount": 1600,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 10.666666666666666,
+      "date": "2026-12-01",
+      "createdAt": "2026-12-01T12:22:08Z",
+      "category": "صحة ودواء",
+      "note": "عسل",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx4hz8or8d0a97",
+      "type": "expense",
+      "amount": 480,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 3.2,
+      "date": "2026-12-01",
+      "createdAt": "2026-12-01T12:31:29Z",
+      "category": "طعام وشراب",
+      "note": "فلافل",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx4i0t670ebafc",
+      "type": "expense",
+      "amount": 25,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.16666666666666666,
+      "date": "2026-12-01",
+      "createdAt": "2026-12-01T12:32:42Z",
+      "category": "هدايا ومساعدات",
+      "note": "صدقة",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx4lnnne338e9d",
+      "type": "expense",
+      "amount": 239.2,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 1.5946666666666667,
+      "date": "2026-12-01",
+      "createdAt": "2026-12-01T14:14:27Z",
+      "category": "اتصالات وإنترنت",
+      "note": "رصيد",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx4m9ba029d8e4",
+      "type": "expense",
+      "amount": 510,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 3.4,
+      "date": "2026-12-01",
+      "createdAt": "2026-12-01T14:31:17Z",
+      "category": "طعام وشراب",
+      "note": "تمر + ذرة",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx4metoac3525b",
+      "type": "expense",
+      "amount": 150,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 1,
+      "date": "2026-12-01",
+      "createdAt": "2026-12-01T14:35:35Z",
+      "category": "طعام وشراب",
+      "note": "ذبيب",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx4o66f3508990",
+      "type": "expense",
+      "amount": 6,
+      "currency": "USD",
+      "method": "electronic",
+      "usdValue": 6,
+      "date": "2026-12-01",
+      "createdAt": "2026-12-01T15:24:50Z",
+      "category": "صحة ودواء",
+      "note": "جهاز ضغط",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx4o70563ecd84",
+      "type": "expense",
+      "amount": 240,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 1.6,
+      "date": "2026-12-01",
+      "createdAt": "2026-12-01T15:25:29Z",
+      "category": "صحة ودواء",
+      "note": "جهاز الضغط",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx4oprrx660b4a",
+      "type": "expense",
+      "amount": 1850,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 12.333333333333334,
+      "date": "2026-12-01",
+      "createdAt": "2026-12-01T15:40:05Z",
+      "category": "مواصلات",
+      "note": "بنزين",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx6oirhhb3291d",
+      "type": "expense",
+      "amount": 155,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 1.0333333333333334,
+      "date": "2026-12-03",
+      "createdAt": "2026-12-03T01:10:10Z",
+      "category": "منزل وفواتير",
+      "note": "نظافة",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx6ok6v34b5397",
+      "type": "expense",
+      "amount": 341,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 2.2733333333333334,
+      "date": "2026-12-03",
+      "createdAt": "2026-12-03T01:11:17Z",
+      "category": "منزل وفواتير",
+      "note": "مياه",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx7kcajpe9605c",
+      "type": "expense",
+      "amount": 2000,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 13.333333333333334,
+      "date": "2026-12-03",
+      "createdAt": "2026-12-03T16:00:56Z",
+      "category": "منزل وفواتير",
+      "note": "كهرباء",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx7lfnwwcac6b6",
+      "type": "expense",
+      "amount": 570,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 3.8,
+      "date": "2026-12-03",
+      "createdAt": "2026-12-03T16:31:33Z",
+      "category": "طعام وشراب",
+      "note": "تمر",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx8zeqgc5f3ce6",
+      "type": "expense",
+      "amount": 100,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.6666666666666666,
+      "date": "2026-12-04",
+      "createdAt": "2026-12-04T15:50:30Z",
+      "category": "طعام وشراب",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mx915taeea6c0e",
+      "type": "expense",
+      "amount": 525,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 3.5,
+      "date": "2026-12-04",
+      "createdAt": "2026-12-04T16:39:33Z",
+      "category": "طعام وشراب",
+      "note": "اندومي",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mxa2qtlz3a4615",
+      "type": "expense",
+      "amount": 1000,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 6.666666666666667,
+      "date": "2026-12-05",
+      "createdAt": "2026-12-05T10:11:39Z",
+      "category": "عائلة ومصاريف شخصية",
+      "note": "مصروف حلا",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mxa5nuny606b54",
+      "type": "expense",
+      "amount": 150,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 1,
+      "date": "2026-12-05",
+      "createdAt": "2026-12-05T11:33:19Z",
+      "category": "مواصلات",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mxa6siwae3ea4c",
+      "type": "expense",
+      "amount": 250,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 1.6666666666666667,
+      "date": "2026-12-05",
+      "createdAt": "2026-12-05T12:04:57Z",
+      "category": "طعام وشراب",
+      "note": "صندويشة بطاطا",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mxa6wwd50b98fb",
+      "type": "expense",
+      "amount": 50,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.3333333333333333,
+      "date": "2026-12-05",
+      "createdAt": "2026-12-05T12:08:21Z",
+      "category": "طعام وشراب",
+      "note": "مي",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mxai5gh3e5fb49",
+      "type": "expense",
+      "amount": 175,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 1.1666666666666667,
+      "date": "2026-12-05",
+      "createdAt": "2026-12-05T17:22:56Z",
+      "category": "طعام وشراب",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mxaikt3wa4645f",
+      "type": "expense",
+      "amount": 150,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 1,
+      "date": "2026-12-05",
+      "createdAt": "2026-12-05T17:34:52Z",
+      "category": "ترفيه",
+      "note": "بزر",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mxctbwfceeb8f8",
+      "type": "expense",
+      "amount": 160,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 1.0666666666666667,
+      "date": "2026-12-07",
+      "createdAt": "2026-12-07T08:11:25Z",
+      "category": "طعام وشراب",
+      "note": "فطاير",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mxctcm9v067967",
+      "type": "loan_out",
+      "amount": 300,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 2,
+      "date": "2026-12-07",
+      "createdAt": "2026-12-07T08:11:58Z",
+      "note": "تسليم سلفة",
+      "person": "يعقوب",
+      "debtId": "mxctcm9u4a03a4",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mxe8a9t6449337",
+      "type": "expense",
+      "amount": 80,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.5333333333333333,
+      "date": "2026-12-08",
+      "createdAt": "2026-12-08T07:57:49Z",
+      "category": "طعام وشراب",
+      "note": "فطيرة",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mxe96obsb4dc99",
+      "type": "expense",
+      "amount": 200,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 1.3333333333333333,
+      "date": "2026-12-05",
+      "createdAt": "2026-12-08T08:23:01Z",
+      "category": "طعام وشراب",
+      "note": "فطاير",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mxf3pmtsaa323b",
+      "type": "expense",
+      "amount": 350,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 2.3333333333333335,
+      "date": "2026-12-08",
+      "createdAt": "2026-12-08T22:37:34Z",
+      "category": "طعام وشراب",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mxfofmdtd62794",
+      "type": "expense",
+      "amount": 45,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.3,
+      "date": "2026-12-09",
+      "createdAt": "2026-12-09T08:17:39Z",
+      "category": "طعام وشراب",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mxgi4em6088887",
+      "type": "expense",
+      "amount": 150,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 1,
+      "date": "2026-12-09",
+      "createdAt": "2026-12-09T22:08:44Z",
+      "category": "ترفيه",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mxh3ihh0e0060d",
+      "type": "expense",
+      "amount": 125,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.8333333333333334,
+      "date": "2026-12-10",
+      "createdAt": "2026-12-10T08:07:33Z",
+      "category": "طعام وشراب",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mxhznlgj9c4ed3",
+      "type": "expense",
+      "amount": 300,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 2,
+      "date": "2026-12-10",
+      "createdAt": "2026-12-10T23:07:19Z",
+      "category": "طعام وشراب",
+      "note": "شيش",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mxhzo2ll3d80e3",
+      "type": "expense",
+      "amount": 125,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 0.8333333333333334,
+      "date": "2026-12-10",
+      "createdAt": "2026-12-10T23:07:41Z",
+      "category": "ترفيه",
+      "note": "حلو",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mxhzohaw45eca9",
+      "type": "expense",
+      "amount": 100,
+      "currency": "SYP",
+      "method": "cash",
+      "usdValue": 0.6666666666666666,
+      "date": "2026-12-10",
+      "createdAt": "2026-12-10T23:08:00Z",
+      "category": "طعام وشراب",
+      "note": "كولا",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mxj1eo8jc30099",
+      "type": "income",
+      "amount": 46000,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 306.6666666666667,
+      "date": "2026-12-11",
+      "createdAt": "2026-12-11T16:44:08Z",
+      "note": "مبلغ وارد",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mxj2yt42d581ca",
+      "type": "debt_payment",
+      "amount": 300,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 2,
+      "date": "2026-12-11",
+      "createdAt": "2026-12-11T17:27:47Z",
+      "person": "يعقوب",
+      "debtId": "mxctcm9u4a03a4",
+      "debtType": "receivable",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mxj8ckfw771ad1",
+      "type": "expense",
+      "amount": 990,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 6.6,
+      "date": "2026-12-11",
+      "createdAt": "2026-12-11T19:58:27Z",
+      "category": "طعام وشراب",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mxk8izq5859ca6",
+      "type": "expense",
+      "amount": 675,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 4.5,
+      "date": "2026-12-12",
+      "createdAt": "2026-12-12T12:51:13Z",
+      "category": "طعام وشراب",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    },
+    {
+      "id": "mxknm7npbbe32c",
+      "type": "expense",
+      "amount": 400,
+      "currency": "SYP",
+      "method": "electronic",
+      "usdValue": 2.6666666666666665,
+      "date": "2026-12-12",
+      "createdAt": "2026-12-12T19:53:38Z",
+      "category": "طعام وشراب",
+      "note": "طعام",
+      "fxSnapshot": {
+        "USD": 1,
+        "TRY": 50,
+        "SYP": 150
+      }
+    }
+  ],
+  "plannedPurchases": [
+    {
+      "id": "mw2yw74s-6a7udea",
+      "name": "مكيف",
+      "amount": 400,
+      "currency": "USD",
+      "priority": "normal",
+      "category": "منزل"
+    }
+  ],
+  "goals": [],
+  "budgets": {
+    "طعام وشراب": {
+      "amount": 150,
+      "currency": "USD"
+    }
+  },
+  "fxLog": [
+    {
+      "date": "2026-11-05",
+      "TRY": 50,
+      "SYP": 142
+    },
+    {
+      "date": "2026-11-06",
+      "TRY": 50,
+      "SYP": 145
+    },
+    {
+      "date": "2026-11-07",
+      "TRY": 50,
+      "SYP": 145
+    },
+    {
+      "date": "2026-11-09",
+      "TRY": 50,
+      "SYP": 145
+    },
+    {
+      "date": "2026-11-14",
+      "TRY": 50,
+      "SYP": 145
+    },
+    {
+      "date": "2026-11-28",
+      "TRY": 50,
+      "SYP": 150
+    },
+    {
+      "date": "2026-11-30",
+      "TRY": 50,
+      "SYP": 150
+    }
+  ]
+}

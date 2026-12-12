@@ -507,7 +507,7 @@ class FinanceRepository(
         )
         dao.saveDebtPayment(
             wallet = WalletEntity.fromDomain(wb.updated(method, wb.amountFor(method) + delta)),
-            debt = DebtEntity.fromDomain(debt.copy(remaining = (debt.remaining - amount).coerceAtLeast(0.0))),
+            debt = DebtEntity.fromDomain(debt.copy(remaining = FinanceEngine.round2((debt.remaining - amount).coerceAtLeast(0.0)))),
             tx = TransactionEntity.fromDomain(tx, nextSeq())
         )
         notifyWidgets()
@@ -675,7 +675,7 @@ class FinanceRepository(
         )
         dao.saveGoalDeposit(
             wallet = WalletEntity.fromDomain(updatedWallet),
-            goal = GoalEntity.fromDomain(goal.copy(saved = goal.saved + amount)),
+            goal = GoalEntity.fromDomain(goal.copy(saved = FinanceEngine.round2(goal.saved + amount))),
             tx = TransactionEntity.fromDomain(tx, nextSeq())
         )
         notifyWidgets()

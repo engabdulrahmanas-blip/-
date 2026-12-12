@@ -83,8 +83,10 @@ object ExpenseCategories {
         "طعام وشراب" to listOf(
             "قهوة", "طعام", "اكل", "مطعم", "خبز", "سوبرماركت", "شاي", "غداء", "عشاء", "فطور",
             "فروج", "دجاج", "لحم", "سمك", "طون", "بيض", "لبن", "جبن", "زيت", "شاوما", "شاورما",
-            "فلافل", "منسف", "عصير", "معجنات", "خضرة", "خضار", "بندورة", "بطاطا", "تفاح", "موز",
-            "فواكه", "مي", "ماء شرب", "غراض", "مونة", "حلاوة الجبن", "كروما"
+            "فلافل", "منسف", "عصير", "معجنات", "فطاير", "فطيرة", "مناقيش", "كعك", "سحلب",
+            "خضرة", "خضار", "بندورة", "بطاطا", "تفاح", "موز", "فواكه", "تمر", "ذرة", "ذبيب", "زبيب",
+            "اندومي", "صندويشة", "شيش", "مي", "ماء شرب", "غراض", "مونة", "حلاوة الجبن", "كروما",
+            "عدس", "رز", "سكر", "طحين", "معروك"
         ),
         "ترفيه" to listOf(
             "سينما", "لعبة", "رحلة", "مشوار", "سفر", "بزر", "شيبس", "كولا", "بيبسي", "بشار",
@@ -96,14 +98,15 @@ object ExpenseCategories {
         ),
         "منزل وفواتير" to listOf(
             "ايجار", "كهربا", "كهرباء", "مياه", "ماء", "فاتورة", "غاز", "انبوبة", "نظافة",
-            "ديتول", "صيانة", "بيم", "اثاث", "مفروشات", "شطف"
+            "ديتول", "صيانة", "بيم", "اثاث", "مفروشات", "شطف", "لمبة", "ادوات منزلية"
         ),
         "صحة ودواء" to listOf(
-            "دواء", "صيدلية", "طبيب", "دكتور", "مستشفى", "مشفى", "تحليل", "قطرة",
-            "معجون اسنان", "معجون", "فرشاة", "فيتامين"
+            "دواء", "صيدلية", "طبيب", "دكتور", "مستشفى", "مشفى", "تحليل", "تحاليل", "قطرة",
+            "معجون اسنان", "معجون", "فرشاة", "فيتامين", "شاش", "جهاز ضغط", "عسل", "مرهم", "عيادة", "اسنان"
         ),
         "عائلة ومصاريف شخصية" to listOf(
-            "حلا", "ابي", "امي", "اهلي", "الاهل", "اولاد", "حلاقة", "مصروف", "عناية", "كريم", "عطر"
+            "حلا", "مصروف لحلا", "مصروف حلا", "ابي", "امي", "اهلي", "الاهل", "اولاد",
+            "حلاقة", "مصروف", "عناية", "كريم", "عطر"
         ),
         "اتصالات وإنترنت" to listOf(
             "انترنت", "نت", "رصيد", "جوال", "هاتف", "باقة", "تعبئة", "اتصال", "راوتر"
@@ -112,7 +115,12 @@ object ExpenseCategories {
             "ملابس", "حذاء", "بنطلون", "كنزة", "قميص", "جاكيت", "شراء", "سوق"
         ),
         "تعليم" to listOf(
-            "تعليم", "كتاب", "دورة", "مدرسة", "جامعة", "كلية", "قسط", "قرطاسية", "دفتر"
+            "تعليم", "تعليم عالي", "رسوم تسجيل", "رسوم", "كتاب", "دورة", "مدرسة",
+            "جامعة", "كلية", "قسط", "قرطاسية", "دفتر", "نوطة", "امتحان"
+        ),
+        "معاملات وأوراق" to listOf(
+            "عدلية", "تصديق", "شهادة", "لا حكم عليه", "مصنف", "طابع", "جواز",
+            "هوية", "معاملة", "معاملات", "وكالة", "توثيق", "سجل مدني", "نفوس"
         ),
         "هدايا ومساعدات" to listOf(
             "هدية", "صدقة", "زكاة", "عيدية", "كفار", "كفارة", "شرشف للاهل", "مساعدة", "تبرع"
@@ -123,9 +131,9 @@ object ExpenseCategories {
     val all: List<String> = keywords.keys.toList()
     val budgetable: List<String> = all.filter { it != "أخرى" }
     val essentials: Set<String> = setOf(
-        "منزل وفواتير", "صحة ودواء", "تعليم", "مواصلات", "اتصالات وإنترنت", "طعام وشراب"
+        "منزل وفواتير", "صحة ودواء", "تعليم", "مواصلات", "اتصالات وإنترنت", "طعام وشراب", "معاملات وأوراق"
     )
-    val fixedCategories: Set<String> = setOf("منزل وفواتير", "صحة ودواء", "تعليم")
+    val fixedCategories: Set<String> = setOf("منزل وفواتير", "صحة ودواء", "تعليم", "معاملات وأوراق")
 
     val chartColors: List<Color> = listOf(
         Color(0xFF3F6EE8),
@@ -137,6 +145,7 @@ object ExpenseCategories {
         Color(0xFFE86FA5),
         Color(0xFF7B8AA3),
         Color(0xFF9ACD32),
+        Color(0xFF5C6BC0),
         Color(0xFFF97316),
         Color(0xFF999999)
     )
@@ -175,10 +184,14 @@ data class WalletBalance(
         WalletMethod.STASH -> stash
     }
 
-    fun updated(method: WalletMethod, newAmount: Double): WalletBalance = when (method) {
-        WalletMethod.CASH -> copy(cash = newAmount)
-        WalletMethod.ELECTRONIC -> copy(electronic = newAmount)
-        WalletMethod.STASH -> copy(stash = newAmount)
+    fun updated(method: WalletMethod, newAmount: Double): WalletBalance {
+        val cleaned = kotlin.math.round(newAmount * 100.0) / 100.0
+        val safe = if (cleaned == -0.0) 0.0 else cleaned
+        return when (method) {
+            WalletMethod.CASH -> copy(cash = safe)
+            WalletMethod.ELECTRONIC -> copy(electronic = safe)
+            WalletMethod.STASH -> copy(stash = safe)
+        }
     }
 }
 
@@ -306,6 +319,21 @@ data class CurrencyShare(
     val currency: CurrencyCode,
     val percent: Double,
     val usdValue: Double
+)
+
+data class FxProtectionAlert(
+    val currency: CurrencyCode,
+    val sharePercent: Int,
+    val driftPercent: Double,
+    val estimatedLossUsd: Double,
+    val suggestedConvertAmount: Double,
+    val message: String
+)
+
+data class DebtRepaymentStats(
+    val settledCount: Int,
+    val averageSettlementDays: Int?,
+    val frequentPeople: List<String>
 )
 
 data class PurchaseAdvice(

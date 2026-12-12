@@ -10,6 +10,7 @@ import com.example.domain.model.CurrencyCode
 import com.example.domain.model.CurrencyMonthComparison
 import com.example.domain.model.CurrencyShare
 import com.example.domain.model.DebtItem
+import com.example.domain.model.DebtRepaymentStats
 import com.example.domain.model.DebtType
 import com.example.domain.model.ExpenseCategories
 import com.example.domain.model.FinanceMetrics
@@ -18,6 +19,7 @@ import com.example.domain.model.FinanceState
 import com.example.domain.model.FrequentTemplate
 import com.example.domain.model.FxExposureReport
 import com.example.domain.model.FxLogEntry
+import com.example.domain.model.FxProtectionAlert
 import com.example.domain.model.InsightItem
 import com.example.domain.model.MonthlyComparisonReport
 import com.example.domain.model.PlannedPurchaseItem
@@ -208,12 +210,29 @@ object FinanceEngine {
         }
     }
 
+    fun round2(value: Double): Double {
+        val rounded = kotlin.math.round(value * 100.0) / 100.0
+        return if (rounded == -0.0) 0.0 else rounded
+    }
+
+    fun sortTransactionsChronologically(transactions: List<TransactionItem>): List<TransactionItem> {
+        return transactions.sortedWith(
+            compareByDescending<TransactionItem> { it.date }
+                .thenByDescending { it.createdAt }
+        )
+    }
+
     fun canonicalNoteKey(raw: String): String {
         val stripped = unitRegex.replace(normalizeDigitsOnly(raw), " ")
         return normalizeArabic(stripped)
             .replace("كهرباء", "كهربا")
             .replace("بانزين", "بنزين")
             .replace("شاوما", "شاورما")
+            .replace("فطيره", "فطاير")
+            .replace("ذبيب", "زبيب")
+            .replace("مصروف لحلا", "مصروف حلا")
+            .replace("جهاز الضغط", "جهاز ضغط")
+            .replace("الاهل", "اهل")
             .replace(Regex("\\s+"), " ")
             .trim()
     }
@@ -554,6 +573,106 @@ object FinanceEngine {
         }
     }
 
+    fun computeFxProtectionAlert(state: FinanceState): FxProtectionAlert? {
+        val total = walletTotalUsd(
+            state.wallets,
+            listOf(WalletMethod.CASH, WalletMethod.ELECTRONIC, WalletMethod.STASH),
+            state.settings
+        )
+        if (total <= 0.0) return null
+        val sortedLog = state.fxLog.sortedBy { it.date }
+        val d30 = daysAgoStr(30)
+
+        for (c in listOf(CurrencyCode.SYP, CurrencyCode.TRY)) {
+            val wb = state.wallets[c] ?: WalletBalance(c)
+            val bal = wb.total
+            val rate = state.settings.rate(c)
+            if (bal <= 0.0 || rate <= 0.0) continue
+
+            val share = toUsd(bal, c, state.settings) / total
+            val pts = sortedLog.filter { (if (c == CurrencyCode.TRY) it.fxTry else it.fxSyp) > 0.0 }
+            val ref = pts.firstOrNull { it.date >= d30 } ?: pts.firstOrNull()
+            if (ref == null || pts.size < 2) continue
+
+            val refRate = if (c == CurrencyCode.TRY) ref.fxTry else ref.fxSyp
+            if (refRate <= 0.0) continue
+            val ch = refRate / rate - 1.0 // negative when currency weakens
+            if (share >= 0.60 && ch <= -0.02) {
+                val lossUsd = abs(bal / rate - bal / refRate)
+                val spMonth = state.transactions
+                    .filter { it.type == TransactionType.EXPENSE && it.date >= d30 && it.currency == c }
+                    .sumOf { it.amount }
+                val monthlyBuffer = if (spMonth > 0.0) spMonth * 1.2 else bal * 0.35
+                val excess = (bal - monthlyBuffer).coerceAtLeast(0.0)
+                val sharePct = (share * 100.0).roundToInt()
+                val driftPct = abs(ch) * 100.0
+                val driftStr = String.format(Locale.US, "%.1f", driftPct)
+                val msg = if (excess > 0.0) {
+                    "$sharePct٪ من سيولتك بـ${c.arabicName} وتراجعت قيمتها $driftStr٪ (تآكل ≈ ${formatDisplayFromUsd(lossUsd, state.settings)}). يُنصح بتحويل نحو ${formatCurrency(round2(excess), c)} للدولار لحماية قوتك الشرائية."
+                } else {
+                    "$sharePct٪ من سيولتك بـ${c.arabicName} وتراجعت قيمتها $driftStr٪ (تآكل ≈ ${formatDisplayFromUsd(lossUsd, state.settings)}). راقب سعر الصرف أو وزّع الفائض على الدولار."
+                }
+                return FxProtectionAlert(
+                    currency = c,
+                    sharePercent = sharePct,
+                    driftPercent = driftPct,
+                    estimatedLossUsd = lossUsd,
+                    suggestedConvertAmount = round2(excess),
+                    message = msg
+                )
+            }
+        }
+        return null
+    }
+
+    fun computeDebtStats(state: FinanceState): DebtRepaymentStats {
+        val settled = state.debts.filter { it.remaining <= 0.0 }
+        val paymentDatesByDebt = state.transactions
+            .filter { it.type == TransactionType.DEBT_PAYMENT && !it.debtId.isNullOrBlank() }
+            .groupBy { it.debtId!! }
+            .mapValues { (_, list) -> list.maxOfOrNull { it.date } }
+
+        val durations = settled.mapNotNull { d ->
+            val lastPayDate = paymentDatesByDebt[d.id] ?: return@mapNotNull null
+            daysBetween(d.date, lastPayDate).coerceAtLeast(0)
+        }
+        val avgDays = if (durations.isNotEmpty()) {
+            (durations.sum().toDouble() / durations.size).roundToInt()
+        } else null
+
+        val frequentPeople = state.debts
+            .map { it.person.trim() }
+            .filter { it.isNotBlank() }
+            .groupingBy { it }
+            .eachCount()
+            .entries
+            .sortedByDescending { it.value }
+            .map { it.key }
+            .take(6)
+
+        return DebtRepaymentStats(
+            settledCount = settled.size,
+            averageSettlementDays = avgDays,
+            frequentPeople = frequentPeople
+        )
+    }
+
+    fun frequentExpenseNotes(transactions: List<TransactionItem>, limit: Int = 8): List<String> {
+        val grouped = linkedMapOf<String, MutableList<String>>()
+        transactions
+            .filter { it.type == TransactionType.EXPENSE && it.note.isNotBlank() }
+            .forEach { t ->
+                val key = canonicalNoteKey(t.note)
+                if (key.length < 2) return@forEach
+                grouped.getOrPut(key) { mutableListOf() }.add(t.note.trim())
+            }
+        return grouped.values
+            .sortedByDescending { it.size }
+            .map { it.last() }
+            .distinct()
+            .take(limit)
+    }
+
     fun computeInsights(state: FinanceState, metrics: FinanceMetrics): List<InsightItem> {
         val o = mutableListOf<InsightItem>()
         val settings = state.settings
@@ -625,11 +744,34 @@ object FinanceEngine {
             )
         }
 
+        val mk = monthKey()
+        val smallTxs = state.transactions.filter {
+            it.type == TransactionType.EXPENSE && it.date.startsWith(mk) && txUsd(it, settings) in 0.01..3.0
+        }
+        val smallSumUsd = smallTxs.sumOf { txUsd(it, settings) }
+        if (smallTxs.size >= 6 && metrics.spentUsd > 0 && smallSumUsd / metrics.spentUsd >= 0.12) {
+            val pctSmall = (smallSumUsd / metrics.spentUsd * 100.0).roundToInt()
+            o.add(
+                InsightItem(
+                    "🪙",
+                    "المصاريف الصغيرة (أقل من 3$) تكررت ${smallTxs.size} مرة هذا الشهر وتجمّعت إلى ${formatDisplayFromUsd(smallSumUsd, settings)} ($pctSmall٪ من مصروفك)."
+                )
+            )
+        }
+
         if (metrics.reserveUsd > 0) {
             o.add(
                 InsightItem(
                     "🎯",
                     "هدف الادخار (${settings.savingsPercent}٪ من الوارد): احجز ${formatDisplayFromUsd(metrics.reserveUsd, settings)} هذا الشهر."
+                )
+            )
+        } else if (metrics.stashUsd <= 0.0 && settings.savingsPercent > 0 && metrics.liquidUsd >= 100.0) {
+            val suggestedStash = metrics.liquidUsd * settings.savingsPercent / 100.0
+            o.add(
+                InsightItem(
+                    "🏦",
+                    "المخبأ فارغ حالياً رغم تحديد نسبة ادخار ${settings.savingsPercent}٪ — حوّل ${formatDisplayFromUsd(suggestedStash, settings)} إلى المخبأ لحفظها."
                 )
             )
         }
@@ -2052,9 +2194,9 @@ object FinanceEngine {
             val o = walletsObj.optJSONObject(c.name)
             WalletBalance(
                 currency = c,
-                cash = o?.optDouble("cash", 0.0) ?: 0.0,
-                electronic = o?.optDouble("electronic", 0.0) ?: 0.0,
-                stash = o?.optDouble("stash", 0.0) ?: 0.0
+                cash = round2(o?.optDouble("cash", 0.0) ?: 0.0),
+                electronic = round2(o?.optDouble("electronic", 0.0) ?: 0.0),
+                stash = round2(o?.optDouble("stash", 0.0) ?: 0.0)
             )
         }
         val setObj = root.optJSONObject("settings")

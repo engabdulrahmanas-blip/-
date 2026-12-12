@@ -121,6 +121,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.domain.engine.FinanceEngine
+import com.example.domain.model.CurrencyCode
 import com.example.domain.model.DebtItem
 import com.example.domain.model.SavingsGoalItem
 import com.example.domain.model.TransactionItem
@@ -248,10 +249,15 @@ fun MeezaniAppRoot(
 
     // Modal / Dialog states
     var showAddSheet by remember { mutableStateOf(false) }
+    var addSheetInitialTab by remember { mutableStateOf(0) }
+    var addSheetFromCurrency by remember { mutableStateOf<CurrencyCode?>(null) }
+    var addSheetToCurrency by remember { mutableStateOf<CurrencyCode?>(null) }
+    var addSheetInitialAmount by remember { mutableStateOf<Double?>(null) }
     var editingTx by remember { mutableStateOf<TransactionItem?>(null) }
     var quickCatTx by remember { mutableStateOf<TransactionItem?>(null) }
     var undoTxId by remember { mutableStateOf<String?>(null) }
     var showAddDebt by remember { mutableStateOf(false) }
+    var addDebtInitialPerson by remember { mutableStateOf("") }
     var payingDebt by remember { mutableStateOf<DebtItem?>(null) }
     var budgetDialogState by remember { mutableStateOf<Pair<Boolean, String?>>(false to null) }
     var showAddGoal by remember { mutableStateOf(false) }
@@ -535,7 +541,13 @@ fun MeezaniAppRoot(
                     exit = fadeOut(tween(160)) + scaleOut(targetScale = 0.8f, animationSpec = tween(160))
                 ) {
                     FloatingActionButton(
-                        onClick = { showAddSheet = true },
+                        onClick = {
+                            addSheetInitialTab = 0
+                            addSheetFromCurrency = null
+                            addSheetToCurrency = null
+                            addSheetInitialAmount = null
+                            showAddSheet = true
+                        },
                         modifier = Modifier
                             .size(56.dp)
                             .testTag("fab_add_transaction"),
@@ -631,14 +643,35 @@ fun MeezaniAppRoot(
                                 onQuickMethodChange = viewModel::setQuickMethod,
                                 onQuickSave = viewModel::submitQuickEntry,
                                 onAutoCategorize = viewModel::autoCategorizeAll,
-                                onOpenAddModal = { showAddSheet = true },
+                                onAcceptBudgetSuggestion = viewModel::acceptBudgetSuggestion,
+                                onOpenAddModal = {
+                                    addSheetInitialTab = 0
+                                    addSheetFromCurrency = null
+                                    addSheetToCurrency = null
+                                    addSheetInitialAmount = null
+                                    showAddSheet = true
+                                },
+                                onOpenTransferModal = { fromCur, suggestedAmt ->
+                                    addSheetInitialTab = 2
+                                    addSheetFromCurrency = fromCur
+                                    addSheetToCurrency = CurrencyCode.USD
+                                    addSheetInitialAmount = suggestedAmt
+                                    showAddSheet = true
+                                },
                                 onOpenAddBudgetModal = { budgetDialogState = true to null },
                                 onNavigateToSettings = { navigateToTab(Routes.SETTINGS) },
                                 onNavigateToAssistant = {
                                     navController.navigate(Routes.ASSISTANT) { launchSingleTop = true }
                                 },
                                 onNavigateToPlans = { navigateToTab(Routes.PLANS) },
-                                onNavigateToHistory = { navigateToTab(Routes.HISTORY) },
+                                onNavigateToHistory = {
+                                    viewModel.setHistoryOnlyUndocumented(false)
+                                    navigateToTab(Routes.HISTORY)
+                                },
+                                onNavigateToUndocumentedHistory = {
+                                    viewModel.setHistoryOnlyUndocumented(true)
+                                    navigateToTab(Routes.HISTORY)
+                                },
                                 onChartModeChange = viewModel::setChartMode,
                                 onEditTransaction = { editingTx = it },
                                 onUndoTransaction = { undoTxId = it },
@@ -672,7 +705,14 @@ fun MeezaniAppRoot(
                         composable(Routes.DEBTS) {
                             DebtsScreen(
                                 uiState = uiState,
-                                onAddDebtClick = { showAddDebt = true },
+                                onAddDebtClick = {
+                                    addDebtInitialPerson = ""
+                                    showAddDebt = true
+                                },
+                                onQuickAddDebtForPerson = { person ->
+                                    addDebtInitialPerson = person
+                                    showAddDebt = true
+                                },
                                 onPayDebtClick = { payingDebt = it },
                                 onDeleteDebt = viewModel::deleteDebt
                             )
@@ -739,6 +779,11 @@ fun MeezaniAppRoot(
     if (showAddSheet) {
         AddTransactionSheet(
             state = uiState.financeState,
+            frequentNotes = uiState.frequentExpenseNotes,
+            initialTabIndex = addSheetInitialTab,
+            initialFromCurrency = addSheetFromCurrency,
+            initialToCurrency = addSheetToCurrency,
+            initialAmount = addSheetInitialAmount,
             onDismiss = { showAddSheet = false },
             onSaveExpenseOrIncome = { isExp, amt, cur, met, cat, note, date, pa, pc ->
                 viewModel.addExpenseOrIncome(isExp, amt, cur, met, cat, note, date, pa, pc) {
@@ -756,6 +801,8 @@ fun MeezaniAppRoot(
     editingTx?.let { tx ->
         EditTransactionDialog(
             tx = tx,
+            frequentNotes = uiState.frequentExpenseNotes,
+            transactions = uiState.financeState.transactions,
             onDismiss = { editingTx = null },
             onSave = { amt, cur, met, cat, note, date ->
                 viewModel.editTransaction(tx.id, amt, cur, met, cat, note, date) {
@@ -796,6 +843,8 @@ fun MeezaniAppRoot(
     if (showAddDebt) {
         AddDebtDialog(
             defaultCurrency = uiState.financeState.settings.displayCurrency,
+            frequentPeople = uiState.debtStats.frequentPeople,
+            initialPerson = addDebtInitialPerson,
             onDismiss = { showAddDebt = false },
             onSave = { type, person, amt, cur, met, due, affect ->
                 viewModel.addDebt(type, person, amt, cur, met, due, affect) {

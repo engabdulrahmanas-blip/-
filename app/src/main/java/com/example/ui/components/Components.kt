@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.FamilyRestroom
 import androidx.compose.material.icons.rounded.Handshake
@@ -260,6 +261,7 @@ fun categoryIconAndTint(
             "اتصالات وإنترنت" -> Icons.Rounded.Wifi to Color(0xFF1FA7C9)
             "ملابس ومشتريات" -> Icons.Rounded.ShoppingBag to Color(0xFFE07A38)
             "تعليم" -> Icons.Rounded.School to Color(0xFF3F6EE8)
+            "معاملات وأوراق" -> Icons.Rounded.Description to Color(0xFF5C6BC0)
             "هدايا ومساعدات" -> Icons.Rounded.CardGiftcard to Color(0xFF1098AD)
             else -> Icons.Rounded.Category to sem.muted
         }

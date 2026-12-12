@@ -107,7 +107,7 @@ fun HistoryScreen(
         uiState.historyCurrencyFilter,
         uiState.historyOnlyUndocumented
     ) {
-        state.transactions.asReversed().filter { t ->
+        FinanceEngine.sortTransactionsChronologically(state.transactions).filter { t ->
             if (uiState.historyOnlyUndocumented && (t.type != TransactionType.EXPENSE || t.note.isNotBlank())) {
                 return@filter false
             }

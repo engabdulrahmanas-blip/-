@@ -20,11 +20,13 @@ import com.example.domain.model.ChatMessage
 import com.example.domain.model.CoachSummary
 import com.example.domain.model.CurrencyCode
 import com.example.domain.model.CurrencyShare
+import com.example.domain.model.DebtRepaymentStats
 import com.example.domain.model.DebtType
 import com.example.domain.model.FinanceMetrics
 import com.example.domain.model.FinanceState
 import com.example.domain.model.FrequentTemplate
 import com.example.domain.model.FxExposureReport
+import com.example.domain.model.FxProtectionAlert
 import com.example.domain.model.InsightItem
 import com.example.domain.model.MonthlyComparisonReport
 import com.example.domain.model.PurchaseActionPayload
@@ -67,10 +69,13 @@ data class MeezaniUiState(
     val insights: List<InsightItem> = emptyList(),
     val coachSummary: CoachSummary = FinanceEngine.computeSmartCoach(FinanceState(), FinanceEngine.computeMetrics(FinanceState())),
     val fxReports: List<FxExposureReport> = emptyList(),
+    val fxProtectionAlert: FxProtectionAlert? = null,
     val currencyShares: List<CurrencyShare> = emptyList(),
     val frequentTemplates: List<FrequentTemplate> = emptyList(),
+    val frequentExpenseNotes: List<String> = emptyList(),
     val recurringPatterns: List<RecurringPattern> = emptyList(),
     val budgetSuggestions: List<BudgetSuggestion> = emptyList(),
+    val debtStats: DebtRepaymentStats = DebtRepaymentStats(0, null, emptyList()),
     val undocumentedExpenseCount: Int = 0,
     val uncategorizedSuggestions: List<TransactionItem> = emptyList(),
     val quickInput: String = "",
@@ -160,10 +165,13 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
             insights = FinanceEngine.computeInsights(state, metrics),
             coachSummary = FinanceEngine.computeSmartCoach(state, metrics),
             fxReports = FinanceEngine.computeFxReports(state),
+            fxProtectionAlert = FinanceEngine.computeFxProtectionAlert(state),
             currencyShares = FinanceEngine.computeCurrencyShares(state),
             frequentTemplates = FinanceEngine.frequentTemplates(state.transactions, state),
+            frequentExpenseNotes = FinanceEngine.frequentExpenseNotes(state.transactions),
             recurringPatterns = FinanceEngine.detectRecurringPatterns(state),
             budgetSuggestions = FinanceEngine.suggestBudgets(state, metrics),
+            debtStats = FinanceEngine.computeDebtStats(state),
             undocumentedExpenseCount = state.transactions.count {
                 it.type == TransactionType.EXPENSE && it.note.isBlank()
             },

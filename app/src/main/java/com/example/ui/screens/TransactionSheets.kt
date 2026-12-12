@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -60,6 +62,11 @@ import kotlin.math.abs
 @Composable
 fun AddTransactionSheet(
     state: FinanceState,
+    frequentNotes: List<String> = emptyList(),
+    initialTabIndex: Int = 0,
+    initialFromCurrency: CurrencyCode? = null,
+    initialToCurrency: CurrencyCode? = null,
+    initialAmount: Double? = null,
     onDismiss: () -> Unit,
     onSaveExpenseOrIncome: (
         isExpense: Boolean,
@@ -82,18 +89,30 @@ fun AddTransactionSheet(
     ) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var tabIndex by remember { mutableIntStateOf(0) } // 0=مصروف, 1=وارد, 2=صرافة
+    var tabIndex by remember { mutableIntStateOf(initialTabIndex.coerceIn(0, 2)) } // 0=مصروف, 1=وارد, 2=صرافة
     val settings = state.settings
     val sem = LocalSemanticColors.current
 
     var quickText by remember { mutableStateOf("") }
-    var amountText by remember { mutableStateOf("") }
-    var currency by remember { mutableStateOf(settings.displayCurrency) }
+    var amountText by remember {
+        mutableStateOf(
+            if (initialAmount != null && initialAmount > 0.0) {
+                if (initialAmount % 1.0 == 0.0) initialAmount.toLong().toString() else initialAmount.toString()
+            } else ""
+        )
+    }
+    var currency by remember { mutableStateOf(initialFromCurrency ?: settings.displayCurrency) }
     var toCurrency by remember {
-        mutableStateOf(if (settings.displayCurrency == CurrencyCode.USD) CurrencyCode.TRY else CurrencyCode.USD)
+        mutableStateOf(
+            initialToCurrency
+                ?: if (settings.displayCurrency == CurrencyCode.USD) CurrencyCode.TRY else CurrencyCode.USD
+        )
     }
     var method by remember {
-        mutableStateOf(FinanceEngine.pickMethod(settings.displayCurrency, 0.0, false, state) ?: WalletMethod.CASH)
+        mutableStateOf(
+            if (initialTabIndex == 2) WalletMethod.ELECTRONIC
+            else FinanceEngine.pickMethod(initialFromCurrency ?: settings.displayCurrency, 0.0, initialTabIndex == 1, state) ?: WalletMethod.CASH
+        )
     }
     var toMethod by remember { mutableStateOf(WalletMethod.CASH) }
     var feeText by remember { mutableStateOf("0") }
@@ -247,7 +266,13 @@ fun AddTransactionSheet(
                 }
                 OutlinedTextField(
                     value = note,
-                    onValueChange = { note = it },
+                    onValueChange = { updated ->
+                        note = updated
+                        if (tabIndex == 0 && updated.trim().length >= 2) {
+                            val guessed = FinanceEngine.guessCategory(updated, state.transactions, allowLearn = true)
+                            if (guessed != "أخرى") category = guessed
+                        }
+                    },
                     label = { Text("ملاحظة") },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -255,6 +280,24 @@ fun AddTransactionSheet(
                     singleLine = true,
                     shape = RoundedCornerShape(13.dp)
                 )
+                if (tabIndex == 0 && frequentNotes.isNotEmpty()) {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        items(frequentNotes, key = { it }) { quickNote ->
+                            SelectablePillChip(
+                                text = quickNote,
+                                selected = note.trim() == quickNote,
+                                onClick = {
+                                    note = quickNote
+                                    val guessed = FinanceEngine.guessCategory(quickNote, state.transactions, allowLearn = true)
+                                    if (guessed != "أخرى") category = guessed
+                                },
+                                tonalSelected = true
+                            )
+                        }
+                    }
+                }
                 if (tabIndex == 0) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedTextField(
@@ -342,9 +385,12 @@ fun AddTransactionSheet(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EditTransactionDialog(
     tx: TransactionItem,
+    frequentNotes: List<String> = emptyList(),
+    transactions: List<TransactionItem> = emptyList(),
     onDismiss: () -> Unit,
     onSave: (Double, CurrencyCode, WalletMethod, String?, String, String) -> Unit
 ) {
@@ -377,10 +423,35 @@ fun EditTransactionDialog(
                 }
                 OutlinedTextField(
                     value = note,
-                    onValueChange = { note = it },
+                    onValueChange = { updated ->
+                        note = updated
+                        if (tx.type == TransactionType.EXPENSE && updated.trim().length >= 2) {
+                            val guessed = FinanceEngine.guessCategory(updated, transactions, allowLearn = true)
+                            if (guessed != "أخرى") category = guessed
+                        }
+                    },
                     label = { Text("ملاحظة") },
                     singleLine = true
                 )
+                if (tx.type == TransactionType.EXPENSE && frequentNotes.isNotEmpty()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        frequentNotes.take(6).forEach { quickNote ->
+                            SelectablePillChip(
+                                text = quickNote,
+                                selected = note.trim() == quickNote,
+                                onClick = {
+                                    note = quickNote
+                                    val guessed = FinanceEngine.guessCategory(quickNote, transactions, allowLearn = true)
+                                    if (guessed != "أخرى") category = guessed
+                                },
+                                tonalSelected = true
+                            )
+                        }
+                    }
+                }
                 OutlinedTextField(
                     value = dateText,
                     onValueChange = { dateText = it },
@@ -433,14 +504,17 @@ fun QuickCategoryDialog(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AddDebtDialog(
     defaultCurrency: CurrencyCode,
+    frequentPeople: List<String> = emptyList(),
+    initialPerson: String = "",
     onDismiss: () -> Unit,
     onSave: (DebtType, String, Double, CurrencyCode, WalletMethod, String?, Boolean) -> Unit
 ) {
     var type by remember { mutableStateOf(DebtType.RECEIVABLE) }
-    var person by remember { mutableStateOf("") }
+    var person by remember { mutableStateOf(initialPerson) }
     var amountText by remember { mutableStateOf("") }
     var currency by remember { mutableStateOf(defaultCurrency) }
     var method by remember { mutableStateOf(WalletMethod.ELECTRONIC) }
@@ -473,6 +547,21 @@ fun AddDebtDialog(
                     label = { Text("الشخص") },
                     singleLine = true
                 )
+                if (frequentPeople.isNotEmpty()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        frequentPeople.forEach { contact ->
+                            SelectablePillChip(
+                                text = contact,
+                                selected = person.trim() == contact,
+                                onClick = { person = contact },
+                                tonalSelected = true
+                            )
+                        }
+                    }
+                }
                 OutlinedTextField(
                     value = amountText,
                     onValueChange = { amountText = it },

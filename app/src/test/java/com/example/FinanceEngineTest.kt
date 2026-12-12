@@ -2,8 +2,11 @@ package com.example
 
 import com.example.domain.engine.FinanceEngine
 import com.example.domain.model.CurrencyCode
+import com.example.domain.model.DebtItem
+import com.example.domain.model.DebtType
 import com.example.domain.model.FinanceSettings
 import com.example.domain.model.FinanceState
+import com.example.domain.model.FxLogEntry
 import com.example.domain.model.PlannedPurchaseItem
 import com.example.domain.model.PurchasePriority
 import com.example.domain.model.ToneLevel
@@ -276,5 +279,95 @@ class FinanceEngineTest {
         assertTrue(csv.contains("المقارنة حسب الفئة"))
         assertTrue(csv.contains("المقارنة حسب العملة"))
         assertTrue(csv.contains("طعام وشراب"))
+    }
+
+    @Test
+    fun `real backup patterns classify paperwork and Levantine items, clean dust, sort backdated entries, and detect FX & debt stats`() {
+        // 1. Official paperwork & Levantine auto-categorization
+        assertEquals("معاملات وأوراق", FinanceEngine.guessCategory("تصديق شهادة", emptyList()))
+        assertEquals("معاملات وأوراق", FinanceEngine.guessCategory("لا حكم عليه", emptyList()))
+        assertEquals("معاملات وأوراق", FinanceEngine.guessCategory("عدلية", emptyList()))
+        assertEquals("معاملات وأوراق", FinanceEngine.guessCategory("مصنف", emptyList()))
+        assertEquals("طعام وشراب", FinanceEngine.guessCategory("فطاير", emptyList()))
+        assertEquals("طعام وشراب", FinanceEngine.guessCategory("سحلب", emptyList()))
+        assertEquals("صحة ودواء", FinanceEngine.guessCategory("شاش", emptyList()))
+        assertEquals("صحة ودواء", FinanceEngine.guessCategory("جهاز ضغط", emptyList()))
+        assertEquals("تعليم", FinanceEngine.guessCategory("تعليم عالي", emptyList()))
+
+        // 2. Dialect normalization merges recurring variants
+        assertEquals("فطاير", FinanceEngine.canonicalNoteKey("فطيرة"))
+        assertEquals("زبيب", FinanceEngine.canonicalNoteKey("ذبيب"))
+        assertEquals("مصروف حلا", FinanceEngine.canonicalNoteKey("مصروف لحلا"))
+        assertEquals("جهاز ضغط", FinanceEngine.canonicalNoteKey("جهاز الضغط"))
+
+        // 3. Wallet arithmetic eliminates floating-point dust
+        val cleanedWallet = WalletBalance(CurrencyCode.USD, electronic = 0.08999999999999986)
+            .updated(WalletMethod.ELECTRONIC, 0.08999999999999986)
+        assertEquals(0.09, cleanedWallet.electronic, 0.000001)
+        assertEquals(0.09, FinanceEngine.round2(0.08999999999999986), 0.000001)
+
+        // 4. Chronological sorting puts backdated entries on their true date
+        val txDec07 = TransactionItem(
+            id = "a",
+            type = TransactionType.EXPENSE,
+            amount = 500.0,
+            currency = CurrencyCode.SYP,
+            method = WalletMethod.ELECTRONIC,
+            usdValue = 3.33,
+            date = "2026-12-07",
+            createdAt = "2026-12-07T18:00:00Z",
+            note = "خبز"
+        )
+        val txBackdatedDec05 = TransactionItem(
+            id = "b",
+            type = TransactionType.EXPENSE,
+            amount = 1000.0,
+            currency = CurrencyCode.SYP,
+            method = WalletMethod.ELECTRONIC,
+            usdValue = 6.67,
+            date = "2026-12-05",
+            createdAt = "2026-12-08T08:23:01Z",
+            note = "تصديق شهادة"
+        )
+        val sorted = FinanceEngine.sortTransactionsChronologically(listOf(txDec07, txBackdatedDec05))
+        assertEquals(listOf("a", "b"), sorted.map { it.id })
+
+        // 5. FX Protection Alert triggers for heavy SYP concentration with devaluation
+        val d20 = FinanceEngine.daysAgoStr(20)
+        val today = FinanceEngine.todayStr()
+        val state = FinanceState(
+            settings = FinanceSettings(displayCurrency = CurrencyCode.USD, fxTry = 50.0, fxSyp = 150.0),
+            wallets = mapOf(
+                CurrencyCode.USD to WalletBalance(CurrencyCode.USD, cash = 150.0, electronic = 0.09),
+                CurrencyCode.TRY to WalletBalance(CurrencyCode.TRY, cash = 5.0),
+                CurrencyCode.SYP to WalletBalance(CurrencyCode.SYP, cash = 635.0, electronic = 91598.75)
+            ),
+            fxLog = listOf(
+                FxLogEntry(d20, 50.0, 142.0),
+                FxLogEntry(today, 50.0, 150.0)
+            ),
+            debts = listOf(
+                DebtItem("d1", DebtType.RECEIVABLE, "ابو عمر بكري", 100.0, 0.0, CurrencyCode.USD, "2026-11-10"),
+                DebtItem("d2", DebtType.RECEIVABLE, "ابو عمر بكري", 50.0, 0.0, CurrencyCode.USD, "2026-11-20"),
+                DebtItem("d3", DebtType.RECEIVABLE, "عبدالله", 1000.0, 0.0, CurrencyCode.SYP, "2026-12-01")
+            ),
+            transactions = listOf(
+                TransactionItem("p1", TransactionType.DEBT_PAYMENT, 100.0, CurrencyCode.USD, WalletMethod.CASH, 100.0, "2026-11-14", "2026-11-14T10:00:00Z", debtId = "d1", debtType = DebtType.RECEIVABLE),
+                TransactionItem("p2", TransactionType.DEBT_PAYMENT, 50.0, CurrencyCode.USD, WalletMethod.CASH, 50.0, "2026-11-26", "2026-11-26T10:00:00Z", debtId = "d2", debtType = DebtType.RECEIVABLE),
+                TransactionItem("p3", TransactionType.DEBT_PAYMENT, 1000.0, CurrencyCode.SYP, WalletMethod.CASH, 6.67, "2026-12-02", "2026-12-02T10:00:00Z", debtId = "d3", debtType = DebtType.RECEIVABLE)
+            )
+        )
+
+        val fxAlert = FinanceEngine.computeFxProtectionAlert(state)
+        assertNotNull(fxAlert)
+        assertEquals(CurrencyCode.SYP, fxAlert!!.currency)
+        assertTrue(fxAlert.sharePercent >= 75)
+        assertTrue(fxAlert.estimatedLossUsd > 25.0)
+
+        // 6. Debt repayment stats compute settled count, average days ((4+6+1)/3 ≈ 4), and frequent people
+        val debtStats = FinanceEngine.computeDebtStats(state)
+        assertEquals(3, debtStats.settledCount)
+        assertEquals(4, debtStats.averageSettlementDays)
+        assertEquals("ابو عمر بكري", debtStats.frequentPeople.first())
     }
 }

@@ -4,6 +4,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +22,8 @@ import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Handshake
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,15 +50,18 @@ import com.example.ui.components.IconBadge
 import com.example.ui.components.LtrNumberText
 import com.example.ui.components.MeezaniCard
 import com.example.ui.components.SectionHeaderRow
+import com.example.ui.components.SelectablePillChip
 import com.example.ui.components.StatusPill
 import com.example.ui.components.ToneProgressBar
 import com.example.ui.theme.LocalSemanticColors
 import com.example.ui.viewmodel.MeezaniUiState
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DebtsScreen(
     uiState: MeezaniUiState,
     onAddDebtClick: () -> Unit,
+    onQuickAddDebtForPerson: (String) -> Unit = {},
     onPayDebtClick: (DebtItem) -> Unit,
     onDeleteDebt: (String) -> Unit
 ) {
@@ -135,6 +142,56 @@ fun DebtsScreen(
                         fontSize = 19.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
+                }
+            }
+        }
+
+        val debtStats = uiState.debtStats
+        if (debtStats.frequentPeople.isNotEmpty() || debtStats.settledCount > 0) {
+            item {
+                MeezaniCard(contentPadding = 16.dp) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "سلفة سريعة وأداء التحصيل",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        debtStats.averageSettlementDays?.let { avgDays ->
+                            StatusPill(
+                                text = "متوسط السداد: $avgDays يوم",
+                                color = sem.onGoodContainer,
+                                containerColor = sem.goodContainer,
+                                icon = Icons.Rounded.Schedule
+                            )
+                        }
+                    }
+                    if (debtStats.frequentPeople.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "أشخاص متكررون (اضغط لتسجيل سلفة سريعة):",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = sem.muted
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            debtStats.frequentPeople.forEach { person ->
+                                SelectablePillChip(
+                                    text = person,
+                                    selected = false,
+                                    leadingIcon = Icons.Rounded.Person,
+                                    onClick = { onQuickAddDebtForPerson(person) },
+                                    modifier = Modifier.testTag("debt_quick_person_$person")
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
