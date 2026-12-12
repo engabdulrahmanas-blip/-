@@ -6,13 +6,22 @@ import com.example.domain.engine.FinanceEngine
 import com.example.domain.model.ChatMessage
 import com.example.domain.model.FinanceState
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
+import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.QuotaExceededException
+import com.google.firebase.ai.type.RequestTimeoutException
 import com.google.firebase.ai.type.Schema
+import com.google.firebase.ai.type.ServerException
+import com.google.firebase.ai.type.ThinkingLevel
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
+import com.google.firebase.ai.type.thinkingConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
@@ -22,6 +31,22 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 private const val TAG = "AiAnalystRepo"
+private const val PRIMARY_TIMEOUT_MS = 25_000L
+private const val FALLBACK_TIMEOUT_MS = 35_000L
+
+private val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|503|504)\\b")
+private val NON_TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:400|401|403)\\b")
+private val TRANSIENT_SERVER_ERROR_PHRASES = listOf(
+    "unavailable",
+    "overloaded",
+    "high demand",
+    "resource exhausted",
+    "resource_exhausted",
+    "quota",
+    "rate limit",
+    "too many requests",
+    "deadline exceeded"
+)
 
 sealed interface AiStreamEvent {
     data class Streaming(val text: String) : AiStreamEvent
@@ -55,9 +80,12 @@ class AiAnalystRepository {
         )
     }
 
-    private val chatConfig = generationConfig {
+    private fun chatGenerationConfig(level: ThinkingLevel) = generationConfig {
         temperature = 0.4f
-        maxOutputTokens = 950
+        maxOutputTokens = 2048
+        thinkingConfig = thinkingConfig {
+            thinkingLevel = level
+        }
     }
 
     private val adviceSchema = Schema.obj(
@@ -73,34 +101,97 @@ class AiAnalystRepository {
         )
     )
 
-    private val adviceConfig = generationConfig {
+    private fun adviceGenerationConfig(level: ThinkingLevel) = generationConfig {
         temperature = 0.3f
         responseMimeType = "application/json"
         responseSchema = adviceSchema
+        maxOutputTokens = 4096
+        thinkingConfig = thinkingConfig {
+            thinkingLevel = level
+        }
     }
 
-    private val primaryModel by lazy {
+    private val primaryChatModel by lazy {
         Firebase.ai.generativeModel(
-            modelName = "gemini-3.8-flash",
-            generationConfig = chatConfig,
+            modelName = "gemini-4-hydrogen",
+            generationConfig = chatGenerationConfig(ThinkingLevel.LOW),
             systemInstruction = systemPrompt
         )
     }
 
-    private val fastFallbackModel by lazy {
+    private val fallbackChatModel by lazy {
         Firebase.ai.generativeModel(
             modelName = "gemini-3.5-flash-lite",
-            generationConfig = chatConfig,
+            generationConfig = chatGenerationConfig(ThinkingLevel.MINIMAL),
             systemInstruction = systemPrompt
         )
     }
 
-    private val structuredAdviceModel by lazy {
+    private val primaryAdviceModel by lazy {
         Firebase.ai.generativeModel(
-            modelName = "gemini-3.8-flash",
-            generationConfig = adviceConfig,
+            modelName = "gemini-4-hydrogen",
+            generationConfig = adviceGenerationConfig(ThinkingLevel.LOW),
             systemInstruction = systemPrompt
         )
+    }
+
+    private val fallbackAdviceModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-3.5-flash-lite",
+            generationConfig = adviceGenerationConfig(ThinkingLevel.MINIMAL),
+            systemInstruction = systemPrompt
+        )
+    }
+
+    private fun isFirebaseInitialized(): Boolean = try {
+        FirebaseApp.getInstance()
+        true
+    } catch (_: IllegalStateException) {
+        false
+    }
+
+    private fun isTransientAiFailure(e: Exception): Boolean {
+        if (e is RequestTimeoutException || e is QuotaExceededException) {
+            return true
+        }
+        if (e is ServerException) {
+            val message = e.message.orEmpty().lowercase()
+            if ("app check" in message || NON_TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message)) {
+                return false
+            }
+            return TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message) ||
+                TRANSIENT_SERVER_ERROR_PHRASES.any { phrase -> phrase in message }
+        }
+        return false
+    }
+
+    private suspend fun <T> runWithFallback(
+        primary: GenerativeModel,
+        fallback: GenerativeModel,
+        block: suspend (GenerativeModel) -> T
+    ): T {
+        try {
+            return withTimeout(PRIMARY_TIMEOUT_MS) { block(primary) }
+        } catch (e: TimeoutCancellationException) {
+            currentCoroutineContext().ensureActive()
+            Log.w(TAG, "Primary model timed out after ${PRIMARY_TIMEOUT_MS}ms; falling back", e)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (!isTransientAiFailure(e)) {
+                throw e
+            }
+            Log.w(TAG, "Primary model hit transient error; falling back", e)
+        }
+        return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
+    }
+
+    private fun formatFriendlyError(e: Exception, defaultMsg: String): String {
+        val raw = e.localizedMessage.orEmpty()
+        if (raw.contains("Default FirebaseApp is not initialized", ignoreCase = true)) {
+            return "إعدادات Firebase (ملف google-services.json) غير مدمجة في هذه النسخة. أضف GOOGLE_SERVICES_JSON في أسرار GitHub ثم أعد بناء التطبيق."
+        }
+        return raw.ifBlank { defaultMsg }
     }
 
     private fun buildCombinedDatabaseContextJson(
@@ -132,6 +223,15 @@ class AiAnalystRepository {
         state: FinanceState,
         storedExpenses: List<ExpenseEntity>
     ): Result<AiExpenseAdvice> = withContext(Dispatchers.IO) {
+        if (!isFirebaseInitialized()) {
+            Log.e(TAG, "FirebaseApp is not initialized (missing google-services.json in APK).")
+            return@withContext Result.failure(
+                IllegalStateException(
+                    "إعدادات Firebase (ملف google-services.json) غير مدمجة في هذه النسخة. أضف GOOGLE_SERVICES_JSON في أسرار GitHub ثم أعد بناء التطبيق."
+                )
+            )
+        }
+
         val dbJson = buildCombinedDatabaseContextJson(state, storedExpenses)
         val prompt = content("user") {
             text(
@@ -139,10 +239,19 @@ class AiAnalystRepository {
             )
         }
         try {
-            val response = withTimeout(60_000L) {
-                structuredAdviceModel.generateContent(prompt)
+            val rawJson = runWithFallback(
+                primary = primaryAdviceModel,
+                fallback = fallbackAdviceModel
+            ) { model ->
+                val buffer = StringBuilder()
+                model.generateContentStream(prompt).collect { chunk ->
+                    buffer.append(chunk.text.orEmpty())
+                }
+                buffer.toString()
             }
-            val rawJson = response.text ?: throw IllegalStateException("أعاد النموذج رداً فارغاً.")
+            if (rawJson.isBlank()) {
+                throw IllegalStateException("أعاد النموذج رداً فارغاً.")
+            }
             val obj = JSONObject(rawJson)
             val tipsArr = obj.optJSONArray("tips")
             val tips = buildList {
@@ -163,13 +272,13 @@ class AiAnalystRepository {
                 )
             )
         } catch (e: TimeoutCancellationException) {
-            Log.e(TAG, "Structured AI expense advice timed out", e)
-            Result.failure(IllegalStateException("انتهت مهلة تحليل المصاريف بعد 60 ثانية. حاول مجدداً."))
+            Log.e(TAG, "Structured AI expense advice timed out after fallback", e)
+            Result.failure(IllegalStateException("انتهت مهلة تحليل المصاريف. حاول مجدداً."))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Structured AI expense advice failed", e)
-            Result.failure(IllegalStateException(e.localizedMessage ?: "تعذر الحصول على نصائح Gemini الآن."))
+            Result.failure(IllegalStateException(formatFriendlyError(e, "تعذر الحصول على نصائح Gemini الآن.")))
         }
     }
 
@@ -180,6 +289,16 @@ class AiAnalystRepository {
         storedExpenses: List<ExpenseEntity>,
         localHint: String
     ): Flow<AiStreamEvent> = flow {
+        if (!isFirebaseInitialized()) {
+            Log.e(TAG, "FirebaseApp is not initialized (missing google-services.json in APK).")
+            emit(
+                AiStreamEvent.Error(
+                    "إعدادات Firebase (ملف google-services.json) غير مدمجة في هذه النسخة. أضف GOOGLE_SERVICES_JSON في أسرار GitHub ثم أعد بناء التطبيق."
+                )
+            )
+            return@flow
+        }
+
         val snapshot = buildCombinedDatabaseContextJson(state, storedExpenses)
         val recentHistory = history
             .filter { !it.isLoading && !it.isStreaming }
@@ -216,55 +335,34 @@ class AiAnalystRepository {
             text(promptText)
         }
 
-        val accumulated = StringBuilder()
         try {
-            withTimeout(45_000L) {
-                primaryModel.generateContentStream(promptContent).collect { chunk ->
+            val fullText = runWithFallback(
+                primary = primaryChatModel,
+                fallback = fallbackChatModel
+            ) { model ->
+                val accumulated = StringBuilder()
+                model.generateContentStream(promptContent).collect { chunk ->
                     val chunkText = chunk.text.orEmpty()
                     if (chunkText.isNotEmpty()) {
                         accumulated.append(chunkText)
                         emit(AiStreamEvent.Streaming(accumulated.toString()))
                     }
                 }
+                accumulated.toString().trim()
             }
-            val finalResult = accumulated.toString().trim()
-            if (finalResult.isNotBlank()) {
-                emit(AiStreamEvent.Success(finalResult))
+            if (fullText.isNotBlank()) {
+                emit(AiStreamEvent.Success(fullText))
             } else {
                 emit(AiStreamEvent.Error("أعاد النموذج رداً فارغاً."))
             }
         } catch (e: TimeoutCancellationException) {
-            val partial = accumulated.toString().trim()
-            if (partial.isNotBlank()) {
-                Log.w(TAG, "Primary stream timed out after partial output; keeping partial response.")
-                emit(AiStreamEvent.Success(partial))
-                return@flow
-            }
-            Log.w(TAG, "Primary model timed out before first token; trying fast fallback model.", e)
-            try {
-                val fallbackResp = withTimeout(30_000L) {
-                    fastFallbackModel.generateContent(promptContent)
-                }
-                val fallbackText = fallbackResp.text?.trim().orEmpty()
-                if (fallbackText.isNotBlank()) {
-                    emit(AiStreamEvent.Success(fallbackText))
-                } else {
-                    emit(AiStreamEvent.Error("انتهت مهلة الاتصال بالمحلل الذكي."))
-                }
-            } catch (e2: TimeoutCancellationException) {
-                Log.e(TAG, "Fallback AI analysis also timed out", e2)
-                emit(AiStreamEvent.Error("انتهت مهلة الاتصال بالمحلل الذكي."))
-            } catch (e2: CancellationException) {
-                throw e2
-            } catch (e2: Exception) {
-                Log.e(TAG, "Fallback Firebase AI analysis failed", e2)
-                emit(AiStreamEvent.Error(e2.localizedMessage ?: "تعذر الاتصال بالمحلل الذكي."))
-            }
+            Log.e(TAG, "AI stream timed out after fallback", e)
+            emit(AiStreamEvent.Error("انتهت مهلة الاتصال بالمحلل الذكي. حاول مجدداً."))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Firebase AI analysis failed", e)
-            emit(AiStreamEvent.Error(e.localizedMessage ?: "تعذر الاتصال بالمحلل الذكي."))
+            emit(AiStreamEvent.Error(formatFriendlyError(e, "تعذر الاتصال بالمحلل الذكي.")))
         }
     }.flowOn(Dispatchers.IO)
 }

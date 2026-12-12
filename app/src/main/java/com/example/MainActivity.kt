@@ -179,6 +179,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Step 1: Configure Firebase App Check before any UI or ViewModel creation.
+        configureAppCheck(this, intent)
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             runCatching {
                 overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, R.anim.app_enter, R.anim.app_hold_exit)
@@ -186,8 +189,6 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // Step 1: Configure Firebase App Check before any UI or ViewModel creation.
-        configureAppCheck(this, intent)
         consumeWidgetAction(intent)
 
         enableEdgeToEdge()
