@@ -35,7 +35,7 @@ jobs:
               cp "$FOUND_GS" app/google-services.json
               echo "Copied $FOUND_GS to app/google-services.json."
             elif [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
-              echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > app/google-services.json
+              printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '[:space:]' | base64 -d > app/google-services.json
               echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON_BASE64 secret."
             elif [ -n "$GOOGLE_SERVICES_JSON" ]; then
               printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
@@ -44,9 +44,7 @@ jobs:
               printf '%s' "$GOOGLE_SERVICES_JSON_VAR" > app/google-services.json
               echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON variable."
             else
-              echo "Diagnostics: secret_json=empty, secret_b64=empty, var_json=empty"
-              echo "::error::Missing app/google-services.json! Add your google-services.json content under GitHub -> Settings -> Secrets and variables -> Actions -> Repository secrets -> New repository secret named GOOGLE_SERVICES_JSON, then re-run this workflow."
-              exit 1
+              echo "::warning::GOOGLE_SERVICES_JSON secret is empty; building APK without Firebase/Gemini cloud features. Add GOOGLE_SERVICES_JSON under GitHub -> Settings -> Secrets and variables -> Actions -> Repository secrets to enable Gemini."
             fi
           else
             echo "Found existing app/google-services.json."
@@ -61,10 +59,10 @@ jobs:
           cd "${ROOT_DIR:-.}"
           if [ ! -f "debug.keystore" ]; then
             if [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
-              echo "$DEBUG_KEYSTORE_BASE64" | base64 -d > debug.keystore
+              printf '%s' "$DEBUG_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > debug.keystore
               echo "Restored debug.keystore from DEBUG_KEYSTORE_BASE64 secret."
             elif [ -f "debug.keystore.base64" ]; then
-              base64 -d debug.keystore.base64 > debug.keystore
+              tr -d '[:space:]' < debug.keystore.base64 | base64 -d > debug.keystore
               echo "Restored debug.keystore from debug.keystore.base64."
             else
               echo "::warning::debug.keystore.base64 not found; generating a temporary debug.keystore."
@@ -82,7 +80,9 @@ jobs:
         run: |
           ROOT_DIR=$(find . -maxdepth 3 -name "settings.gradle.kts" -exec dirname {} \; | head -n 1)
           cd "${ROOT_DIR:-.}"
+          [ -f ".env.example" ] || touch .env.example
           if [ -f "./gradlew" ]; then
+            sed -i 's/\r$//' ./gradlew
             chmod +x ./gradlew
             ./gradlew assembleDebug --no-daemon
           else
