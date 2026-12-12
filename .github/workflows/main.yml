@@ -25,18 +25,27 @@ jobs:
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          GOOGLE_SERVICES_JSON_VAR: ${{ vars.GOOGLE_SERVICES_JSON }}
         run: |
           ROOT_DIR=$(find . -maxdepth 3 -name "settings.gradle.kts" -exec dirname {} \; | head -n 1)
           cd "${ROOT_DIR:-.}"
           if [ ! -f "app/google-services.json" ]; then
-            if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            FOUND_GS=$(find . -maxdepth 3 -name "google-services.json" | head -n 1)
+            if [ -n "$FOUND_GS" ]; then
+              cp "$FOUND_GS" app/google-services.json
+              echo "Copied $FOUND_GS to app/google-services.json."
+            elif [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
               echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > app/google-services.json
               echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON_BASE64 secret."
             elif [ -n "$GOOGLE_SERVICES_JSON" ]; then
               printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
               echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON secret."
+            elif [ -n "$GOOGLE_SERVICES_JSON_VAR" ]; then
+              printf '%s' "$GOOGLE_SERVICES_JSON_VAR" > app/google-services.json
+              echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON variable."
             else
-              echo "::error::Missing app/google-services.json! Add your google-services.json content as a GitHub Repository Secret named GOOGLE_SERVICES_JSON (Settings -> Secrets and variables -> Actions), then re-run this workflow."
+              echo "Diagnostics: secret_json=empty, secret_b64=empty, var_json=empty"
+              echo "::error::Missing app/google-services.json! Add your google-services.json content under GitHub -> Settings -> Secrets and variables -> Actions -> Repository secrets -> New repository secret named GOOGLE_SERVICES_JSON, then re-run this workflow."
               exit 1
             fi
           else
