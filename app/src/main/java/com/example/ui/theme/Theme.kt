@@ -17,8 +17,14 @@ import com.example.domain.model.ThemeMode
 @Immutable
 data class SemanticFinanceColors(
     val good: Color,
+    val goodContainer: Color,
+    val onGoodContainer: Color,
     val alert: Color,
+    val alertContainer: Color,
+    val onAlertContainer: Color,
     val warn: Color,
+    val warnContainer: Color,
+    val onWarnContainer: Color,
     val muted: Color,
     val cardBorder: Color,
     val softSurface: Color,
@@ -28,8 +34,14 @@ data class SemanticFinanceColors(
 val LocalSemanticColors = staticCompositionLocalOf {
     SemanticFinanceColors(
         good = EmeraldLight,
+        goodContainer = EmeraldContainerLight,
+        onGoodContainer = OnEmeraldContainerLight,
         alert = CoralLight,
+        alertContainer = CoralContainerLight,
+        onAlertContainer = OnCoralContainerLight,
         warn = AmberLight,
+        warnContainer = AmberContainerLight,
+        onWarnContainer = OnAmberContainerLight,
         muted = LightMuted,
         cardBorder = LightOutline,
         softSurface = LightSurfaceVariant,
@@ -40,12 +52,12 @@ val LocalSemanticColors = staticCompositionLocalOf {
 internal val MeezaniLightColors = lightColorScheme(
     primary = LightPrimary,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFCFF3E6),
-    onPrimaryContainer = Color(0xFF053829),
+    primaryContainer = LightPrimaryContainer,
+    onPrimaryContainer = LightOnPrimaryContainer,
     secondary = LightSecondary,
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFFBEBD0),
-    onSecondaryContainer = Color(0xFF4A2E05),
+    onSecondary = LightOnSecondary,
+    secondaryContainer = LightSecondaryContainer,
+    onSecondaryContainer = LightOnSecondaryContainer,
     tertiary = LightTertiary,
     onTertiary = Color.White,
     tertiaryContainer = Color(0xFFD4ECFA),
@@ -94,10 +106,10 @@ internal val MeezaniDarkColors = darkColorScheme(
 )
 
 private val MeezaniShapes = Shapes(
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(26.dp)
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(24.dp)
 )
 
 @Composable
@@ -116,8 +128,14 @@ fun MeezaniTheme(
     val semanticColors = if (darkTheme) {
         SemanticFinanceColors(
             good = EmeraldDark,
+            goodContainer = EmeraldContainerDark,
+            onGoodContainer = OnEmeraldContainerDark,
             alert = CoralDark,
+            alertContainer = CoralContainerDark,
+            onAlertContainer = OnCoralContainerDark,
             warn = AmberDark,
+            warnContainer = AmberContainerDark,
+            onWarnContainer = OnAmberContainerDark,
             muted = DarkMuted,
             cardBorder = DarkOutline,
             softSurface = DarkSurfaceVariant,
@@ -126,8 +144,14 @@ fun MeezaniTheme(
     } else {
         SemanticFinanceColors(
             good = EmeraldLight,
+            goodContainer = EmeraldContainerLight,
+            onGoodContainer = OnEmeraldContainerLight,
             alert = CoralLight,
+            alertContainer = CoralContainerLight,
+            onAlertContainer = OnCoralContainerLight,
             warn = AmberLight,
+            warnContainer = AmberContainerLight,
+            onWarnContainer = OnAmberContainerLight,
             muted = LightMuted,
             cardBorder = LightOutline,
             softSurface = LightSurfaceVariant,

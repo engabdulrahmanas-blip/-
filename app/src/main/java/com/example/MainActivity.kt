@@ -376,89 +376,111 @@ fun MeezaniAppRoot(
         Scaffold(
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             topBar = {
-                TopAppBar(
-                    title = {
-                        val title = when (currentRoute) {
-                            Routes.PLANS -> "التخطيط والميزانيات"
-                            Routes.DEBTS -> "الديون والسلف"
-                            Routes.HISTORY -> "سجل الحركات"
-                            Routes.SETTINGS -> "الإعدادات"
-                            Routes.ASSISTANT -> "المساعد المالي"
-                            else -> "ميزانيتي الذكية"
-                        }
-                        AnimatedContent(
-                            targetState = title,
-                            transitionSpec = {
-                                (fadeIn(tween(200)) + slideInVertically(tween(200)) { -it / 4 }) togetherWith
-                                    (fadeOut(tween(150)) + slideOutVertically(tween(150)) { it / 4 })
-                            },
-                            label = "topbar_title"
-                        ) { targetTitle ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (currentRoute == Routes.HOME) {
-                                    Image(
-                                        painter = painterResource(R.drawable.meezani_app_icon_1795975178631),
-                                        contentDescription = null,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .size(30.dp)
-                                            .clip(RoundedCornerShape(9.dp))
-                                            .border(
-                                                BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f)),
-                                                RoundedCornerShape(9.dp)
-                                            )
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                }
-                                Text(targetTitle, fontWeight = FontWeight.ExtraBold)
+                Column {
+                    TopAppBar(
+                        title = {
+                            val title = when (currentRoute) {
+                                Routes.PLANS -> "التخطيط والميزانيات"
+                                Routes.DEBTS -> "الديون والسلف"
+                                Routes.HISTORY -> "سجل الحركات"
+                                Routes.SETTINGS -> "الإعدادات"
+                                Routes.ASSISTANT -> "المساعد المالي"
+                                else -> "ميزانيتي الذكية"
                             }
-                        }
-                    },
-                    navigationIcon = {
-                        if (currentRoute == Routes.ASSISTANT) {
-                            IconButton(
-                                onClick = { navController.popBackStack() },
-                                modifier = Modifier.testTag("assistant_back_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "رجوع"
-                                )
-                            }
-                        }
-                    },
-                    actions = {
-                        if (currentRoute != Routes.ASSISTANT) {
-                            FilledTonalButton(
-                                onClick = {
-                                    navController.navigate(Routes.ASSISTANT) {
-                                        launchSingleTop = true
-                                    }
+                            AnimatedContent(
+                                targetState = title,
+                                transitionSpec = {
+                                    (fadeIn(tween(180)) + slideInVertically(tween(180)) { -it / 4 }) togetherWith
+                                        (fadeOut(tween(140)) + slideOutVertically(tween(140)) { it / 4 })
                                 },
-                                modifier = Modifier
-                                    .padding(end = 8.dp)
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("topbar_assistant_button"),
-                                shape = RoundedCornerShape(14.dp),
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.AutoAwesome,
-                                    contentDescription = "استشر المساعد المالي",
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("المساعد", fontWeight = FontWeight.Bold)
+                                label = "topbar_title"
+                            ) { targetTitle ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (currentRoute != Routes.ASSISTANT) {
+                                        Image(
+                                            painter = painterResource(R.drawable.meezani_app_icon_1795975178631),
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .size(36.dp)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .border(
+                                                    BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                                    RoundedCornerShape(12.dp)
+                                                )
+                                        )
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                    }
+                                    Column {
+                                        Text(
+                                            text = targetTitle,
+                                            style = MaterialTheme.typography.titleLarge,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        if (currentRoute == Routes.ASSISTANT) {
+                                            Text(
+                                                text = "تحليل فوري لـ 3 عملات",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    }
+                                }
                             }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background
+                        },
+                        navigationIcon = {
+                            if (currentRoute == Routes.ASSISTANT) {
+                                IconButton(
+                                    onClick = { navController.popBackStack() },
+                                    modifier = Modifier.testTag("assistant_back_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = "رجوع"
+                                    )
+                                }
+                            }
+                        },
+                        actions = {
+                            if (currentRoute != Routes.ASSISTANT) {
+                                FilledTonalButton(
+                                    onClick = {
+                                        navController.navigate(Routes.ASSISTANT) {
+                                            launchSingleTop = true
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .padding(end = 10.dp)
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("topbar_assistant_button"),
+                                    shape = RoundedCornerShape(50),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                    colors = ButtonDefaults.filledTonalButtonColors(
+                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.AutoAwesome,
+                                        contentDescription = "استشر المساعد المالي",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Text(
+                                        text = "المساعد",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.background
+                        )
                     )
-                )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f))
+                }
             },
             bottomBar = {
                 AnimatedVisibility(
@@ -513,8 +535,10 @@ fun MeezaniAppRoot(
                 ) {
                     FloatingActionButton(
                         onClick = { showAddSheet = true },
-                        modifier = Modifier.testTag("fab_add_transaction"),
-                        shape = RoundedCornerShape(18.dp),
+                        modifier = Modifier
+                            .size(56.dp)
+                            .testTag("fab_add_transaction"),
+                        shape = CircleShape,
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
                     ) {

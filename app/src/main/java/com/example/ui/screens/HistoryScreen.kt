@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,10 +25,13 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CurrencyExchange
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -42,13 +49,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.domain.engine.FinanceEngine
 import com.example.domain.model.CurrencyCode
 import com.example.domain.model.TransactionItem
 import com.example.domain.model.TransactionType
 import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.LtrNumberText
 import com.example.ui.components.MeezaniCard
 import com.example.ui.components.SelectablePillChip
 import com.example.ui.components.StatusPill
@@ -56,6 +68,7 @@ import com.example.ui.components.TransactionRow
 import com.example.ui.theme.LocalSemanticColors
 import com.example.ui.viewmodel.HistoryTypeFilter
 import com.example.ui.viewmodel.MeezaniUiState
+import java.time.LocalDate
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -120,16 +133,33 @@ fun HistoryScreen(
         }
     }
 
-    val sumExp = filtered.filter { it.type == TransactionType.EXPENSE }.sumOf { FinanceEngine.txUsd(it, settings) }
-    val sumInc = filtered.filter { it.type == TransactionType.INCOME }.sumOf { FinanceEngine.txUsd(it, settings) }
+    val groupedByDate = remember(filtered) {
+        val map = LinkedHashMap<String, MutableList<TransactionItem>>()
+        filtered.forEach { tx ->
+            map.getOrPut(tx.date) { mutableListOf() }.add(tx)
+        }
+        map.entries.map { it.key to it.value.toList() }
+    }
+
+    val todayStr = remember { FinanceEngine.todayStr() }
+    val yesterdayStr = remember { LocalDate.now().minusDays(1).toString() }
+
+    val sumExp = remember(filtered, settings) {
+        filtered.filter { it.type == TransactionType.EXPENSE }.sumOf { FinanceEngine.txUsd(it, settings) }
+    }
+    val sumInc = remember(filtered, settings) {
+        filtered.filter { it.type == TransactionType.INCOME }.sumOf { FinanceEngine.txUsd(it, settings) }
+    }
+    val netPeriodUsd = sumInc - sumExp
 
     var catMenuExpanded by remember { mutableStateOf(false) }
     var curMenuExpanded by remember { mutableStateOf(false) }
 
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 104.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 108.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // Stitch Full-Pill Search Bar
         item {
             OutlinedTextField(
                 value = uiState.historyQuery,
@@ -138,29 +168,44 @@ fun HistoryScreen(
                     .fillMaxWidth()
                     .testTag("history_search_input"),
                 leadingIcon = {
-                    Icon(Icons.Outlined.Search, contentDescription = "بحث")
+                    Icon(
+                        imageVector = Icons.Outlined.Search,
+                        contentDescription = "بحث",
+                        tint = sem.muted
+                    )
                 },
                 trailingIcon = {
                     if (uiState.historyQuery.isNotEmpty()) {
-                        IconButton(onClick = { onQueryChange("") }) {
+                        IconButton(
+                            onClick = { onQueryChange("") },
+                            modifier = Modifier.minimumInteractiveComponentSize()
+                        ) {
                             Icon(Icons.Rounded.Close, contentDescription = "مسح البحث")
                         }
                     }
                 },
-                placeholder = { Text("ابحث في الملاحظات أو الفئات") },
+                placeholder = {
+                    Text(
+                        text = "ابحث في الحركات أو الفئات أو الملاحظات...",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = sem.muted
+                    )
+                },
                 singleLine = true,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(50),
                 colors = OutlinedTextFieldDefaults.colors(
                     unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                     focusedContainerColor = MaterialTheme.colorScheme.surface,
-                    unfocusedBorderColor = sem.cardBorder
+                    unfocusedBorderColor = sem.cardBorder,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary
                 )
             )
         }
 
+        // Scrollable Type Filter Pills
         item {
             LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(HistoryTypeFilter.entries) { f ->
                     SelectablePillChip(
@@ -186,26 +231,61 @@ fun HistoryScreen(
             }
         }
 
+        // Compact Dropdown Pill Filters (Category & Currency)
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Box(modifier = Modifier.weight(1f)) {
-                    OutlinedButton(
-                        onClick = { catMenuExpanded = true },
+                    val isCatActive = uiState.historyCategoryFilter.isNotBlank()
+                    Surface(
                         modifier = Modifier
                             .fillMaxWidth()
                             .minimumInteractiveComponentSize()
+                            .clip(RoundedCornerShape(50))
+                            .clickable { catMenuExpanded = true }
                             .testTag("history_category_filter"),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Icon(Icons.Rounded.Category, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = uiState.historyCategoryFilter.ifBlank { "كل الفئات" },
-                            style = MaterialTheme.typography.bodySmall
+                        shape = RoundedCornerShape(50),
+                        color = if (isCatActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(
+                            1.dp,
+                            if (isCatActive) MaterialTheme.colorScheme.primary else sem.cardBorder
                         )
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Category,
+                                    contentDescription = null,
+                                    tint = if (isCatActive) MaterialTheme.colorScheme.primary else sem.muted,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = uiState.historyCategoryFilter.ifBlank { "كل الفئات" },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (isCatActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Rounded.KeyboardArrowDown,
+                                contentDescription = "اختيار الفئة",
+                                tint = sem.muted,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                     DropdownMenu(
                         expanded = catMenuExpanded,
@@ -231,20 +311,54 @@ fun HistoryScreen(
                 }
 
                 Box(modifier = Modifier.weight(1f)) {
-                    OutlinedButton(
-                        onClick = { curMenuExpanded = true },
+                    val isCurActive = uiState.historyCurrencyFilter != null
+                    Surface(
                         modifier = Modifier
                             .fillMaxWidth()
                             .minimumInteractiveComponentSize()
+                            .clip(RoundedCornerShape(50))
+                            .clickable { curMenuExpanded = true }
                             .testTag("history_currency_filter"),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Icon(Icons.Rounded.CurrencyExchange, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = uiState.historyCurrencyFilter?.arabicName ?: "كل العملات",
-                            style = MaterialTheme.typography.bodySmall
+                        shape = RoundedCornerShape(50),
+                        color = if (isCurActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(
+                            1.dp,
+                            if (isCurActive) MaterialTheme.colorScheme.primary else sem.cardBorder
                         )
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CurrencyExchange,
+                                    contentDescription = null,
+                                    tint = if (isCurActive) MaterialTheme.colorScheme.primary else sem.muted,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = uiState.historyCurrencyFilter?.arabicName ?: "كل العملات",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (isCurActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Rounded.KeyboardArrowDown,
+                                contentDescription = "اختيار العملة",
+                                tint = sem.muted,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                     DropdownMenu(
                         expanded = curMenuExpanded,
@@ -271,83 +385,152 @@ fun HistoryScreen(
             }
         }
 
+        // Stitch Net Period Summary & Share/CSV Action Card
         item {
-            MeezaniCard(contentPadding = 12.dp) {
+            MeezaniCard(contentPadding = 16.dp) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "صافي الفترة (${filtered.size} حركة)",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = sem.muted
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        val signPrefix = if (netPeriodUsd > 0.005) "+" else if (netPeriodUsd < -0.005) "-" else ""
+                        LtrNumberText(
+                            text = signPrefix + FinanceEngine.formatDisplayFromUsd(kotlin.math.abs(netPeriodUsd), settings),
+                            color = if (netPeriodUsd >= 0) sem.good else sem.alert,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
                     FlowRow(
-                        modifier = Modifier.weight(1f),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        StatusPill(
-                            text = "${filtered.size} حركة",
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        if (sumExp > 0) {
-                            StatusPill(
-                                text = "مصاريف ${FinanceEngine.formatDisplayFromUsd(sumExp, settings)}",
-                                color = sem.alert
-                            )
-                        }
                         if (sumInc > 0) {
                             StatusPill(
-                                text = "وارد ${FinanceEngine.formatDisplayFromUsd(sumInc, settings)}",
-                                color = sem.good
+                                text = "+ ${FinanceEngine.formatDisplayFromUsd(sumInc, settings)}",
+                                color = sem.onGoodContainer,
+                                containerColor = sem.goodContainer
+                            )
+                        }
+                        if (sumExp > 0) {
+                            StatusPill(
+                                text = "- ${FinanceEngine.formatDisplayFromUsd(sumExp, settings)}",
+                                color = sem.onAlertContainer,
+                                containerColor = sem.alertContainer
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        IconButton(
-                            onClick = onShareMonthlyReport,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("history_share_report_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Share,
-                                contentDescription = "مشاركة التقرير الشهري"
-                            )
-                        }
-                        OutlinedButton(
-                            onClick = onExportCsvClick,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("history_export_csv_button"),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                        ) {
-                            Icon(Icons.Outlined.Download, contentDescription = "تصدير CSV", modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("CSV", style = MaterialTheme.typography.labelMedium)
-                        }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+                HorizontalDivider(color = sem.cardBorder.copy(alpha = 0.7f))
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    FilledTonalButton(
+                        onClick = onShareMonthlyReport,
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .testTag("history_share_report_button"),
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        ),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Share,
+                            contentDescription = "مشاركة التقرير الشهري",
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("مشاركة التقرير", style = MaterialTheme.typography.labelMedium)
+                    }
+                    OutlinedButton(
+                        onClick = onExportCsvClick,
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .testTag("history_export_csv_button"),
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, sem.cardBorder),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Download,
+                            contentDescription = "تصدير CSV",
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("تصدير CSV", style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
         }
 
-        item {
-            if (filtered.isEmpty()) {
+        // Date-Grouped Transactions
+        if (groupedByDate.isEmpty()) {
+            item {
                 EmptyStateCard(
                     icon = Icons.Rounded.SearchOff,
                     title = "لا نتائج مطابقة",
                     subtitle = "جرّب تغيير كلمة البحث أو تصفية الفئة والعملة."
                 )
-            } else {
-                MeezaniCard {
-                    filtered.forEachIndexed { idx, tx ->
-                        TransactionRow(
-                            tx = tx,
-                            onEdit = { onEditTransaction(tx) },
-                            onUndo = { onUndoTransaction(tx.id) },
-                            onQuickCategory = { onQuickCategory(tx) }
+            }
+        } else {
+            items(groupedByDate, key = { (date, _) -> "day_$date" }) { (date, dayTxs) ->
+                val dateHeader = when (date) {
+                    todayStr -> "اليوم · $date"
+                    yesterdayStr -> "أمس · $date"
+                    else -> date
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = dateHeader,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = sem.muted,
+                            fontWeight = FontWeight.SemiBold
                         )
-                        if (idx < filtered.lastIndex) {
-                            HorizontalDivider(color = sem.cardBorder.copy(alpha = 0.65f))
+                        Text(
+                            text = "${dayTxs.size} حركات",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = sem.muted
+                        )
+                    }
+                    MeezaniCard(contentPadding = 0.dp) {
+                        dayTxs.forEachIndexed { idx, tx ->
+                            TransactionRow(
+                                tx = tx,
+                                onEdit = { onEditTransaction(tx) },
+                                onUndo = { onUndoTransaction(tx.id) },
+                                onQuickCategory = { onQuickCategory(tx) },
+                                modifier = Modifier.padding(horizontal = 14.dp)
+                            )
+                            if (idx < dayTxs.lastIndex) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 14.dp),
+                                    color = sem.cardBorder.copy(alpha = 0.65f)
+                                )
+                            }
                         }
                     }
                 }

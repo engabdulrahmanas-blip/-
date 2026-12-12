@@ -1,0 +1,291 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ميزانيتي الذكية — المساعد المالي</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0E7C5B',
+        'on-primary': '#FFFFFF',
+        'primary-deep': '#00513A',
+        'primary-container': '#E3F5ED',
+        'on-primary-container': '#003827',
+        'secondary': '#D99B26',
+        'on-secondary': '#281900',
+        'secondary-container': '#FFEEDA',
+        'on-secondary-container': '#432C00',
+        'surface': '#F7F8F5',
+        'surface-card': '#FFFFFF',
+        'surface-container': '#EFF3F0',
+        'on-surface': '#12201B',
+        'on-surface-muted': '#64746E',
+        'outline-subtle': '#E6EBE8',
+        'safe': '#00885D',
+        'on-safe': '#060606',
+        'safe-container': '#E3F5ED',
+        'on-safe-container': '#003824',
+        'warning': '#CA8100',
+        'on-warning': '#2A2A2A',
+        'warning-container': '#FFEEDE',
+        'on-warning-container': '#472A00',
+        'danger': '#DD3739',
+        'on-danger': '#060606',
+        'danger-container': '#FFEDEB',
+        'on-danger-container': '#68000A',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'md': '14px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '26px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"Cairo"', 'sans-serif'],
+        'headline': ['"Cairo"', 'sans-serif'],
+        'title': ['"Cairo"', 'sans-serif'],
+        'body': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'label': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'numeric': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '38px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', fontWeight: '700' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '30px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '26px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', fontWeight: '500' }],
+        'numeric-xl': ['36px', { lineHeight: '42px', fontWeight: '700' }],
+        'numeric-xl-mobile': ['32px', { lineHeight: '38px', fontWeight: '700' }],
+        'numeric-lg': ['20px', { lineHeight: '26px', fontWeight: '700' }],
+        'numeric-md': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+        'numeric-sm': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-container selection:text-on-primary-container">
+
+  <div class="min-h-[884px] max-w-md mx-auto bg-surface flex flex-col relative overflow-x-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Header (Task Flow: Back + Title + AI Status) -->
+    <header class="sticky top-0 z-20 bg-surface/95 border-b border-outline-subtle/60 px-lg py-md flex items-center justify-between gap-md">
+      <div class="flex items-center gap-sm">
+        <a href="../home-dashboard/HomeDashboard.html" aria-label="العودة إلى الرئيسية" class="w-10 h-10 rounded-full bg-surface-card border border-outline-subtle text-on-surface inline-flex items-center justify-center hover:bg-surface-container transition-colors duration-state-change">
+          <span class="material-symbols-rounded text-title-lg" aria-hidden="true">arrow_forward</span>
+        </a>
+        <div class="flex items-center gap-sm">
+          <span class="w-9 h-9 rounded-md bg-primary-container text-primary inline-flex items-center justify-center">
+            <span class="material-symbols-rounded text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">auto_awesome</span>
+          </span>
+          <div class="flex flex-col">
+            <h1 class="font-headline text-title-lg text-on-surface leading-tight" data-design-text-token="title-lg">المساعد المالي</h1>
+            <span class="font-body text-body-sm text-primary" data-design-text-token="body-sm">تحليل فوري لـ 3 عملات</span>
+          </div>
+        </div>
+      </div>
+
+      <span class="px-md py-xs rounded-full bg-safe-container text-on-safe-container font-label text-label-sm" data-design-text-token="label-sm">متصل</span>
+    </header>
+
+    <!-- Main Chat & Insights Area -->
+    <main class="flex-1 min-w-0 px-lg pt-lg pb-28 flex flex-col gap-lg">
+
+      <!-- Top Smart AI Insights Card -->
+      <section aria-label="ملخص الرؤى الذكية">
+        <article class="bg-surface-card border border-outline-subtle rounded-xl p-lg flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm">
+              <span class="w-8 h-8 rounded-md bg-secondary-container text-on-secondary-container inline-flex items-center justify-center">
+                <span class="material-symbols-rounded text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">tips_and_updates</span>
+              </span>
+              <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">رؤى اليوم الذكية</h2>
+            </div>
+            <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">محدّث الآن</span>
+          </div>
+
+          <ul class="flex flex-col gap-sm">
+            <li class="flex items-center gap-sm p-md rounded-lg bg-surface border border-outline-subtle/70">
+              <span class="w-6 h-6 rounded-sm bg-safe-container text-primary inline-flex items-center justify-center shrink-0">
+                <span class="material-symbols-rounded text-label-lg" aria-hidden="true">check_circle</span>
+              </span>
+              <p class="font-body text-body-sm text-on-surface leading-relaxed" data-design-text-token="body-sm">
+                وتيرة صرفك اليومية مستقرة عند <span class="font-numeric text-numeric-sm text-primary tabular-nums" dir="ltr">$34.50</span>، وبوتيرة الشهر الحالي ستوفّر <span class="font-numeric text-numeric-sm text-primary tabular-nums" dir="ltr">$195</span> إضافية.
+              </p>
+            </li>
+            <li class="flex items-center gap-sm p-md rounded-lg bg-warning-container/40 border border-outline-subtle/70">
+              <span class="w-6 h-6 rounded-sm bg-warning-container text-on-warning-container inline-flex items-center justify-center shrink-0">
+                <span class="material-symbols-rounded text-label-lg" aria-hidden="true">warning</span>
+              </span>
+              <p class="font-body text-body-sm text-on-surface leading-relaxed" data-design-text-token="body-sm">
+                بند التسوق والترفيه تجاوز الحد بـ <span class="font-numeric text-numeric-sm text-on-danger-container tabular-nums" dir="ltr">$18.00</span>؛ يفضّل ترحيل المشتريات غير الضرورية للشهر القادم.
+              </p>
+            </li>
+          </ul>
+        </article>
+      </section>
+
+      <!-- Quick Question Suggestion Chips -->
+      <section aria-label="أسئلة سريعة مقترحة" class="flex flex-col gap-sm">
+        <span class="font-label text-label-md text-on-surface-muted px-xs" data-design-text-token="label-md">اسألني بسرعة</span>
+        <div class="flex items-center gap-sm overflow-x-auto no-scrollbar pb-xs">
+          <button type="button" class="suggestion-chip shrink-0 inline-flex items-center gap-xs px-md py-sm rounded-full bg-surface-card text-on-surface border border-outline-subtle font-label text-label-md hover:bg-primary-container hover:text-on-primary-container hover:border-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-label-lg text-primary" aria-hidden="true">account_balance</span>
+            <span data-design-text-token="label-md">كيف وضعي المالي؟</span>
+          </button>
+          <button type="button" class="suggestion-chip shrink-0 inline-flex items-center gap-xs px-md py-sm rounded-full bg-surface-card text-on-surface border border-outline-subtle font-label text-label-md hover:bg-primary-container hover:text-on-primary-container hover:border-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-label-lg text-primary" aria-hidden="true">pie_chart</span>
+            <span data-design-text-token="label-md">وين عم تروح مصاريفي؟</span>
+          </button>
+          <button type="button" class="suggestion-chip shrink-0 inline-flex items-center gap-xs px-md py-sm rounded-full bg-surface-card text-on-surface border border-outline-subtle font-label text-label-md hover:bg-primary-container hover:text-on-primary-container hover:border-primary transition-colors duration-state-change">
+            <span class="material-symbols-rounded text-label-lg text-secondary" aria-hidden="true">laptop_mac</span>
+            <span data-design-text-token="label-md">بقدر اشتري لابتوب هالشهر؟</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Chat Thread -->
+      <section id="chat-thread" aria-label="المحادثة" class="flex flex-col gap-md">
+
+        <!-- User Message Bubble -->
+        <div class="flex justify-start">
+          <div class="max-w-[82%] rounded-xl rounded-tr-sm bg-primary text-on-primary px-lg py-md">
+            <p class="font-body text-body-md leading-relaxed" data-design-text-token="body-md">وين عم تروح مصاريفي هالشهر؟</p>
+          </div>
+        </div>
+
+        <!-- Assistant Reply Bubble with Action Buttons -->
+        <div class="flex justify-end">
+          <article class="max-w-[92%] bg-surface-card border border-outline-subtle rounded-xl rounded-tl-sm p-lg flex flex-col gap-md">
+            <div class="flex items-center gap-xs">
+              <span class="material-symbols-rounded text-label-lg text-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">auto_awesome</span>
+              <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">تحليل المصاريف</span>
+            </div>
+            <p class="font-body text-body-md text-on-surface leading-relaxed" data-design-text-token="body-md">
+              أكبر بند إنفاق هذا الشهر هو <strong>الطعام والبقالة</strong> بنسبة <span class="font-numeric text-numeric-sm tabular-nums" dir="ltr">36%</span> (<span class="font-numeric text-numeric-sm tabular-nums" dir="ltr">$385</span>)، يليه <strong>الفواتير والخدمات</strong> (<span class="font-numeric text-numeric-sm tabular-nums" dir="ltr">$280</span>). إجمالي صرفك أقل من الشهر الماضي بـ <span class="font-numeric text-numeric-sm text-primary tabular-nums" dir="ltr">12%</span>.
+            </p>
+            <div class="flex flex-wrap items-center gap-sm pt-xs">
+              <a href="../budget-summary/BudgetSummary.html" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-primary-container text-on-primary-container border border-outline-subtle font-label text-label-sm hover:bg-surface-container transition-colors duration-state-change">
+                <span class="material-symbols-rounded text-label-md text-primary" aria-hidden="true">donut_small</span>
+                <span data-design-text-token="label-sm">عرض تفاصيل الفئات</span>
+              </a>
+              <a href="../planning-budgets/PlanningBudgets.html" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface text-on-surface border border-outline-subtle font-label text-label-sm hover:bg-surface-container transition-colors duration-state-change">
+                <span class="material-symbols-rounded text-label-md text-on-surface-muted" aria-hidden="true">tune</span>
+                <span data-design-text-token="label-sm">تعديل الميزانية</span>
+              </a>
+            </div>
+          </article>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- Sticky Bottom Chat Input Bar -->
+    <footer class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-20 bg-surface-card border-t border-outline-subtle px-lg py-md">
+      <form id="chat-form" class="flex items-center gap-sm">
+        <label class="flex-1 flex items-center gap-sm bg-surface border border-outline-subtle rounded-full px-lg py-sm focus-within:border-primary focus-within:ring-1 focus-within:ring-primary transition-colors duration-state-change">
+          <input id="chat-input" type="text" placeholder="اسأل المساعد عن ميزانيتك أو عملاتك..." class="w-full bg-transparent border-0 p-0 font-body text-body-md text-on-surface placeholder:text-on-surface-muted focus:ring-0">
+        </label>
+        <button type="submit" aria-label="إرسال السؤال" class="shrink-0 w-11 h-11 rounded-full bg-primary text-on-primary inline-flex items-center justify-center hover:bg-primary-deep transition-colors duration-state-change active:scale-95">
+          <span class="material-symbols-rounded text-title-lg" aria-hidden="true">send</span>
+        </button>
+      </form>
+    </footer>
+
+  </div>
+
+  <script>
+    const chatThread = document.getElementById('chat-thread');
+    const chatForm = document.getElementById('chat-form');
+    const chatInput = document.getElementById('chat-input');
+    const suggestionChips = document.querySelectorAll('.suggestion-chip');
+
+    function appendMessage(text, isUser) {
+      const wrapper = document.createElement('div');
+      wrapper.className = isUser ? 'flex justify-start' : 'flex justify-end';
+      if (isUser) {
+        wrapper.innerHTML = `<div class="max-w-[82%] rounded-xl rounded-tr-sm bg-primary text-on-primary px-lg py-md"><p class="font-body text-body-md leading-relaxed" data-design-text-token="body-md">${text}</p></div>`;
+      } else {
+        wrapper.innerHTML = `<article class="max-w-[92%] bg-surface-card border border-outline-subtle rounded-xl rounded-tl-sm p-lg flex flex-col gap-sm"><div class="flex items-center gap-xs"><span class="material-symbols-rounded text-label-lg text-primary" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">auto_awesome</span><span class="font-label text-label-sm text-primary">المساعد المالي</span></div><p class="font-body text-body-md text-on-surface leading-relaxed">${text}</p></article>`;
+      }
+      chatThread.appendChild(wrapper);
+    }
+
+    suggestionChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const q = chip.innerText.trim();
+        appendMessage(q, true);
+        setTimeout(() => {
+          appendMessage('بناءً على رصيدك المتبقي ($777) والسيولة المتاحة ($1,130.50)، وضعك المالي متوازن جداً مع بقاء 14 يوماً لنهاية الشهر.', false);
+        }, 250);
+      });
+    });
+
+    chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = chatInput.value.trim();
+      if (!val) return;
+      appendMessage(val, true);
+      chatInput.value = '';
+      setTimeout(() => {
+        appendMessage('تم تحليل سؤالك بناءً على محافظ USD و TRY و SYP: حدك اليومي الآمن هو $34.50 دون المساس بالمخبأ.', false);
+      }, 250);
+    });
+  </script>
+
+
+</body></html>

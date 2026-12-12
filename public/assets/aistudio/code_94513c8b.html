@@ -1,0 +1,432 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ميزانيتي الذكية — ملخص الميزانية</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0E7C5B',
+        'on-primary': '#FFFFFF',
+        'primary-deep': '#00513A',
+        'primary-container': '#E3F5ED',
+        'on-primary-container': '#003827',
+        'secondary': '#D99B26',
+        'on-secondary': '#281900',
+        'secondary-container': '#FFEEDA',
+        'on-secondary-container': '#432C00',
+        'surface': '#F7F8F5',
+        'surface-card': '#FFFFFF',
+        'surface-container': '#EFF3F0',
+        'on-surface': '#12201B',
+        'on-surface-muted': '#64746E',
+        'outline-subtle': '#E6EBE8',
+        'safe': '#00885D',
+        'on-safe': '#060606',
+        'safe-container': '#E3F5ED',
+        'on-safe-container': '#003824',
+        'warning': '#CA8100',
+        'on-warning': '#2A2A2A',
+        'warning-container': '#FFEEDE',
+        'on-warning-container': '#472A00',
+        'danger': '#DD3739',
+        'on-danger': '#060606',
+        'danger-container': '#FFEDEB',
+        'on-danger-container': '#68000A',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'md': '14px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '26px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"Cairo"', 'sans-serif'],
+        'headline': ['"Cairo"', 'sans-serif'],
+        'title': ['"Cairo"', 'sans-serif'],
+        'body': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'label': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'numeric': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '38px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', fontWeight: '700' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '30px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '26px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', fontWeight: '500' }],
+        'numeric-xl': ['36px', { lineHeight: '42px', fontWeight: '700' }],
+        'numeric-xl-mobile': ['32px', { lineHeight: '38px', fontWeight: '700' }],
+        'numeric-lg': ['20px', { lineHeight: '26px', fontWeight: '700' }],
+        'numeric-md': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+        'numeric-sm': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-container selection:text-on-primary-container">
+
+  <div class="min-h-[884px] max-w-md mx-auto bg-surface flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- 1. Minimal Top Bar (Shell Parity) -->
+    <header class="sticky top-0 z-20 bg-surface/95 border-b border-outline-subtle/60 px-lg py-md flex items-center justify-between gap-md">
+      <div class="flex items-center gap-sm">
+        <div class="w-10 h-10 rounded-md bg-primary text-on-primary inline-flex items-center justify-center relative overflow-hidden">
+          <span class="material-symbols-rounded text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">account_balance_wallet</span>
+        </div>
+        <div class="flex flex-col">
+          <h1 class="font-headline text-title-lg text-on-surface leading-tight" data-design-text-token="title-lg">ميزانيتي الذكية</h1>
+        </div>
+      </div>
+
+      <!-- COMPONENT: button-with-icon -->
+      <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-xs px-md py-sm rounded-full bg-primary-container text-on-primary-container border border-outline-subtle font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <span class="material-symbols-rounded text-title-md text-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">auto_awesome</span>
+        <span data-design-text-token="label-md">المساعد</span>
+      </button>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 px-lg pt-lg pb-32 flex flex-col gap-lg">
+
+      <!-- 2. Segmented View Switcher (Active: ملخص الميزانية) -->
+      <!-- COMPONENT: tabs-horizontal -->
+      <section aria-label="تبديل العرض" data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+        <div role="tablist" aria-label="نمط العرض" class="grid grid-cols-2 p-xs rounded-full bg-surface border border-outline-subtle">
+          <a href="../home-dashboard/HomeDashboard.html" role="tab" id="tab-full" aria-selected="false" tabindex="-1" class="py-sm px-md rounded-full text-on-surface-muted font-label text-label-lg border border-transparent text-center transition-colors duration-state-change hover:text-on-surface">
+            <span data-design-text-token="label-lg">العرض الشامل</span>
+          </a>
+          <button role="tab" id="tab-summary" aria-selected="true" tabindex="0" class="py-sm px-md rounded-full bg-surface-card text-on-surface font-label text-label-lg border border-outline-subtle transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">ملخص الميزانية</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. Calm Hero Card: الرصيد المتبقي لهذا الشهر -->
+      <section aria-label="الرصيد المتبقي لهذا الشهر">
+        <article class="relative overflow-hidden rounded-2xl p-xl text-on-primary bg-gradient-to-bl from-primary via-primary to-primary-deep" style="background-image: radial-gradient(circle at 12% 18%, rgba(217, 155, 38, 0.22) 0%, rgba(217, 155, 38, 0) 48%), linear-gradient(225deg, #0E7C5B 0%, #00513A 100%);">
+          <div class="flex items-center justify-between gap-sm mb-sm">
+            <span class="font-body text-body-sm text-on-primary/90" data-design-text-token="body-sm">الرصيد المتبقي لهذا الشهر</span>
+            <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-primary-deep/80 border border-on-primary/20 font-label text-label-sm text-on-primary" data-design-text-token="label-sm">
+              <span class="material-symbols-rounded text-label-md text-secondary-container" aria-hidden="true">schedule</span>
+              <span>14 يوم متبقي</span>
+            </span>
+          </div>
+
+          <div class="flex items-baseline justify-between gap-sm mb-lg">
+            <p class="font-numeric text-numeric-xl-mobile text-on-primary tabular-nums tracking-tight" dir="ltr" data-design-text-token="numeric-xl-mobile">$777.00</p>
+            <span class="px-md py-xs rounded-full bg-on-primary/15 border border-on-primary/20 font-label text-label-sm text-on-primary" data-design-text-token="label-sm">42٪ متاح</span>
+          </div>
+
+          <!-- Clean Progress Bar -->
+          <div class="flex flex-col gap-xs">
+            <div class="w-full h-2.5 rounded-full bg-on-primary/20 overflow-hidden" role="progressbar" aria-valuenow="58" aria-valuemin="0" aria-valuemax="100" aria-label="نسبة المصروف من ميزانية الشهر">
+              <div class="h-full rounded-full bg-secondary" style="width: 58%;"></div>
+            </div>
+            <div class="flex items-center justify-between gap-sm pt-xs">
+              <span class="font-body text-body-sm text-on-primary/85 flex items-center gap-xs">
+                <span data-design-text-token="body-sm">المصروف:</span>
+                <span class="font-numeric text-numeric-sm text-on-primary tabular-nums" dir="ltr" data-design-text-token="numeric-sm">$1,073</span>
+              </span>
+              <span class="font-body text-body-sm text-on-primary/85 flex items-center gap-xs">
+                <span data-design-text-token="body-sm">الميزانية:</span>
+                <span class="font-numeric text-numeric-sm text-on-primary tabular-nums" dir="ltr" data-design-text-token="numeric-sm">$1,850</span>
+              </span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- 4. Four Compact Stat Cards (السيولة، المصروف، آمن يومياً، الادخار) -->
+      <section aria-label="ملخص المؤشرات" class="grid grid-cols-2 gap-md items-stretch">
+        <!-- السيولة -->
+        <!-- COMPONENT: card-outlined -->
+        <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full bg-surface-card border border-outline-subtle rounded-xl p-lg flex flex-col justify-between gap-sm">
+          <div class="flex items-center gap-sm">
+            <span class="w-9 h-9 rounded-md bg-safe-container text-primary inline-flex items-center justify-center shrink-0">
+              <span class="material-symbols-rounded text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">payments</span>
+            </span>
+            <h2 class="font-body text-title-md text-on-surface" data-design-text-token="title-md">السيولة</h2>
+          </div>
+          <p class="font-numeric text-numeric-lg text-on-surface tabular-nums text-right" dir="ltr" data-design-text-token="numeric-lg">$1,130.50</p>
+        </article>
+
+        <!-- المصروف -->
+        <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full bg-surface-card border border-outline-subtle rounded-xl p-lg flex flex-col justify-between gap-sm">
+          <div class="flex items-center gap-sm">
+            <span class="w-9 h-9 rounded-md bg-surface-container text-on-surface-muted inline-flex items-center justify-center shrink-0">
+              <span class="material-symbols-rounded text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">receipt_long</span>
+            </span>
+            <h2 class="font-body text-title-md text-on-surface" data-design-text-token="title-md">المصروف</h2>
+          </div>
+          <p class="font-numeric text-numeric-lg text-on-surface tabular-nums text-right" dir="ltr" data-design-text-token="numeric-lg">$1,073.00</p>
+        </article>
+
+        <!-- آمن يومياً -->
+        <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full bg-surface-card border border-outline-subtle rounded-xl p-lg flex flex-col justify-between gap-sm">
+          <div class="flex items-center gap-sm">
+            <span class="w-9 h-9 rounded-md bg-safe-container text-primary inline-flex items-center justify-center shrink-0">
+              <span class="material-symbols-rounded text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified_user</span>
+            </span>
+            <h2 class="font-body text-title-md text-on-surface" data-design-text-token="title-md">آمن يومياً</h2>
+          </div>
+          <p class="font-numeric text-numeric-lg text-primary tabular-nums text-right" dir="ltr" data-design-text-token="numeric-lg">$34.50</p>
+        </article>
+
+        <!-- الادخار -->
+        <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full bg-surface-card border border-outline-subtle rounded-xl p-lg flex flex-col justify-between gap-sm">
+          <div class="flex items-center gap-sm">
+            <span class="w-9 h-9 rounded-md bg-secondary-container text-on-secondary-container inline-flex items-center justify-center shrink-0">
+              <span class="material-symbols-rounded text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">savings</span>
+            </span>
+            <h2 class="font-body text-title-md text-on-surface" data-design-text-token="title-md">الادخار</h2>
+          </div>
+          <p class="font-numeric text-numeric-lg text-on-surface tabular-nums text-right" dir="ltr" data-design-text-token="numeric-lg">$1,350.00</p>
+        </article>
+      </section>
+
+      <!-- 5. Category Budget Remaining Cards -->
+      <section aria-label="ميزانية الفئات" class="flex flex-col gap-md">
+        <div class="flex items-center justify-between gap-sm px-xs">
+          <h2 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">المتبقي حسب الفئة</h2>
+          <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">5 فئات نشطة</span>
+        </div>
+
+        <!-- Category 1: Food & Groceries (Warning - Amber) -->
+        <article class="bg-surface-card border border-outline-subtle rounded-xl p-lg flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm">
+              <span class="w-10 h-10 rounded-md bg-warning-container text-on-warning-container inline-flex items-center justify-center shrink-0">
+                <span class="material-symbols-rounded text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">restaurant</span>
+              </span>
+              <div class="flex flex-col">
+                <h3 class="font-body text-title-md text-on-surface" data-design-text-token="title-md">الطعام والبقالة</h3>
+                <span class="font-body text-body-sm text-on-surface-muted flex items-center gap-xs">
+                  <span data-design-text-token="body-sm">المصروف</span>
+                  <span class="font-numeric text-numeric-sm tabular-nums" dir="ltr" data-design-text-token="numeric-sm">$385 / $500</span>
+                </span>
+              </div>
+            </div>
+            <div class="flex flex-col items-end gap-xs">
+              <span class="font-numeric text-numeric-md text-on-surface tabular-nums" dir="ltr" data-design-text-token="numeric-md">$115.00</span>
+              <span class="px-sm py-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">متبقي 23٪</span>
+            </div>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden" role="progressbar" aria-valuenow="77" aria-valuemin="0" aria-valuemax="100" aria-label="ميزانية الطعام والبقالة">
+            <div class="h-full rounded-full bg-warning" style="width: 77%;"></div>
+          </div>
+        </article>
+
+        <!-- Category 2: Bills & Utilities (Safe - Emerald) -->
+        <article class="bg-surface-card border border-outline-subtle rounded-xl p-lg flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm">
+              <span class="w-10 h-10 rounded-md bg-safe-container text-on-safe-container inline-flex items-center justify-center shrink-0">
+                <span class="material-symbols-rounded text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">bolt</span>
+              </span>
+              <div class="flex flex-col">
+                <h3 class="font-body text-title-md text-on-surface" data-design-text-token="title-md">الفواتير والخدمات</h3>
+                <span class="font-body text-body-sm text-on-surface-muted flex items-center gap-xs">
+                  <span data-design-text-token="body-sm">المصروف</span>
+                  <span class="font-numeric text-numeric-sm tabular-nums" dir="ltr" data-design-text-token="numeric-sm">$280 / $450</span>
+                </span>
+              </div>
+            </div>
+            <div class="flex flex-col items-end gap-xs">
+              <span class="font-numeric text-numeric-md text-on-surface tabular-nums" dir="ltr" data-design-text-token="numeric-md">$170.00</span>
+              <span class="px-sm py-xs rounded-full bg-safe-container text-on-safe-container font-label text-label-sm" data-design-text-token="label-sm">متبقي 38٪</span>
+            </div>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden" role="progressbar" aria-valuenow="62" aria-valuemin="0" aria-valuemax="100" aria-label="ميزانية الفواتير والخدمات">
+            <div class="h-full rounded-full bg-safe" style="width: 62%;"></div>
+          </div>
+        </article>
+
+        <!-- Category 3: Transport (Safe - Emerald) -->
+        <article class="bg-surface-card border border-outline-subtle rounded-xl p-lg flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm">
+              <span class="w-10 h-10 rounded-md bg-safe-container text-on-safe-container inline-flex items-center justify-center shrink-0">
+                <span class="material-symbols-rounded text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">directions_car</span>
+              </span>
+              <div class="flex flex-col">
+                <h3 class="font-body text-title-md text-on-surface" data-design-text-token="title-md">المواصلات والتنقل</h3>
+                <span class="font-body text-body-sm text-on-surface-muted flex items-center gap-xs">
+                  <span data-design-text-token="body-sm">المصروف</span>
+                  <span class="font-numeric text-numeric-sm tabular-nums" dir="ltr" data-design-text-token="numeric-sm">$210 / $350</span>
+                </span>
+              </div>
+            </div>
+            <div class="flex flex-col items-end gap-xs">
+              <span class="font-numeric text-numeric-md text-on-surface tabular-nums" dir="ltr" data-design-text-token="numeric-md">$140.00</span>
+              <span class="px-sm py-xs rounded-full bg-safe-container text-on-safe-container font-label text-label-sm" data-design-text-token="label-sm">متبقي 40٪</span>
+            </div>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden" role="progressbar" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100" aria-label="ميزانية المواصلات والتنقل">
+            <div class="h-full rounded-full bg-safe" style="width: 60%;"></div>
+          </div>
+        </article>
+
+        <!-- Category 4: Shopping & Leisure (Over Budget - Soft Coral Red) -->
+        <article class="bg-surface-card border border-outline-subtle rounded-xl p-lg flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm">
+              <span class="w-10 h-10 rounded-md bg-danger-container text-on-danger-container inline-flex items-center justify-center shrink-0">
+                <span class="material-symbols-rounded text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">shopping_bag</span>
+              </span>
+              <div class="flex flex-col">
+                <h3 class="font-body text-title-md text-on-surface" data-design-text-token="title-md">التسوق والترفيه</h3>
+                <span class="font-body text-body-sm text-on-surface-muted flex items-center gap-xs">
+                  <span data-design-text-token="body-sm">المصروف</span>
+                  <span class="font-numeric text-numeric-sm tabular-nums" dir="ltr" data-design-text-token="numeric-sm">$198 / $180</span>
+                </span>
+              </div>
+            </div>
+            <div class="flex flex-col items-end gap-xs">
+              <span class="font-numeric text-numeric-md text-on-danger-container tabular-nums" dir="ltr" data-design-text-token="numeric-md">-$18.00</span>
+              <span class="px-sm py-xs rounded-full bg-danger-container text-on-danger-container font-label text-label-sm" data-design-text-token="label-sm">تجاوز 10٪</span>
+            </div>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden" role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" aria-label="ميزانية التسوق والترفيه">
+            <div class="h-full rounded-full bg-danger" style="width: 100%;"></div>
+          </div>
+        </article>
+
+        <!-- Category 5: Health & Care (Safe - Emerald) -->
+        <article class="bg-surface-card border border-outline-subtle rounded-xl p-lg flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm">
+              <span class="w-10 h-10 rounded-md bg-safe-container text-on-safe-container inline-flex items-center justify-center shrink-0">
+                <span class="material-symbols-rounded text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">favorite</span>
+              </span>
+              <div class="flex flex-col">
+                <h3 class="font-body text-title-md text-on-surface" data-design-text-token="title-md">الصحة والعناية</h3>
+                <span class="font-body text-body-sm text-on-surface-muted flex items-center gap-xs">
+                  <span data-design-text-token="body-sm">المصروف</span>
+                  <span class="font-numeric text-numeric-sm tabular-nums" dir="ltr" data-design-text-token="numeric-sm">$0 / $370</span>
+                </span>
+              </div>
+            </div>
+            <div class="flex flex-col items-end gap-xs">
+              <span class="font-numeric text-numeric-md text-on-surface tabular-nums" dir="ltr" data-design-text-token="numeric-md">$370.00</span>
+              <span class="px-sm py-xs rounded-full bg-safe-container text-on-safe-container font-label text-label-sm" data-design-text-token="label-sm">متبقي 100٪</span>
+            </div>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="ميزانية الصحة والعناية">
+            <div class="h-full rounded-full bg-safe" style="width: 4%;"></div>
+          </div>
+        </article>
+      </section>
+
+    </main>
+
+    <!-- Floating Action Button (+) (Shell Parity) -->
+    <div class="fixed bottom-24 left-4 z-30 max-w-md mx-auto pointer-events-none w-full left-1/2 -translate-x-1/2 px-lg flex justify-end">
+      <!-- COMPONENT: button-icon -->
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="إضافة معاملة جديدة" class="pointer-events-auto inline-flex items-center justify-center w-14 h-14 rounded-full bg-primary text-on-primary transition-transform duration-state-change ease-state-change hover:bg-primary-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-95" style="box-shadow: 0 8px 24px rgba(14, 124, 91, 0.24);">
+        <span class="material-symbols-rounded text-headline-lg-mobile" aria-hidden="true">add</span>
+      </button>
+    </div>
+
+    <!-- Bottom Navigation Bar (Shell Parity) -->
+    <nav aria-label="التنقل الرئيسي" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-20 bg-surface-card border-t border-outline-subtle px-sm py-sm">
+      <ul class="grid grid-cols-5 items-center">
+        <li>
+          <a href="../home-dashboard/HomeDashboard.html" aria-current="page" class="flex flex-col items-center gap-xs py-xs text-primary">
+            <span class="px-md py-xs rounded-full bg-primary-container inline-flex items-center justify-center">
+              <span class="material-symbols-rounded text-title-lg text-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">home</span>
+            </span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">الرئيسية</span>
+          </a>
+        </li>
+        <li>
+          <a href="#planning" class="flex flex-col items-center gap-xs py-xs text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">
+            <span class="px-md py-xs rounded-full inline-flex items-center justify-center">
+              <span class="material-symbols-rounded text-title-lg" aria-hidden="true">pie_chart</span>
+            </span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">التخطيط</span>
+          </a>
+        </li>
+        <li>
+          <a href="#debts" class="flex flex-col items-center gap-xs py-xs text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">
+            <span class="px-md py-xs rounded-full inline-flex items-center justify-center">
+              <span class="material-symbols-rounded text-title-lg" aria-hidden="true">handshake</span>
+            </span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">الديون</span>
+          </a>
+        </li>
+        <li>
+          <a href="#history" class="flex flex-col items-center gap-xs py-xs text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">
+            <span class="px-md py-xs rounded-full inline-flex items-center justify-center">
+              <span class="material-symbols-rounded text-title-lg" aria-hidden="true">receipt_long</span>
+            </span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">السجل</span>
+          </a>
+        </li>
+        <li>
+          <a href="#settings" class="flex flex-col items-center gap-xs py-xs text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">
+            <span class="px-md py-xs rounded-full inline-flex items-center justify-center">
+              <span class="material-symbols-rounded text-title-lg" aria-hidden="true">settings</span>
+            </span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">الإعدادات</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+  </div>
+
+
+
+</body></html>

@@ -1,0 +1,732 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ميزانيتي الذكية — الرئيسية</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0E7C5B',
+        'on-primary': '#FFFFFF',
+        'primary-deep': '#00513A',
+        'primary-container': '#E3F5ED',
+        'on-primary-container': '#003827',
+        'secondary': '#D99B26',
+        'on-secondary': '#281900',
+        'secondary-container': '#FFEEDA',
+        'on-secondary-container': '#432C00',
+        'surface': '#F7F8F5',
+        'surface-card': '#FFFFFF',
+        'surface-container': '#EFF3F0',
+        'on-surface': '#12201B',
+        'on-surface-muted': '#64746E',
+        'outline-subtle': '#E6EBE8',
+        'safe': '#00885D',
+        'on-safe': '#060606',
+        'safe-container': '#E3F5ED',
+        'on-safe-container': '#003824',
+        'warning': '#CA8100',
+        'on-warning': '#2A2A2A',
+        'warning-container': '#FFEEDE',
+        'on-warning-container': '#472A00',
+        'danger': '#DD3739',
+        'on-danger': '#060606',
+        'danger-container': '#FFEDEB',
+        'on-danger-container': '#68000A',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'md': '14px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '26px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+      },
+      fontFamily: {
+        'display': ['"Cairo"', 'sans-serif'],
+        'headline': ['"Cairo"', 'sans-serif'],
+        'title': ['"Cairo"', 'sans-serif'],
+        'body': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'label': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'numeric': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '38px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', fontWeight: '700' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '30px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '26px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', fontWeight: '500' }],
+        'numeric-xl': ['36px', { lineHeight: '42px', fontWeight: '700' }],
+        'numeric-xl-mobile': ['32px', { lineHeight: '38px', fontWeight: '700' }],
+        'numeric-lg': ['20px', { lineHeight: '26px', fontWeight: '700' }],
+        'numeric-md': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+        'numeric-sm': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-container selection:text-on-primary-container">
+
+  <div class="min-h-[884px] max-w-md mx-auto bg-surface flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- 1. Minimal Top Bar -->
+    <header class="sticky top-0 z-20 bg-surface/95 border-b border-outline-subtle/60 px-lg py-md flex items-center justify-between gap-md">
+      <div class="flex items-center gap-sm">
+        <div class="w-10 h-10 rounded-md bg-primary text-on-primary inline-flex items-center justify-center relative overflow-hidden">
+          <span class="material-symbols-rounded text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">account_balance_wallet</span>
+        </div>
+        <div class="flex flex-col">
+          <h1 class="font-headline text-title-lg text-on-surface leading-tight" data-design-text-token="title-lg">ميزانيتي الذكية</h1>
+        </div>
+      </div>
+
+      <!-- COMPONENT: button-with-icon -->
+      <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" id="ai-assistant-btn" class="inline-flex items-center justify-center gap-xs px-md py-sm rounded-full bg-primary-container text-on-primary-container border border-outline-subtle font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <span class="material-symbols-rounded text-title-md text-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">auto_awesome</span>
+        <span data-design-text-token="label-md">المساعد</span>
+      </button>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 px-lg pt-lg pb-32 flex flex-col gap-lg">
+
+      <!-- 2. Segmented View Switcher -->
+      <!-- COMPONENT: tabs-horizontal -->
+      <section aria-label="تبديل العرض" data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+        <div role="tablist" aria-label="نمط العرض" class="grid grid-cols-2 p-xs rounded-full bg-surface border border-outline-subtle">
+          <button role="tab" id="tab-full" aria-selected="true" aria-controls="panel-full" tabindex="0" class="py-sm px-md rounded-full bg-surface-card text-on-surface font-label text-label-lg border border-outline-subtle transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">العرض الشامل</span>
+          </button>
+          <button role="tab" id="tab-summary" aria-selected="false" aria-controls="panel-summary" tabindex="-1" class="py-sm px-md rounded-full text-on-surface-muted font-label text-label-lg border border-transparent transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">ملخص الميزانية</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. Hero Wealth Card (Emerald & Subtle Gold Gradient) -->
+      <section aria-label="إجمالي الثروة">
+        <article class="relative overflow-hidden rounded-2xl p-xl text-on-primary bg-gradient-to-bl from-primary via-primary to-primary-deep" style="background-image: radial-gradient(circle at 12% 18%, rgba(217, 155, 38, 0.24) 0%, rgba(217, 155, 38, 0) 48%), linear-gradient(225deg, #0E7C5B 0%, #00513A 100%);">
+          <!-- Top Row: Label + Remaining Days Badge -->
+          <div class="flex items-center justify-between gap-sm mb-sm">
+            <span class="font-body text-body-sm text-on-primary/90" data-design-text-token="body-sm">إجمالي أموالك (سيولة + مخبأ)</span>
+            <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-primary-deep/80 border border-on-primary/20 font-label text-label-sm text-on-primary" data-design-text-token="label-sm">
+              <span class="material-symbols-rounded text-label-md text-secondary-container" aria-hidden="true">schedule</span>
+              <span>14 يوم متبقي</span>
+            </span>
+          </div>
+
+          <!-- Primary Balance Figure -->
+          <div class="mb-lg flex items-baseline justify-start">
+            <p class="font-numeric text-numeric-xl-mobile text-on-primary tabular-nums tracking-tight" dir="ltr" data-design-text-token="numeric-xl-mobile">$2,480.50</p>
+          </div>
+
+          <!-- Two Sleek Glassmorphic Sub-Tiles -->
+          <div class="grid grid-cols-2 gap-md">
+            <div class="rounded-lg bg-on-primary/12 border border-on-primary/15 p-md flex flex-col gap-xs backdrop-blur-sm">
+              <div class="flex items-center gap-xs">
+                <span class="w-6 h-6 rounded-sm bg-on-primary/15 inline-flex items-center justify-center">
+                  <span class="material-symbols-rounded text-label-lg text-on-primary" aria-hidden="true">payments</span>
+                </span>
+                <span class="font-body text-body-sm text-on-primary/85" data-design-text-token="body-sm">سيولة متاحة</span>
+              </div>
+              <p class="font-numeric text-numeric-lg text-on-primary tabular-nums text-right" dir="ltr" data-design-text-token="numeric-lg">$1,130.50</p>
+            </div>
+
+            <div class="rounded-lg bg-on-primary/12 border border-on-primary/15 p-md flex flex-col gap-xs backdrop-blur-sm">
+              <div class="flex items-center gap-xs">
+                <span class="w-6 h-6 rounded-sm bg-secondary/25 inline-flex items-center justify-center">
+                  <span class="material-symbols-rounded text-label-lg text-secondary-container" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">savings</span>
+                </span>
+                <span class="font-body text-body-sm text-on-primary/85" data-design-text-token="body-sm">المخبأ والادخار</span>
+              </div>
+              <p class="font-numeric text-numeric-lg text-on-primary tabular-nums text-right" dir="ltr" data-design-text-token="numeric-lg">$1,350.00</p>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- 4. Two-Column KPI Cards -->
+      <section aria-label="مؤشرات الصرف" class="grid grid-cols-2 gap-md items-stretch">
+        <!-- Card 1: Daily Safe Spend -->
+        <!-- COMPONENT: card-outlined -->
+        <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full bg-surface-card border border-outline-subtle rounded-xl p-lg flex flex-col justify-between gap-md">
+          <div class="flex items-center gap-sm">
+            <span class="w-9 h-9 rounded-md bg-safe-container text-primary inline-flex items-center justify-center shrink-0">
+              <span class="material-symbols-rounded text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified_user</span>
+            </span>
+            <h2 class="font-body text-title-md text-on-surface" data-design-text-token="title-md">آمن يومياً</h2>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <p class="font-numeric text-numeric-lg text-primary tabular-nums text-right" dir="ltr" data-design-text-token="numeric-lg">$34.50</p>
+            <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">ضمن النطاق الآمن</p>
+          </div>
+        </article>
+
+        <!-- Card 2: Monthly Spend -->
+        <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full bg-surface-card border border-outline-subtle rounded-xl p-lg flex flex-col justify-between gap-md">
+          <div class="flex items-center gap-sm">
+            <span class="w-9 h-9 rounded-md bg-secondary-container text-on-secondary-container inline-flex items-center justify-center shrink-0">
+              <span class="material-symbols-rounded text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">donut_large</span>
+            </span>
+            <h2 class="font-body text-title-md text-on-surface" data-design-text-token="title-md">مصروف الشهر</h2>
+          </div>
+          <div class="flex flex-col gap-sm">
+            <p class="font-numeric text-numeric-lg text-on-surface tabular-nums text-right" dir="ltr" data-design-text-token="numeric-lg">$1,073.00</p>
+            <!-- Slim progress bar -->
+            <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden" role="progressbar" aria-valuenow="58" aria-valuemin="0" aria-valuemax="100" aria-label="نسبة المصروف من الدخل الشهري">
+              <div class="h-full rounded-full bg-primary" style="width: 58%;"></div>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-muted flex items-center justify-between gap-xs">
+              <span data-design-text-token="body-sm">الدخل:</span>
+              <span class="font-numeric text-numeric-sm tabular-nums" dir="ltr" data-design-text-token="numeric-sm">$1,850</span>
+            </p>
+          </div>
+        </article>
+      </section>
+
+      <!-- 5. Smart Quick Entry Card -->
+      <section aria-label="تسجيل سريع بجملة واحدة">
+        <article class="bg-surface-card border border-outline-subtle rounded-xl p-lg flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm">
+              <span class="w-8 h-8 rounded-md bg-primary-container text-primary inline-flex items-center justify-center">
+                <span class="material-symbols-rounded text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">bolt</span>
+              </span>
+              <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">تسجيل سريع بجملة واحدة</h2>
+            </div>
+          </div>
+
+          <form id="quick-entry-form" class="flex items-center gap-sm">
+            <!-- COMPONENT: input-field-icon -->
+            <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex-1 flex items-center gap-sm bg-surface border border-outline-subtle rounded-lg px-md py-sm focus-within:border-primary focus-within:ring-1 focus-within:ring-primary transition-colors duration-state-change">
+              <input id="quick-entry-input" type="text" placeholder="مثال: فروج 1080 سوري · قهوة 3$" class="w-full bg-transparent border-0 p-0 font-body text-body-md text-on-surface placeholder:text-on-surface-muted focus:ring-0">
+            </label>
+            <!-- COMPONENT: button-primary -->
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="shrink-0 inline-flex items-center justify-center px-lg py-sm rounded-lg bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-primary-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.98]">
+              <span data-design-text-token="label-lg">حفظ</span>
+            </button>
+          </form>
+
+          <!-- Payment Method Chips -->
+          <div class="flex items-center gap-sm flex-wrap" role="group" aria-label="وسيلة الدفع">
+            <!-- COMPONENT: chip-filter-selected -->
+            <button data-component-id="chip-filter-selected" data-component-type="chip" data-component-variant="filter" aria-pressed="true" type="button" class="payment-chip inline-flex items-center gap-xs px-md py-xs rounded-full bg-primary-container text-on-primary-container border border-primary font-label text-label-md transition-colors duration-state-change">
+              <span class="material-symbols-rounded text-label-lg text-primary" aria-hidden="true">auto_awesome</span>
+              <span data-design-text-token="label-md">تلقائي ذكي</span>
+            </button>
+
+            <!-- COMPONENT: chip-filter -->
+            <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" class="payment-chip inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface text-on-surface-muted border border-outline-subtle font-label text-label-md transition-colors duration-state-change hover:bg-surface-container">
+              <span class="material-symbols-rounded text-label-lg" aria-hidden="true">payments</span>
+              <span data-design-text-token="label-md">نقدي</span>
+            </button>
+
+            <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" class="payment-chip inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface text-on-surface-muted border border-outline-subtle font-label text-label-md transition-colors duration-state-change hover:bg-surface-container">
+              <span class="material-symbols-rounded text-label-lg" aria-hidden="true">credit_card</span>
+              <span data-design-text-token="label-md">إلكتروني</span>
+            </button>
+          </div>
+
+          <p id="quick-entry-feedback" class="hidden font-body text-body-sm text-primary" role="status" data-design-text-token="body-sm"></p>
+        </article>
+      </section>
+
+      <!-- Full Dashboard Panel Content -->
+      <div id="panel-full" class="flex flex-col gap-lg">
+
+        <!-- 6. Interactive Analytics Hub Card -->
+        <section aria-label="التحليلات والتوزيع">
+          <!-- COMPONENT: card-action -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-card border border-outline-subtle rounded-xl p-lg flex flex-col gap-lg">
+            <!-- Header + Delta Pill -->
+            <header class="flex items-center justify-between gap-sm">
+              <div class="flex items-center gap-sm">
+                <span class="w-9 h-9 rounded-md bg-primary-container text-primary inline-flex items-center justify-center">
+                  <span class="material-symbols-rounded text-title-lg" aria-hidden="true">bar_chart</span>
+                </span>
+                <h2 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">التحليلات والتوزيع</h2>
+              </div>
+              <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-safe-container text-on-safe-container font-label text-label-sm" data-design-text-token="label-sm">
+                <span class="material-symbols-rounded text-label-md text-primary" aria-hidden="true">trending_down</span>
+                <span>انخفاض 12٪</span>
+              </span>
+            </header>
+
+            <!-- Horizontal Scrollable Pill Tabs -->
+            <div class="flex items-center gap-xs overflow-x-auto no-scrollbar pb-xs" role="tablist" aria-label="أقسام التحليلات">
+              <button type="button" role="tab" aria-selected="true" class="analytics-tab shrink-0 px-md py-xs rounded-full bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change">
+                <span data-design-text-token="label-md">الإنفاق</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" class="analytics-tab shrink-0 px-md py-xs rounded-full bg-surface text-on-surface-muted border border-outline-subtle font-label text-label-md transition-colors duration-state-change">
+                <span data-design-text-token="label-md">مقارنة شهرية</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" class="analytics-tab shrink-0 px-md py-xs rounded-full bg-surface text-on-surface-muted border border-outline-subtle font-label text-label-md transition-colors duration-state-change">
+                <span data-design-text-token="label-md">الفئات</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" class="analytics-tab shrink-0 px-md py-xs rounded-full bg-surface text-on-surface-muted border border-outline-subtle font-label text-label-md transition-colors duration-state-change">
+                <span data-design-text-token="label-md">الميزانية</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" class="analytics-tab shrink-0 px-md py-xs rounded-full bg-surface text-on-surface-muted border border-outline-subtle font-label text-label-md transition-colors duration-state-change">
+                <span data-design-text-token="label-md">العملات</span>
+              </button>
+            </div>
+
+            <!-- Sub-toggle & Legend -->
+            <div class="flex items-center justify-between gap-sm flex-wrap">
+              <div class="inline-flex p-xs rounded-full bg-surface border border-outline-subtle" role="group" aria-label="تجميع الرسم البياني">
+                <button type="button" id="sub-cat" aria-pressed="true" class="sub-toggle px-md py-xs rounded-full bg-surface-card text-on-surface border border-outline-subtle font-label text-label-sm transition-colors duration-state-change">
+                  <span data-design-text-token="label-sm">حسب الفئة</span>
+                </button>
+                <button type="button" id="sub-curr" aria-pressed="false" class="sub-toggle px-md py-xs rounded-full text-on-surface-muted border border-transparent font-label text-label-sm transition-colors duration-state-change">
+                  <span data-design-text-token="label-sm">حسب العملة</span>
+                </button>
+              </div>
+
+              <div class="flex items-center gap-md">
+                <span class="inline-flex items-center gap-xs font-body text-body-sm text-on-surface">
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+                  <span data-design-text-token="body-sm">هذا الشهر</span>
+                </span>
+                <span class="inline-flex items-center gap-xs font-body text-body-sm text-on-surface-muted">
+                  <span class="w-2.5 h-2.5 rounded-full bg-outline-subtle"></span>
+                  <span data-design-text-token="body-sm">الشهر الماضي</span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Grouped Interactive Bar Chart -->
+            <div id="chart-container" class="grid grid-cols-4 gap-md pt-sm pb-xs border-b border-outline-subtle/70 items-end min-h-[156px]">
+              <!-- Bar Group 1 -->
+              <div class="flex flex-col items-center gap-sm">
+                <div class="w-full h-28 flex items-end justify-center gap-xs">
+                  <div class="w-3.5 rounded-t-sm bg-primary transition-all duration-surface-enter" style="height: 82%;" title="هذا الشهر: $385"></div>
+                  <div class="w-3.5 rounded-t-sm bg-outline-subtle transition-all duration-surface-enter" style="height: 94%;" title="الشهر الماضي: $440"></div>
+                </div>
+                <span class="font-body text-label-sm text-on-surface-muted text-center" data-design-text-token="label-sm">طعام</span>
+              </div>
+
+              <!-- Bar Group 2 -->
+              <div class="flex flex-col items-center gap-sm">
+                <div class="w-full h-28 flex items-end justify-center gap-xs">
+                  <div class="w-3.5 rounded-t-sm bg-primary transition-all duration-surface-enter" style="height: 60%;" title="هذا الشهر: $280"></div>
+                  <div class="w-3.5 rounded-t-sm bg-outline-subtle transition-all duration-surface-enter" style="height: 52%;" title="الشهر الماضي: $245"></div>
+                </div>
+                <span class="font-body text-label-sm text-on-surface-muted text-center" data-design-text-token="label-sm">فواتير</span>
+              </div>
+
+              <!-- Bar Group 3 -->
+              <div class="flex flex-col items-center gap-sm">
+                <div class="w-full h-28 flex items-end justify-center gap-xs">
+                  <div class="w-3.5 rounded-t-sm bg-primary transition-all duration-surface-enter" style="height: 44%;" title="هذا الشهر: $210"></div>
+                  <div class="w-3.5 rounded-t-sm bg-outline-subtle transition-all duration-surface-enter" style="height: 58%;" title="الشهر الماضي: $270"></div>
+                </div>
+                <span class="font-body text-label-sm text-on-surface-muted text-center" data-design-text-token="label-sm">مواصلات</span>
+              </div>
+
+              <!-- Bar Group 4 -->
+              <div class="flex flex-col items-center gap-sm">
+                <div class="w-full h-28 flex items-end justify-center gap-xs">
+                  <div class="w-3.5 rounded-t-sm bg-secondary transition-all duration-surface-enter" style="height: 36%;" title="هذا الشهر: $198"></div>
+                  <div class="w-3.5 rounded-t-sm bg-outline-subtle transition-all duration-surface-enter" style="height: 48%;" title="الشهر الماضي: $260"></div>
+                </div>
+                <span class="font-body text-label-sm text-on-surface-muted text-center" data-design-text-token="label-sm">تسوق</span>
+              </div>
+            </div>
+
+            <!-- Card Footer Actions -->
+            <footer class="flex items-center justify-between gap-sm">
+              <button type="button" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface text-on-surface border border-outline-subtle font-label text-label-md hover:bg-surface-container transition-colors duration-state-change">
+                <span class="material-symbols-rounded text-label-lg text-on-surface-muted" aria-hidden="true">ios_share</span>
+                <span data-design-text-token="label-md">مشاركة التقرير</span>
+              </button>
+
+              <button type="button" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface text-primary border border-outline-subtle font-label text-label-md hover:bg-primary-container transition-colors duration-state-change">
+                <span class="material-symbols-rounded text-label-lg text-primary" aria-hidden="true">download</span>
+                <span data-design-text-token="label-md">تصدير CSV</span>
+              </button>
+            </footer>
+          </article>
+        </section>
+
+        <!-- 7. Compact Multi-Currency Wallets Card -->
+        <section aria-label="توزيع المحافظ">
+          <article class="bg-surface-card border border-outline-subtle rounded-xl p-lg flex flex-col gap-md">
+            <header class="flex items-center justify-between gap-sm">
+              <div class="flex items-center gap-sm">
+                <span class="w-9 h-9 rounded-md bg-secondary-container text-on-secondary-container inline-flex items-center justify-center">
+                  <span class="material-symbols-rounded text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">currency_exchange</span>
+                </span>
+                <h2 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">توزيع المحافظ</h2>
+              </div>
+              <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">3 عملات نشطة</span>
+            </header>
+
+            <div class="flex flex-col divide-y divide-outline-subtle">
+              <!-- USD Row -->
+              <div class="py-md first:pt-xs last:pb-xs flex flex-col gap-sm">
+                <div class="flex items-center justify-between gap-sm">
+                  <div class="flex items-center gap-sm">
+                    <span class="w-8 h-8 rounded-md bg-safe-container text-primary font-numeric text-numeric-sm inline-flex items-center justify-center" dir="ltr">$</span>
+                    <div class="flex flex-col">
+                      <span class="font-body text-title-md text-on-surface" data-design-text-token="title-md">الدولار الأمريكي</span>
+                      <span class="font-numeric text-label-sm text-on-surface-muted" dir="ltr" data-design-text-token="label-sm">USD</span>
+                    </div>
+                  </div>
+                  <p class="font-numeric text-numeric-md text-on-surface tabular-nums" dir="ltr" data-design-text-token="numeric-md">$1,820.00</p>
+                </div>
+                <div class="flex items-center gap-xs flex-wrap">
+                  <span class="inline-flex items-center gap-xs px-sm py-xs rounded-sm bg-surface text-on-surface border border-outline-subtle font-label text-label-sm">
+                    <span class="text-on-surface-muted" data-design-text-token="label-sm">نقدي</span>
+                    <span class="font-numeric text-numeric-sm tabular-nums" dir="ltr" data-design-text-token="numeric-sm">$420</span>
+                  </span>
+                  <span class="inline-flex items-center gap-xs px-sm py-xs rounded-sm bg-surface text-on-surface border border-outline-subtle font-label text-label-sm">
+                    <span class="text-on-surface-muted" data-design-text-token="label-sm">إلكتروني</span>
+                    <span class="font-numeric text-numeric-sm tabular-nums" dir="ltr" data-design-text-token="numeric-sm">$350</span>
+                  </span>
+                  <span class="inline-flex items-center gap-xs px-sm py-xs rounded-sm bg-secondary-container text-on-secondary-container font-label text-label-sm">
+                    <span data-design-text-token="label-sm">مخبأ</span>
+                    <span class="font-numeric text-numeric-sm tabular-nums" dir="ltr" data-design-text-token="numeric-sm">$1,050</span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- TRY Row -->
+              <div class="py-md flex flex-col gap-sm">
+                <div class="flex items-center justify-between gap-sm">
+                  <div class="flex items-center gap-sm">
+                    <span class="w-8 h-8 rounded-md bg-primary-container text-primary font-numeric text-numeric-sm inline-flex items-center justify-center" dir="ltr">₺</span>
+                    <div class="flex flex-col">
+                      <span class="font-body text-title-md text-on-surface" data-design-text-token="title-md">الليرة التركية</span>
+                      <span class="font-numeric text-label-sm text-on-surface-muted" dir="ltr" data-design-text-token="label-sm">TRY</span>
+                    </div>
+                  </div>
+                  <p class="font-numeric text-numeric-md text-on-surface tabular-nums" dir="ltr" data-design-text-token="numeric-md">₺14,250</p>
+                </div>
+                <div class="flex items-center gap-xs flex-wrap">
+                  <span class="inline-flex items-center gap-xs px-sm py-xs rounded-sm bg-surface text-on-surface border border-outline-subtle font-label text-label-sm">
+                    <span class="text-on-surface-muted" data-design-text-token="label-sm">نقدي</span>
+                    <span class="font-numeric text-numeric-sm tabular-nums" dir="ltr" data-design-text-token="numeric-sm">₺3,250</span>
+                  </span>
+                  <span class="inline-flex items-center gap-xs px-sm py-xs rounded-sm bg-surface text-on-surface border border-outline-subtle font-label text-label-sm">
+                    <span class="text-on-surface-muted" data-design-text-token="label-sm">إلكتروني</span>
+                    <span class="font-numeric text-numeric-sm tabular-nums" dir="ltr" data-design-text-token="numeric-sm">₺6,000</span>
+                  </span>
+                  <span class="inline-flex items-center gap-xs px-sm py-xs rounded-sm bg-secondary-container text-on-secondary-container font-label text-label-sm">
+                    <span data-design-text-token="label-sm">مخبأ</span>
+                    <span class="font-numeric text-numeric-sm tabular-nums" dir="ltr" data-design-text-token="numeric-sm">₺5,000</span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- SYP Row -->
+              <div class="py-md last:pb-xs flex flex-col gap-sm">
+                <div class="flex items-center justify-between gap-sm">
+                  <div class="flex items-center gap-sm">
+                    <span class="w-8 h-8 rounded-md bg-surface-container text-on-surface font-body text-label-md inline-flex items-center justify-center">ل.س</span>
+                    <div class="flex flex-col">
+                      <span class="font-body text-title-md text-on-surface" data-design-text-token="title-md">الليرة السورية</span>
+                      <span class="font-numeric text-label-sm text-on-surface-muted" dir="ltr" data-design-text-token="label-sm">SYP</span>
+                    </div>
+                  </div>
+                  <p class="font-numeric text-numeric-md text-on-surface tabular-nums" dir="ltr" data-design-text-token="numeric-md">2,850,000 SYP</p>
+                </div>
+                <div class="flex items-center gap-xs flex-wrap">
+                  <span class="inline-flex items-center gap-xs px-sm py-xs rounded-sm bg-surface text-on-surface border border-outline-subtle font-label text-label-sm">
+                    <span class="text-on-surface-muted" data-design-text-token="label-sm">نقدي</span>
+                    <span class="font-numeric text-numeric-sm tabular-nums" dir="ltr" data-design-text-token="numeric-sm">1,450,000</span>
+                  </span>
+                  <span class="inline-flex items-center gap-xs px-sm py-xs rounded-sm bg-surface text-on-surface border border-outline-subtle font-label text-label-sm">
+                    <span class="text-on-surface-muted" data-design-text-token="label-sm">إلكتروني</span>
+                    <span class="font-numeric text-numeric-sm tabular-nums" dir="ltr" data-design-text-token="numeric-sm">400,000</span>
+                  </span>
+                  <span class="inline-flex items-center gap-xs px-sm py-xs rounded-sm bg-secondary-container text-on-secondary-container font-label text-label-sm">
+                    <span data-design-text-token="label-sm">مخبأ</span>
+                    <span class="font-numeric text-numeric-sm tabular-nums" dir="ltr" data-design-text-token="numeric-sm">1,000,000</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
+      </div>
+
+      <!-- Simple Budget Summary Panel (Hidden by default, shown when "ملخص الميزانية" is active) -->
+      <div id="panel-summary" hidden class="flex flex-col gap-lg">
+        <article class="bg-surface-card border border-outline-subtle rounded-xl p-lg flex flex-col gap-md">
+          <header class="flex items-center justify-between gap-sm">
+            <h2 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">ملخص الميزانية الشهرية</h2>
+            <span class="px-md py-xs rounded-full bg-safe-container text-on-safe-container font-label text-label-sm" data-design-text-token="label-sm">متبقي 42٪</span>
+          </header>
+          <div class="flex flex-col gap-md">
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">الأساسيات والطعام</span>
+                <span class="font-numeric text-numeric-sm text-on-surface tabular-nums" dir="ltr" data-design-text-token="numeric-sm">$665 / $900</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+                <div class="h-full rounded-full bg-primary" style="width: 74%;"></div>
+              </div>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">المواصلات والتنقل</span>
+                <span class="font-numeric text-numeric-sm text-on-surface tabular-nums" dir="ltr" data-design-text-token="numeric-sm">$210 / $350</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+                <div class="h-full rounded-full bg-primary" style="width: 60%;"></div>
+              </div>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">الالتزامات والديون</span>
+                <span class="font-numeric text-numeric-sm text-on-surface tabular-nums" dir="ltr" data-design-text-token="numeric-sm">$198 / $600</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+                <div class="h-full rounded-full bg-secondary" style="width: 33%;"></div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+    </main>
+
+    <!-- Floating Action Button (+) -->
+    <div class="fixed bottom-24 left-4 z-30 max-w-md mx-auto pointer-events-none w-full left-1/2 -translate-x-1/2 px-lg flex justify-end">
+      <!-- COMPONENT: button-icon -->
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="إضافة معاملة جديدة" class="pointer-events-auto inline-flex items-center justify-center w-14 h-14 rounded-full bg-primary text-on-primary transition-transform duration-state-change ease-state-change hover:bg-primary-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-95" style="box-shadow: 0 8px 24px rgba(14, 124, 91, 0.24);">
+        <span class="material-symbols-rounded text-headline-lg-mobile" aria-hidden="true">add</span>
+      </button>
+    </div>
+
+    <!-- 8. Bottom Navigation Bar -->
+    <nav aria-label="التنقل الرئيسي" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-20 bg-surface-card border-t border-outline-subtle px-sm py-sm">
+      <ul class="grid grid-cols-5 items-center">
+        <li>
+          <a href="#home" aria-current="page" class="flex flex-col items-center gap-xs py-xs text-primary">
+            <span class="px-md py-xs rounded-full bg-primary-container inline-flex items-center justify-center">
+              <span class="material-symbols-rounded text-title-lg text-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">home</span>
+            </span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">الرئيسية</span>
+          </a>
+        </li>
+        <li>
+          <a href="#planning" class="flex flex-col items-center gap-xs py-xs text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">
+            <span class="px-md py-xs rounded-full inline-flex items-center justify-center">
+              <span class="material-symbols-rounded text-title-lg" aria-hidden="true">pie_chart</span>
+            </span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">التخطيط</span>
+          </a>
+        </li>
+        <li>
+          <a href="#debts" class="flex flex-col items-center gap-xs py-xs text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">
+            <span class="px-md py-xs rounded-full inline-flex items-center justify-center">
+              <span class="material-symbols-rounded text-title-lg" aria-hidden="true">handshake</span>
+            </span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">الديون</span>
+          </a>
+        </li>
+        <li>
+          <a href="#history" class="flex flex-col items-center gap-xs py-xs text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">
+            <span class="px-md py-xs rounded-full inline-flex items-center justify-center">
+              <span class="material-symbols-rounded text-title-lg" aria-hidden="true">receipt_long</span>
+            </span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">السجل</span>
+          </a>
+        </li>
+        <li>
+          <a href="#settings" class="flex flex-col items-center gap-xs py-xs text-on-surface-muted hover:text-on-surface transition-colors duration-state-change">
+            <span class="px-md py-xs rounded-full inline-flex items-center justify-center">
+              <span class="material-symbols-rounded text-title-lg" aria-hidden="true">settings</span>
+            </span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">الإعدادات</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+  </div>
+
+  <script>
+    // Segmented View Switcher
+    const tabFull = document.getElementById('tab-full');
+    const tabSummary = document.getElementById('tab-summary');
+    const panelFull = document.getElementById('panel-full');
+    const panelSummary = document.getElementById('panel-summary');
+
+    function setViewMode(mode) {
+      const isFull = mode === 'full';
+      tabFull.setAttribute('aria-selected', String(isFull));
+      tabSummary.setAttribute('aria-selected', String(!isFull));
+
+      if (isFull) {
+        tabFull.classList.add('bg-surface-card', 'text-on-surface', 'border-outline-subtle');
+        tabFull.classList.remove('text-on-surface-muted', 'border-transparent');
+        tabSummary.classList.remove('bg-surface-card', 'text-on-surface', 'border-outline-subtle');
+        tabSummary.classList.add('text-on-surface-muted', 'border-transparent');
+        panelFull.hidden = false;
+        panelSummary.hidden = true;
+      } else {
+        tabSummary.classList.add('bg-surface-card', 'text-on-surface', 'border-outline-subtle');
+        tabSummary.classList.remove('text-on-surface-muted', 'border-transparent');
+        tabFull.classList.remove('bg-surface-card', 'text-on-surface', 'border-outline-subtle');
+        tabFull.classList.add('text-on-surface-muted', 'border-transparent');
+        panelFull.hidden = true;
+        panelSummary.hidden = false;
+      }
+    }
+
+    tabFull.addEventListener('click', () => setViewMode('full'));
+    tabSummary.addEventListener('click', () => setViewMode('summary'));
+
+    // Payment Method Chips
+    const paymentChips = document.querySelectorAll('.payment-chip');
+    paymentChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        paymentChips.forEach((c) => {
+          c.setAttribute('aria-pressed', 'false');
+          c.classList.remove('bg-primary-container', 'text-on-primary-container', 'border-primary');
+          c.classList.add('bg-surface', 'text-on-surface-muted', 'border-outline-subtle');
+        });
+        chip.setAttribute('aria-pressed', 'true');
+        chip.classList.add('bg-primary-container', 'text-on-primary-container', 'border-primary');
+        chip.classList.remove('bg-surface', 'text-on-surface-muted', 'border-outline-subtle');
+      });
+    });
+
+    // Quick Entry Feedback
+    const quickForm = document.getElementById('quick-entry-form');
+    const quickInput = document.getElementById('quick-entry-input');
+    const quickFeedback = document.getElementById('quick-entry-feedback');
+
+    quickForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = quickInput.value.trim();
+      quickFeedback.textContent = val ? `تم تسجيل "${val}" بنجاح في السجل.` : 'اكتب وصف المصروف والمبلغ للحفظ السريع.';
+      quickFeedback.classList.remove('hidden');
+      if (val) quickInput.value = '';
+    });
+
+    // Analytics Tabs
+    const analyticsTabs = document.querySelectorAll('.analytics-tab');
+    analyticsTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        analyticsTabs.forEach((t) => {
+          t.setAttribute('aria-selected', 'false');
+          t.classList.remove('bg-primary', 'text-on-primary');
+          t.classList.add('bg-surface', 'text-on-surface-muted', 'border', 'border-outline-subtle');
+        });
+        tab.setAttribute('aria-selected', 'true');
+        tab.classList.add('bg-primary', 'text-on-primary');
+        tab.classList.remove('bg-surface', 'text-on-surface-muted', 'border', 'border-outline-subtle');
+      });
+    });
+
+    // Sub-toggle (By Category / By Currency)
+    const subCat = document.getElementById('sub-cat');
+    const subCurr = document.getElementById('sub-curr');
+    const chartContainer = document.getElementById('chart-container');
+
+    const chartData = {
+      cat: [
+        { label: 'طعام', curr: 82, prev: 94, gold: false },
+        { label: 'فواتير', curr: 60, prev: 52, gold: false },
+        { label: 'مواصلات', curr: 44, prev: 58, gold: false },
+        { label: 'تسوق', curr: 36, prev: 48, gold: true }
+      ],
+      curr: [
+        { label: 'USD', curr: 76, prev: 88, gold: false },
+        { label: 'TRY', curr: 54, prev: 62, gold: false },
+        { label: 'SYP', curr: 68, prev: 74, gold: true },
+        { label: 'أخرى', curr: 22, prev: 30, gold: false }
+      ]
+    };
+
+    function renderChart(mode) {
+      const items = chartData[mode];
+      chartContainer.innerHTML = items.map((item) => `
+        <div class="flex flex-col items-center gap-sm">
+          <div class="w-full h-28 flex items-end justify-center gap-xs">
+            <div class="w-3.5 rounded-t-sm ${item.gold ? 'bg-secondary' : 'bg-primary'} transition-all duration-surface-enter" style="height: ${item.curr}%;"></div>
+            <div class="w-3.5 rounded-t-sm bg-outline-subtle transition-all duration-surface-enter" style="height: ${item.prev}%;"></div>
+          </div>
+          <span class="font-body text-label-sm text-on-surface-muted text-center" data-design-text-token="label-sm">${item.label}</span>
+        </div>
+      `).join('');
+    }
+
+    subCat.addEventListener('click', () => {
+      subCat.setAttribute('aria-pressed', 'true');
+      subCurr.setAttribute('aria-pressed', 'false');
+      subCat.classList.add('bg-surface-card', 'text-on-surface', 'border-outline-subtle');
+      subCat.classList.remove('text-on-surface-muted', 'border-transparent');
+      subCurr.classList.remove('bg-surface-card', 'text-on-surface', 'border-outline-subtle');
+      subCurr.classList.add('text-on-surface-muted', 'border-transparent');
+      renderChart('cat');
+    });
+
+    subCurr.addEventListener('click', () => {
+      subCurr.setAttribute('aria-pressed', 'true');
+      subCat.setAttribute('aria-pressed', 'false');
+      subCurr.classList.add('bg-surface-card', 'text-on-surface', 'border-outline-subtle');
+      subCurr.classList.remove('text-on-surface-muted', 'border-transparent');
+      subCat.classList.remove('bg-surface-card', 'text-on-surface', 'border-outline-subtle');
+      subCat.classList.add('text-on-surface-muted', 'border-transparent');
+      renderChart('curr');
+    });
+  </script>
+
+
+</body></html>

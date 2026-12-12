@@ -37,11 +37,14 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CompareArrows
+import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.CurrencyExchange
+import androidx.compose.material.icons.rounded.DonutLarge
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.PieChart
 import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Repeat
@@ -49,6 +52,7 @@ import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material.icons.rounded.TrendingDown
+import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Wallet
 import androidx.compose.material3.Button
@@ -75,7 +79,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -103,15 +106,19 @@ import com.example.ui.components.SelectablePillChip
 import com.example.ui.components.SpendingBarChart
 import com.example.ui.components.StatusPill
 import com.example.ui.components.ToneColor
+import com.example.ui.components.ToneContainerColor
+import com.example.ui.components.ToneOnContainerColor
 import com.example.ui.components.ToneProgressBar
 import com.example.ui.components.TransactionRow
 import com.example.ui.components.categoryIconAndTint
 import com.example.ui.theme.HeroEnd
+import com.example.ui.theme.HeroGoldGlow
 import com.example.ui.theme.HeroMid
 import com.example.ui.theme.HeroStart
 import com.example.ui.theme.LocalSemanticColors
 import com.example.ui.viewmodel.ChartMode
 import com.example.ui.viewmodel.MeezaniUiState
+import kotlin.math.abs
 
 private enum class HomeViewMode(val label: String) {
     DASHBOARD("العرض الشامل"),
@@ -164,36 +171,47 @@ fun HomeScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 0. Home View Mode Switcher (Full Dashboard vs Simple Budget Summary)
+        // 0. Stitch Pill Segmented View Switcher (العرض الشامل vs ملخص الميزانية)
         item {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, sem.cardBorder.copy(alpha = 0.7f))
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.background,
+                border = BorderStroke(1.dp, sem.cardBorder)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     HomeViewMode.entries.forEach { mode ->
                         val selected = selectedViewMode == mode
-                        SelectablePillChip(
-                            text = mode.label,
-                            selected = selected,
-                            onClick = { selectedViewMode = mode },
-                            leadingIcon = if (mode == HomeViewMode.BUDGET_SUMMARY) {
-                                Icons.Rounded.TrackChanges
-                            } else {
-                                Icons.Rounded.AccountBalanceWallet
-                            },
+                        Surface(
                             modifier = Modifier
                                 .weight(1f)
-                                .testTag("home_mode_${mode.name.lowercase()}")
-                        )
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(50))
+                                .clickable { selectedViewMode = mode }
+                                .testTag("home_mode_${mode.name.lowercase()}"),
+                            shape = RoundedCornerShape(50),
+                            color = if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
+                            border = if (selected) BorderStroke(1.dp, sem.cardBorder) else null
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(vertical = 9.dp, horizontal = 12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = mode.label,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (selected) MaterialTheme.colorScheme.onSurface else sem.muted,
+                                    maxLines = 1
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -321,198 +339,300 @@ fun HomeScreen(
                 } else {
                     0
                 }
-                val tone = when {
-                    remainingUsd < 0.0 || usedPct >= 100 -> ToneLevel.ALERT
-                    usedPct >= 80 -> ToneLevel.WARN
-                    else -> ToneLevel.GOOD
-                }
-                val statusLabel = when {
-                    remainingUsd < 0.0 || usedPct >= 100 -> "تجاوز الميزانية"
-                    usedPct >= 80 -> "اقترب من السقف"
-                    else -> "ضمن المسار الآمن"
-                }
+                val availPct = (100 - usedPct).coerceIn(0, 100)
+                val heroBrush = Brush.linearGradient(listOf(HeroStart, HeroMid, HeroEnd))
 
-                MeezaniCard(
-                    modifier = Modifier.testTag("budget_summary_remaining_card"),
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    borderColor = ToneColor(tone).copy(alpha = 0.45f)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            IconBadge(
-                                icon = Icons.Rounded.TrackChanges,
-                                tint = ToneColor(tone),
-                                size = 34.dp,
-                                iconSize = 18.dp,
-                                cornerRadius = 10.dp
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(heroBrush)
+                        .drawBehind {
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(HeroGoldGlow.copy(alpha = 0.26f), Color.Transparent),
+                                    center = Offset(size.width * 0.14f, size.height * 0.18f),
+                                    radius = size.width * 0.55f
+                                ),
+                                center = Offset(size.width * 0.14f, size.height * 0.18f),
+                                radius = size.width * 0.55f
                             )
-                            Column {
-                                Text(
-                                    text = if (hasBudgets) "المتبقي من ميزانية هذا الشهر" else "الرصيد المتبقي لهذا الشهر",
-                                    style = MaterialTheme.typography.titleSmall
-                                )
-                                Text(
-                                    text = "متبقي ${metrics.daysLeft} يوم في الشهر",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = sem.muted
-                                )
-                            }
                         }
-                        StatusPill(text = statusLabel, color = ToneColor(tone))
-                    }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-                    LtrNumberText(
-                        text = FinanceEngine.formatDisplayFromUsd(remainingUsd, settings),
-                        color = ToneColor(tone),
-                        fontSize = 30.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    ToneProgressBar(
-                        progress = (usedPct / 100f).coerceIn(0f, 1f),
-                        tone = tone,
-                        heightDp = 8
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = if (hasBudgets) {
-                            "المصروف ${FinanceEngine.formatDisplayFromUsd(totalBudgetSpentUsd, settings)} من أصل ${FinanceEngine.formatDisplayFromUsd(totalBudgetLimitUsd, settings)} ($usedPct٪)"
-                        } else {
-                            "السيولة المتاحة الآن للإنفاق حتى نهاية الشهر ($usedPct٪ مستهلك)"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = sem.muted
-                    )
-                }
-            }
-
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(20.dp)
+                        .testTag("budget_summary_remaining_card")
                 ) {
-                    SimpleSummaryStatCard(
-                        title = "السيولة المتاحة",
-                        value = FinanceEngine.formatDisplayFromUsd(metrics.liquidUsd, settings),
-                        subtitle = "نقدي + إلكتروني",
-                        icon = Icons.Rounded.Wallet,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.weight(1f)
-                    )
-                    SimpleSummaryStatCard(
-                        title = "مصروف هذا الشهر",
-                        value = FinanceEngine.formatDisplayFromUsd(metrics.spentUsd, settings),
-                        subtitle = "الوارد: ${FinanceEngine.formatDisplayFromUsd(metrics.incomeUsd, settings)}",
-                        icon = Icons.Rounded.TrendingDown,
-                        tint = sem.warn,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    SimpleSummaryStatCard(
-                        title = "آمن يومياً",
-                        value = FinanceEngine.formatDisplayFromUsd(metrics.safeDailyUsd, settings),
-                        subtitle = "لباقي ${metrics.daysLeft} يوماً",
-                        icon = Icons.Rounded.VerifiedUser,
-                        tint = sem.good,
-                        modifier = Modifier.weight(1f)
-                    )
-                    SimpleSummaryStatCard(
-                        title = "المخبأ والادخار",
-                        value = FinanceEngine.formatDisplayFromUsd(metrics.stashUsd, settings),
-                        subtitle = "صافي الشهر: ${FinanceEngine.formatDisplayFromUsd(metrics.incomeUsd - metrics.spentUsd, settings)}",
-                        icon = Icons.Rounded.Savings,
-                        tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            if (uiState.budgetAlerts.isNotEmpty()) {
-                item {
-                    MeezaniCard {
-                        SectionHeaderRow(
-                            title = "رصيد كل ميزانية هذا الشهر",
-                            icon = Icons.Rounded.TrackChanges,
-                            actionLabel = "+ ميزانية",
-                            actionTestTag = "summary_add_budget_button",
-                            onActionClick = onOpenAddBudgetModal
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        uiState.budgetAlerts.forEach { alert ->
-                            val catRemainingUsd = alert.limitUsd - alert.spentUsd
-                            val catTone = when {
-                                alert.isOver -> ToneLevel.ALERT
-                                alert.isWarning -> ToneLevel.WARN
-                                else -> ToneLevel.GOOD
-                            }
-                            val (catIcon, catTint) = categoryIconAndTint(alert.category)
+                    Column {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "الرصيد المتبقي لهذا الشهر",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.90f)
+                            )
                             Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(bottom = 8.dp),
-                                shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                                shape = RoundedCornerShape(50),
+                                color = HeroEnd.copy(alpha = 0.80f),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.20f))
                             ) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            IconBadge(
-                                                icon = catIcon,
-                                                tint = catTint,
-                                                size = 28.dp,
-                                                iconSize = 15.dp,
-                                                cornerRadius = 8.dp
-                                            )
-                                            Text(
-                                                text = alert.category,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        }
-                                        LtrNumberText(
-                                            text = "المتبقي: ${FinanceEngine.formatDisplayFromUsd(catRemainingUsd, settings)}",
-                                            color = ToneColor(catTone),
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.ExtraBold
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    ToneProgressBar(
-                                        progress = (alert.percent / 100f).coerceIn(0f, 1f),
-                                        tone = catTone,
-                                        heightDp = 6
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Schedule,
+                                        contentDescription = null,
+                                        tint = Color(0xFFFFEEDA),
+                                        modifier = Modifier.size(13.dp)
                                     )
-                                    Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = "مصروف ${FinanceEngine.formatDisplayFromUsd(alert.spentUsd, settings)} من ${FinanceEngine.formatCurrency(alert.budget.amount, alert.budget.currency)} (${alert.percent}٪)",
+                                        text = "${metrics.daysLeft} يوم متبقي",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = sem.muted
+                                        color = Color.White
                                     )
                                 }
                             }
                         }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            LtrNumberText(
+                                text = FinanceEngine.formatDisplayFromUsd(remainingUsd, settings),
+                                color = Color.White,
+                                fontSize = 32.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = Color.White.copy(alpha = 0.16f),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.20f))
+                            ) {
+                                Text(
+                                    text = if (remainingUsd < 0.0) "تجاوز الميزانية" else "$availPct٪ متاح",
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(10.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(Color.White.copy(alpha = 0.22f))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth((usedPct / 100f).coerceIn(0.03f, 1f))
+                                    .height(10.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(HeroGoldGlow)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = "المصروف:",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color.White.copy(alpha = 0.85f)
+                                )
+                                LtrNumberText(
+                                    text = FinanceEngine.formatDisplayFromUsd(
+                                        if (hasBudgets) totalBudgetSpentUsd else metrics.spentUsd,
+                                        settings
+                                    ),
+                                    color = Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = if (hasBudgets) "الميزانية:" else "المتاح:",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color.White.copy(alpha = 0.85f)
+                                )
+                                LtrNumberText(
+                                    text = FinanceEngine.formatDisplayFromUsd(
+                                        if (hasBudgets) totalBudgetLimitUsd else (metrics.spentUsd + metrics.liquidUsd),
+                                        settings
+                                    ),
+                                    color = Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 4 Compact Stitch Stat Cards (السيولة، المصروف، آمن يومياً، الادخار)
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    SimpleSummaryStatCard(
+                        title = "السيولة",
+                        value = FinanceEngine.formatDisplayFromUsd(metrics.liquidUsd, settings),
+                        icon = Icons.Rounded.Payments,
+                        tint = MaterialTheme.colorScheme.primary,
+                        containerColor = sem.goodContainer,
+                        modifier = Modifier.weight(1f)
+                    )
+                    SimpleSummaryStatCard(
+                        title = "المصروف",
+                        value = FinanceEngine.formatDisplayFromUsd(metrics.spentUsd, settings),
+                        icon = Icons.Rounded.ReceiptLong,
+                        tint = sem.muted,
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    SimpleSummaryStatCard(
+                        title = "آمن يومياً",
+                        value = FinanceEngine.formatDisplayFromUsd(metrics.safeDailyUsd, settings),
+                        valueColor = MaterialTheme.colorScheme.primary,
+                        icon = Icons.Rounded.VerifiedUser,
+                        tint = MaterialTheme.colorScheme.primary,
+                        containerColor = sem.goodContainer,
+                        modifier = Modifier.weight(1f)
+                    )
+                    SimpleSummaryStatCard(
+                        title = "الادخار",
+                        value = FinanceEngine.formatDisplayFromUsd(metrics.stashUsd, settings),
+                        icon = Icons.Rounded.Savings,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            // Category Budget Remaining Cards (Stitch style)
+            if (uiState.budgetAlerts.isNotEmpty()) {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "المتبقي حسب الفئة",
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                        TextButton(
+                            onClick = onOpenAddBudgetModal,
+                            modifier = Modifier.testTag("summary_add_budget_button")
+                        ) {
+                            Text("${uiState.budgetAlerts.size} فئات · + إضافة", style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+                items(uiState.budgetAlerts, key = { "sum_${it.category}" }) { alert ->
+                    val catRemainingUsd = alert.limitUsd - alert.spentUsd
+                    val catTone = when {
+                        alert.isOver -> ToneLevel.ALERT
+                        alert.isWarning -> ToneLevel.WARN
+                        else -> ToneLevel.GOOD
+                    }
+                    val remPct = (100 - alert.percent).coerceAtLeast(0)
+                    val overPct = (alert.percent - 100).coerceAtLeast(1)
+                    val pillText = if (alert.isOver) "تجاوز $overPct٪" else "متبقي $remPct٪"
+                    val (catIcon, _) = categoryIconAndTint(alert.category)
+
+                    MeezaniCard(contentPadding = 16.dp) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                IconBadge(
+                                    icon = catIcon,
+                                    tint = ToneOnContainerColor(catTone),
+                                    containerColor = ToneContainerColor(catTone),
+                                    size = 40.dp,
+                                    iconSize = 20.dp,
+                                    cornerRadius = 14.dp
+                                )
+                                Column {
+                                    Text(
+                                        text = alert.category,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "المصروف ${FinanceEngine.formatDisplayFromUsd(alert.spentUsd, settings)} / ${FinanceEngine.formatCurrency(alert.budget.amount, alert.budget.currency)}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = sem.muted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column(horizontalAlignment = Alignment.End) {
+                                LtrNumberText(
+                                    text = FinanceEngine.formatDisplayFromUsd(catRemainingUsd, settings),
+                                    color = if (alert.isOver) ToneOnContainerColor(catTone) else MaterialTheme.colorScheme.onSurface,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                StatusPill(
+                                    text = pillText,
+                                    color = ToneOnContainerColor(catTone),
+                                    containerColor = ToneContainerColor(catTone)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                        ToneProgressBar(
+                            progress = (alert.percent / 100f).coerceIn(0.03f, 1f),
+                            tone = catTone,
+                            heightDp = 6
+                        )
                     }
                 }
             } else {
@@ -537,7 +657,7 @@ fun HomeScreen(
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
                                     .testTag("summary_empty_add_budget_button"),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(50)
                             ) {
                                 Text("+ ميزانية")
                             }
@@ -545,61 +665,28 @@ fun HomeScreen(
                     }
                 }
             }
-
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Button(
-                        onClick = onOpenAddModal,
-                        modifier = Modifier
-                            .weight(1f)
-                            .minimumInteractiveComponentSize()
-                            .testTag("summary_add_tx_button"),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Text("تسجيل حركة")
-                    }
-                    OutlinedButton(
-                        onClick = { selectedViewMode = HomeViewMode.DASHBOARD },
-                        modifier = Modifier
-                            .weight(1f)
-                            .minimumInteractiveComponentSize()
-                            .testTag("summary_back_to_dashboard_button"),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Text("العرض الشامل")
-                    }
-                }
-            }
         } else {
-        // 2. Hero Wealth Card (Emerald Vault & Warm Gold)
+        // 2. Stitch Hero Wealth Card (Directional Emerald & Subtle Warm Gold Radial Accent)
         item {
             AnimatedEntrance(delayMillis = 20) {
                 val heroBrush = Brush.linearGradient(listOf(HeroStart, HeroMid, HeroEnd))
-                val goldAccent = Color(0xFFF0BC5E)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.extraLarge)
+                        .clip(RoundedCornerShape(26.dp))
                         .background(heroBrush)
                         .drawBehind {
-                            val center = Offset(size.width * 0.12f, size.height * 0.10f)
                             drawCircle(
-                                color = goldAccent.copy(alpha = 0.22f),
-                                radius = 78.dp.toPx(),
-                                center = center,
-                                style = Stroke(width = 1.2.dp.toPx())
-                            )
-                            drawCircle(
-                                color = Color.White.copy(alpha = 0.07f),
-                                radius = 112.dp.toPx(),
-                                center = center,
-                                style = Stroke(width = 24.dp.toPx())
+                                brush = Brush.radialGradient(
+                                    colors = listOf(HeroGoldGlow.copy(alpha = 0.25f), Color.Transparent),
+                                    center = Offset(size.width * 0.14f, size.height * 0.18f),
+                                    radius = size.width * 0.55f
+                                ),
+                                center = Offset(size.width * 0.14f, size.height * 0.18f),
+                                radius = size.width * 0.55f
                             )
                         }
-                        .padding(18.dp)
+                        .padding(20.dp)
                 ) {
                     Column {
                         Row(
@@ -607,49 +694,27 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = goldAccent.copy(alpha = 0.18f),
-                                    border = BorderStroke(1.dp, goldAccent.copy(alpha = 0.45f))
-                                ) {
-                                    Box(
-                                        modifier = Modifier.padding(6.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.AccountBalanceWallet,
-                                            contentDescription = null,
-                                            tint = goldAccent,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                }
-                                Text(
-                                    text = "إجمالي أموالك (سيولة + مخبأ)",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color.White.copy(alpha = 0.90f),
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
+                            Text(
+                                text = "إجمالي أموالك (سيولة + مخبأ)",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.90f)
+                            )
 
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = Color.White.copy(alpha = 0.14f)
+                                color = HeroEnd.copy(alpha = 0.80f),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.20f))
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.CalendarToday,
+                                        imageVector = Icons.Rounded.Schedule,
                                         contentDescription = null,
-                                        tint = goldAccent,
-                                        modifier = Modifier.size(12.dp)
+                                        tint = Color(0xFFFFEEDA),
+                                        modifier = Modifier.size(13.dp)
                                     )
                                     Text(
                                         text = "${metrics.daysLeft} يوم متبقي",
@@ -660,45 +725,32 @@ fun HomeScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         LtrNumberText(
                             text = FinanceEngine.formatDisplayFromUsd(metrics.liquidUsd + metrics.stashUsd, settings),
                             color = Color.White,
-                            fontSize = 34.sp,
-                            fontWeight = FontWeight.ExtraBold
+                            fontSize = 32.sp,
+                            fontWeight = FontWeight.Bold
                         )
 
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(1.dp)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(
-                                            goldAccent.copy(alpha = 0.55f),
-                                            Color.White.copy(alpha = 0.18f),
-                                            Color.Transparent
-                                        )
-                                    )
-                                )
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             HeroSubStatTile(
                                 label = "سيولة متاحة",
                                 value = FinanceEngine.formatDisplayFromUsd(metrics.liquidUsd, settings),
-                                icon = Icons.Rounded.Wallet,
+                                icon = Icons.Rounded.Payments,
+                                isGoldAccent = false,
                                 modifier = Modifier.weight(1f)
                             )
                             HeroSubStatTile(
                                 label = "المخبأ والادخار",
                                 value = FinanceEngine.formatDisplayFromUsd(metrics.stashUsd, settings),
                                 icon = Icons.Rounded.Savings,
+                                isGoldAccent = true,
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -707,82 +759,86 @@ fun HomeScreen(
             }
         }
 
-        // 3. 2-Column Core KPI Tiles
+        // 3. Two-Column Stitch Outlined KPI Cards
         item {
             AnimatedEntrance(delayMillis = 55) {
-                val pct = if (metrics.projectedMonthSpendUsd > 0 && metrics.liquidUsd > 0) {
+                val pct = if (metrics.incomeUsd > 0.0) {
+                    (metrics.spentUsd / metrics.incomeUsd).toFloat().coerceIn(0f, 1f)
+                } else if (metrics.spentUsd + metrics.liquidUsd > 0.0) {
                     (metrics.spentUsd / (metrics.spentUsd + metrics.liquidUsd)).toFloat().coerceIn(0f, 1f)
                 } else 0f
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(11.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    MeezaniCard(modifier = Modifier.weight(1f)) {
+                    MeezaniCard(modifier = Modifier.weight(1f), contentPadding = 16.dp) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             IconBadge(
                                 icon = Icons.Rounded.VerifiedUser,
-                                tint = sem.good,
-                                size = 28.dp,
-                                iconSize = 15.dp,
-                                cornerRadius = 8.dp
+                                tint = MaterialTheme.colorScheme.primary,
+                                containerColor = sem.goodContainer,
+                                size = 36.dp,
+                                iconSize = 18.dp,
+                                cornerRadius = 12.dp
                             )
                             Text(
                                 text = "آمن يومياً",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = sem.muted,
+                                style = MaterialTheme.typography.titleSmall,
                                 maxLines = 1
                             )
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
                         LtrNumberText(
                             text = FinanceEngine.formatDisplayFromUsd(metrics.safeDailyUsd, settings),
-                            color = sem.good,
+                            color = MaterialTheme.colorScheme.primary,
                             fontSize = 20.sp,
-                            fontWeight = FontWeight.ExtraBold
+                            fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = if (metrics.rawSafeDailyUsd > metrics.safeDailyUsd * 1.8) "يحفظ الشهر القادم" else "لباقي ${metrics.daysLeft} يوماً",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = sem.muted
+                            text = if (metrics.rawSafeDailyUsd > metrics.safeDailyUsd * 1.8) "يحفظ الشهر القادم" else "ضمن النطاق الآمن",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = sem.muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
-                    MeezaniCard(modifier = Modifier.weight(1f)) {
+                    MeezaniCard(modifier = Modifier.weight(1f), contentPadding = 16.dp) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             IconBadge(
-                                icon = Icons.Rounded.TrendingDown,
-                                tint = sem.warn,
-                                size = 28.dp,
-                                iconSize = 15.dp,
-                                cornerRadius = 8.dp
+                                icon = Icons.Rounded.DonutLarge,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                size = 36.dp,
+                                iconSize = 18.dp,
+                                cornerRadius = 12.dp
                             )
                             Text(
                                 text = "مصروف الشهر",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = sem.muted,
+                                style = MaterialTheme.typography.titleSmall,
                                 maxLines = 1
                             )
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
                         LtrNumberText(
                             text = FinanceEngine.formatDisplayFromUsd(metrics.spentUsd, settings),
                             fontSize = 20.sp,
-                            fontWeight = FontWeight.ExtraBold
+                            fontWeight = FontWeight.Bold
                         )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        ToneProgressBar(progress = pct, tone = ToneLevel.GOOD, heightDp = 6)
                         Spacer(modifier = Modifier.height(6.dp))
-                        ToneProgressBar(progress = pct, heightDp = 6)
-                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "الوارد: ${FinanceEngine.formatDisplayFromUsd(metrics.incomeUsd, settings)}",
-                            style = MaterialTheme.typography.labelSmall,
+                            text = "الدخل: ${FinanceEngine.formatDisplayFromUsd(metrics.incomeUsd, settings)}",
+                            style = MaterialTheme.typography.bodySmall,
                             color = sem.muted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -917,25 +973,31 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         SelectablePillChip(
                             text = "تلقائي ذكي",
                             selected = uiState.quickMethod == null,
                             onClick = { onQuickMethodChange(null) },
+                            leadingIcon = Icons.Outlined.AutoAwesome,
+                            tonalSelected = true,
                             modifier = Modifier.testTag("quick_method_auto")
                         )
                         SelectablePillChip(
                             text = WalletMethod.CASH.arabicLabel,
                             selected = uiState.quickMethod == WalletMethod.CASH,
                             onClick = { onQuickMethodChange(WalletMethod.CASH) },
+                            leadingIcon = Icons.Rounded.Payments,
+                            tonalSelected = true,
                             modifier = Modifier.testTag("quick_method_cash")
                         )
                         SelectablePillChip(
                             text = WalletMethod.ELECTRONIC.arabicLabel,
                             selected = uiState.quickMethod == WalletMethod.ELECTRONIC,
                             onClick = { onQuickMethodChange(WalletMethod.ELECTRONIC) },
+                            leadingIcon = Icons.Rounded.CreditCard,
+                            tonalSelected = true,
                             modifier = Modifier.testTag("quick_method_electronic")
                         )
                     }
@@ -1138,20 +1200,56 @@ fun HomeScreen(
             }
         }
 
-        // 7. Consolidated Interactive Analytics Hub (Charts & Exposure)
+        // 7. Consolidated Interactive Analytics Hub (Stitch Card + Delta Pill)
         item {
-            MeezaniCard {
-                SectionHeaderRow(
-                    title = "التحليلات والتوزيع",
-                    icon = when (selectedAnalyticsTab) {
-                        AnalyticsTab.TIMELINE -> Icons.Rounded.Insights
-                        AnalyticsTab.MONTHLY_COMPARE -> Icons.Rounded.CompareArrows
-                        AnalyticsTab.CATEGORIES -> Icons.Rounded.PieChart
-                        AnalyticsTab.BUDGETS -> Icons.Rounded.TrackChanges
-                        AnalyticsTab.CURRENCIES -> Icons.Rounded.CurrencyExchange
-                    }
+            val cmp = uiState.monthlyComparison
+            val headerDeltaPill = cmp.spentDeltaPercent?.let { pct ->
+                val isIncrease = cmp.spentDeltaUsd > 0.0
+                Triple(
+                    if (isIncrease) "ارتفاع +$pct٪" else "انخفاض ${abs(pct)}٪",
+                    if (isIncrease) ToneLevel.ALERT else ToneLevel.GOOD,
+                    if (isIncrease) Icons.Rounded.TrendingUp else Icons.Rounded.TrendingDown
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+            }
+            MeezaniCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        IconBadge(
+                            icon = when (selectedAnalyticsTab) {
+                                AnalyticsTab.TIMELINE -> Icons.Rounded.Insights
+                                AnalyticsTab.MONTHLY_COMPARE -> Icons.Rounded.CompareArrows
+                                AnalyticsTab.CATEGORIES -> Icons.Rounded.PieChart
+                                AnalyticsTab.BUDGETS -> Icons.Rounded.TrackChanges
+                                AnalyticsTab.CURRENCIES -> Icons.Rounded.CurrencyExchange
+                            },
+                            tint = MaterialTheme.colorScheme.primary,
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            size = 36.dp,
+                            iconSize = 19.dp,
+                            cornerRadius = 12.dp
+                        )
+                        Text(
+                            text = "التحليلات والتوزيع",
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                    }
+                    headerDeltaPill?.let { (label, tone, icon) ->
+                        StatusPill(
+                            text = label,
+                            color = ToneOnContainerColor(tone),
+                            containerColor = ToneContainerColor(tone),
+                            icon = icon
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -1445,18 +1543,48 @@ fun HomeScreen(
             }
         }
 
-        // 10. Wallets Card
+        // 10. Stitch Compact Multi-Currency Wallets Card
         item {
             MeezaniCard {
-                SectionHeaderRow(
-                    title = "توزيع المحافظ",
-                    icon = Icons.Rounded.Wallet
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        IconBadge(
+                            icon = Icons.Rounded.CurrencyExchange,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            size = 36.dp,
+                            iconSize = 18.dp,
+                            cornerRadius = 12.dp
+                        )
+                        Text("توزيع المحافظ", style = MaterialTheme.typography.titleLarge)
+                    }
+                    Text(
+                        text = "${CurrencyCode.entries.size} عملات نشطة",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = sem.muted
+                    )
+                }
                 Spacer(modifier = Modifier.height(8.dp))
                 CurrencyCode.entries.forEachIndexed { idx, c ->
                     val wb = state.wallets[c] ?: WalletBalance(c)
-                    val usd = FinanceEngine.toUsd(wb.total, c, settings)
-                    Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                    val symbolBg = when (c) {
+                        CurrencyCode.USD -> sem.goodContainer
+                        CurrencyCode.TRY -> MaterialTheme.colorScheme.primaryContainer
+                        CurrencyCode.SYP -> MaterialTheme.colorScheme.surfaceVariant
+                    }
+                    val symbolFg = when (c) {
+                        CurrencyCode.USD -> MaterialTheme.colorScheme.primary
+                        CurrencyCode.TRY -> MaterialTheme.colorScheme.primary
+                        CurrencyCode.SYP -> MaterialTheme.colorScheme.onSurface
+                    }
+                    Column(modifier = Modifier.padding(vertical = 10.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1464,52 +1592,58 @@ fun HomeScreen(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = c.chartColor.copy(alpha = 0.14f)
+                                    modifier = Modifier.size(34.dp),
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = symbolBg
                                 ) {
-                                    Text(
-                                        text = c.name,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = c.chartColor
-                                    )
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = c.symbol,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = symbolFg
+                                        )
+                                    }
                                 }
-                                Text(c.arabicName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                                Column {
+                                    Text(c.arabicName, style = MaterialTheme.typography.titleSmall)
+                                    Text(c.name, style = MaterialTheme.typography.labelSmall, color = sem.muted)
+                                }
                             }
                             LtrNumberText(
-                                text = "≈ ${FinanceEngine.formatDisplayFromUsd(usd, settings)}",
+                                text = FinanceEngine.formatCurrency(wb.total, c),
                                 color = MaterialTheme.colorScheme.onSurface,
-                                fontSize = 13.sp
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             WalletMethodMiniChip(
                                 label = WalletMethod.CASH.arabicLabel,
                                 value = FinanceEngine.formatCurrency(wb.cash, c),
-                                modifier = Modifier.weight(1f)
+                                isGoldAccent = false
                             )
                             WalletMethodMiniChip(
                                 label = WalletMethod.ELECTRONIC.arabicLabel,
                                 value = FinanceEngine.formatCurrency(wb.electronic, c),
-                                modifier = Modifier.weight(1f)
+                                isGoldAccent = false
                             )
                             WalletMethodMiniChip(
                                 label = WalletMethod.STASH.arabicLabel,
                                 value = FinanceEngine.formatCurrency(wb.stash, c),
-                                modifier = Modifier.weight(1f)
+                                isGoldAccent = true
                             )
                         }
                     }
                     if (idx < CurrencyCode.entries.lastIndex) {
-                        HorizontalDivider(color = sem.cardBorder.copy(alpha = 0.65f))
+                        HorizontalDivider(color = sem.cardBorder)
                     }
                 }
             }
@@ -1557,37 +1691,49 @@ private fun HeroSubStatTile(
     label: String,
     value: String,
     icon: ImageVector,
+    isGoldAccent: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(18.dp),
         color = Color.White.copy(alpha = 0.12f),
         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f))
     ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = Color(0xFFF0BC5E),
-                    modifier = Modifier.size(13.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(
+                            if (isGoldAccent) HeroGoldGlow.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.15f)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = if (isGoldAccent) Color(0xFFFFEEDA) else Color.White,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.85f),
-                    maxLines = 1
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.88f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Spacer(modifier = Modifier.height(3.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             LtrNumberText(
                 text = value,
                 color = Color.White,
-                fontSize = 14.sp,
+                fontSize = 18.sp,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -1605,12 +1751,11 @@ private fun QuickActionTile(
     Surface(
         modifier = modifier
             .minimumInteractiveComponentSize()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, LocalSemanticColors.current.cardBorder.copy(alpha = 0.7f)),
-        tonalElevation = 1.dp
+        border = BorderStroke(1.dp, LocalSemanticColors.current.cardBorder)
     ) {
         Column(
             modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
@@ -1628,7 +1773,7 @@ private fun QuickActionTile(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1640,45 +1785,38 @@ private fun QuickActionTile(
 private fun SimpleSummaryStatCard(
     title: String,
     value: String,
-    subtitle: String,
     icon: ImageVector,
     tint: Color,
+    containerColor: Color,
+    valueColor: Color = MaterialTheme.colorScheme.onSurface,
     modifier: Modifier = Modifier
 ) {
-    val sem = LocalSemanticColors.current
-    MeezaniCard(modifier = modifier, contentPadding = 14.dp) {
+    MeezaniCard(modifier = modifier, contentPadding = 16.dp) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             IconBadge(
                 icon = icon,
                 tint = tint,
-                size = 28.dp,
-                iconSize = 15.dp,
-                cornerRadius = 8.dp
+                containerColor = containerColor,
+                size = 36.dp,
+                iconSize = 18.dp,
+                cornerRadius = 12.dp
             )
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodySmall,
-                color = sem.muted,
+                style = MaterialTheme.typography.titleSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         LtrNumberText(
             text = value,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.ExtraBold
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.labelSmall,
-            color = sem.muted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            color = valueColor,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold
         )
     }
 }
@@ -1687,20 +1825,32 @@ private fun SimpleSummaryStatCard(
 private fun WalletMethodMiniChip(
     label: String,
     value: String,
+    isGoldAccent: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val sem = LocalSemanticColors.current
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+        shape = RoundedCornerShape(8.dp),
+        color = if (isGoldAccent) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.background,
+        border = if (isGoldAccent) null else BorderStroke(1.dp, sem.cardBorder)
     ) {
-        Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = sem.muted, maxLines = 1)
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (isGoldAccent) MaterialTheme.colorScheme.onSecondaryContainer else sem.muted,
+                maxLines = 1
+            )
             LtrNumberText(
                 text = value,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold
+                color = if (isGoldAccent) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
             )
         }
     }

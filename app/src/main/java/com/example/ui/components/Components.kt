@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -69,6 +70,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -113,14 +116,14 @@ fun AnimatedEntrance(
 fun MeezaniCard(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surface,
-    borderColor: Color = LocalSemanticColors.current.cardBorder.copy(alpha = 0.72f),
-    elevationDp: Dp = 1.5.dp,
-    contentPadding: Dp = 16.dp,
+    borderColor: Color = LocalSemanticColors.current.cardBorder,
+    elevationDp: Dp = 0.dp,
+    contentPadding: Dp = 18.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(containerColor = containerColor),
         border = BorderStroke(1.dp, borderColor),
         elevation = CardDefaults.cardElevation(defaultElevation = elevationDp)
@@ -137,10 +140,10 @@ fun IconBadge(
     icon: ImageVector,
     contentDescription: String? = null,
     tint: Color = MaterialTheme.colorScheme.primary,
-    containerColor: Color = tint.copy(alpha = 0.13f),
-    size: Dp = 38.dp,
+    containerColor: Color = tint.copy(alpha = 0.12f),
+    size: Dp = 40.dp,
     iconSize: Dp = 20.dp,
-    cornerRadius: Dp = 12.dp,
+    cornerRadius: Dp = 14.dp,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -164,13 +167,14 @@ fun StatusPill(
     text: String,
     color: Color,
     icon: ImageVector? = null,
+    containerColor: Color = color.copy(alpha = 0.13f),
     modifier: Modifier = Modifier
 ) {
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(50),
-        color = color.copy(alpha = 0.13f),
-        border = BorderStroke(1.dp, color.copy(alpha = 0.25f))
+        color = containerColor,
+        border = BorderStroke(1.dp, color.copy(alpha = 0.18f))
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -189,7 +193,7 @@ fun StatusPill(
                 text = text,
                 color = color,
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1
             )
         }
@@ -279,6 +283,7 @@ fun LtrNumberText(
             fontSize = fontSize,
             fontWeight = fontWeight,
             fontFamily = DisplayNumericFamily,
+            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis
         )
@@ -290,7 +295,7 @@ fun ToneProgressBar(
     progress: Float,
     tone: ToneLevel? = null,
     modifier: Modifier = Modifier,
-    heightDp: Int = 8
+    heightDp: Int = 6
 ) {
     val sem = LocalSemanticColors.current
     val clamped = progress.coerceIn(0f, 1f)
@@ -299,13 +304,11 @@ fun ToneProgressBar(
         animationSpec = spring(stiffness = 380f),
         label = "progress_anim"
     )
-    val brush = when (tone) {
-        ToneLevel.GOOD -> Brush.horizontalGradient(listOf(sem.good, Color(0xFF2DD496)))
-        ToneLevel.WARN -> Brush.horizontalGradient(listOf(sem.warn, Color(0xFFEAB354)))
-        ToneLevel.ALERT -> Brush.horizontalGradient(listOf(sem.alert, Color(0xFFF27A8B)))
-        null -> Brush.horizontalGradient(
-            listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
-        )
+    val fillColor = when (tone) {
+        ToneLevel.GOOD -> sem.good
+        ToneLevel.WARN -> sem.warn
+        ToneLevel.ALERT -> sem.alert
+        null -> MaterialTheme.colorScheme.primary
     }
 
     Box(
@@ -321,9 +324,57 @@ fun ToneProgressBar(
                     .fillMaxWidth(animatedProgress)
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(50))
-                    .background(brush)
+                    .background(fillColor)
             )
         }
+    }
+}
+
+@Composable
+fun GoalProgressRing(
+    progress: Float,
+    percentText: String,
+    ringColor: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = 80.dp,
+    strokeWidth: Dp = 7.dp
+) {
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    val clamped = progress.coerceIn(0f, 1f)
+    val animatedProgress by animateFloatAsState(
+        targetValue = clamped,
+        animationSpec = spring(stiffness = 320f),
+        label = "goal_ring_anim"
+    )
+    Box(
+        modifier = modifier.size(size),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.size(size)) {
+            val strokePx = strokeWidth.toPx()
+            drawArc(
+                color = trackColor,
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                style = Stroke(width = strokePx, cap = StrokeCap.Round)
+            )
+            if (animatedProgress > 0f) {
+                drawArc(
+                    color = ringColor,
+                    startAngle = -90f,
+                    sweepAngle = animatedProgress * 360f,
+                    useCenter = false,
+                    style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                )
+            }
+        }
+        LtrNumberText(
+            text = percentText,
+            color = ringColor,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
 
@@ -338,26 +389,49 @@ fun ToneColor(tone: ToneLevel): Color {
 }
 
 @Composable
+fun ToneContainerColor(tone: ToneLevel): Color {
+    val sem = LocalSemanticColors.current
+    return when (tone) {
+        ToneLevel.GOOD -> sem.goodContainer
+        ToneLevel.WARN -> sem.warnContainer
+        ToneLevel.ALERT -> sem.alertContainer
+    }
+}
+
+@Composable
+fun ToneOnContainerColor(tone: ToneLevel): Color {
+    val sem = LocalSemanticColors.current
+    return when (tone) {
+        ToneLevel.GOOD -> sem.onGoodContainer
+        ToneLevel.WARN -> sem.onWarnContainer
+        ToneLevel.ALERT -> sem.onAlertContainer
+    }
+}
+
+@Composable
 fun SelectablePillChip(
     text: String,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    leadingIcon: ImageVector? = null
+    leadingIcon: ImageVector? = null,
+    tonalSelected: Boolean = false
 ) {
+    val selectedBg = if (tonalSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.primary
+    val selectedFg = if (tonalSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onPrimary
     val bg by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-        animationSpec = tween(180),
+        targetValue = if (selected) selectedBg else MaterialTheme.colorScheme.background,
+        animationSpec = tween(150),
         label = "pill_bg"
     )
     val fg by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-        animationSpec = tween(180),
+        targetValue = if (selected) selectedFg else LocalSemanticColors.current.muted,
+        animationSpec = tween(150),
         label = "pill_fg"
     )
     val border by animateColorAsState(
         targetValue = if (selected) MaterialTheme.colorScheme.primary else LocalSemanticColors.current.cardBorder,
-        animationSpec = tween(180),
+        animationSpec = tween(150),
         label = "pill_border"
     )
 
@@ -379,15 +453,15 @@ fun SelectablePillChip(
                 Icon(
                     imageVector = leadingIcon,
                     contentDescription = null,
-                    tint = fg,
-                    modifier = Modifier.size(14.dp)
+                    tint = if (selected && tonalSelected) MaterialTheme.colorScheme.primary else fg,
+                    modifier = Modifier.size(15.dp)
                 )
             }
             Text(
                 text = text,
                 color = fg,
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1
             )
         }

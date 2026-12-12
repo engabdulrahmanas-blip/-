@@ -2,11 +2,10 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,22 +20,30 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.rounded.Analytics
+import androidx.compose.material.icons.rounded.CurrencyExchange
 import androidx.compose.material.icons.rounded.Lightbulb
-import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -53,8 +60,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -68,14 +75,18 @@ import com.example.domain.model.ChatMessage
 import com.example.domain.model.PurchaseActionPayload
 import com.example.ui.components.IconBadge
 import com.example.ui.components.MeezaniCard
-import com.example.ui.components.SectionHeaderRow
-import com.example.ui.components.SelectablePillChip
 import com.example.ui.components.StatusPill
 import com.example.ui.components.ToneColor
+import com.example.ui.components.ToneContainerColor
+import com.example.ui.components.ToneOnContainerColor
 import com.example.ui.theme.LocalSemanticColors
 import com.example.ui.viewmodel.MeezaniUiState
 
-@OptIn(ExperimentalLayoutApi::class)
+private data class QuickPromptChip(
+    val text: String,
+    val icon: ImageVector
+)
+
 @Composable
 fun AssistantScreen(
     uiState: MeezaniUiState,
@@ -89,107 +100,172 @@ fun AssistantScreen(
     val aiEnabled = uiState.financeState.settings.aiEnabled
     val sem = LocalSemanticColors.current
     val listState = rememberLazyListState()
+    val coach = uiState.coachSummary
 
-    val quickPrompts = if (aiEnabled) {
-        listOf(
-            "حلل وضعي المالي وقل لي أين أتحسن",
-            "ما هي مصاريفي المتكررة؟",
-            "هل أحوّل جزءاً من الليرة للدولار؟",
-            "هل أشتري المكيف بـ 400 دولار؟"
-        )
-    } else {
-        listOf(
-            "حلل وضعي المالي",
-            "ما هي مصاريفي المتكررة؟",
-            "اقترح ميزانيات لي",
-            "هل أحوّل جزءاً من الليرة للدولار؟",
-            "كم صرفت على الطعام؟",
-            "كم تكفيني أموالي؟",
-            "توقع نهاية الشهر",
-            "بدي اشتري مكيف 400 دولار"
-        )
+    val quickPrompts = remember(aiEnabled) {
+        if (aiEnabled) {
+            listOf(
+                QuickPromptChip("حلل وضعي المالي وقل لي أين أتحسن", Icons.Rounded.Analytics),
+                QuickPromptChip("ما هي مصاريفي المتكررة؟", Icons.Rounded.Repeat),
+                QuickPromptChip("هل أحوّل جزءاً من الليرة للدولار؟", Icons.Rounded.CurrencyExchange),
+                QuickPromptChip("هل أشتري المكيف بـ 400 دولار؟", Icons.Rounded.ShoppingBag)
+            )
+        } else {
+            listOf(
+                QuickPromptChip("حلل وضعي المالي", Icons.Rounded.Analytics),
+                QuickPromptChip("ما هي مصاريفي المتكررة؟", Icons.Rounded.Repeat),
+                QuickPromptChip("هل أحوّل جزءاً من الليرة للدولار؟", Icons.Rounded.CurrencyExchange),
+                QuickPromptChip("بدي اشتري مكيف 400 دولار", Icons.Rounded.ShoppingBag),
+                QuickPromptChip("اقترح ميزانيات لي", Icons.Rounded.Lightbulb),
+                QuickPromptChip("كم تكفيني أموالي؟", Icons.Rounded.Shield)
+            )
+        }
     }
 
     LaunchedEffect(uiState.chatMessages.size, uiState.chatMessages.lastOrNull()?.aiText) {
         if (uiState.chatMessages.isNotEmpty()) {
-            listState.animateScrollToItem(uiState.chatMessages.lastIndex + 1)
+            listState.animateScrollToItem(uiState.chatMessages.lastIndex + 3)
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp)
-    ) {
+    Column(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(top = 10.dp, bottom = 12.dp),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // 1. Stitch Top Smart AI Insights Card ("رؤى اليوم الذكية")
             item {
-                SectionHeaderRow(
-                    title = "المساعد المالي",
-                    icon = Icons.Outlined.AutoAwesome,
-                    actionLabel = if (uiState.chatMessages.isNotEmpty()) "مسح المحادثة" else null,
-                    actionTestTag = "assistant_clear_button",
-                    onActionClick = if (uiState.chatMessages.isNotEmpty()) onClearChat else null
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                MeezaniCard(
-                    borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
-                ) {
+                val coachBg = ToneContainerColor(coach.tone)
+                val coachFg = ToneOnContainerColor(coach.tone)
+                MeezaniCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(
+                            modifier = Modifier.weight(1f),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(
-                                        Brush.linearGradient(
-                                            listOf(
-                                                MaterialTheme.colorScheme.primary,
-                                                MaterialTheme.colorScheme.secondary
-                                            )
-                                        )
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Psychology,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(21.dp)
+                            IconBadge(
+                                icon = Icons.Rounded.Lightbulb,
+                                tint = MaterialTheme.colorScheme.secondary,
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                size = 38.dp,
+                                iconSize = 20.dp,
+                                cornerRadius = 13.dp
+                            )
+                            Column {
+                                Text(
+                                    text = "رؤى اليوم الذكية",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "محدّث الآن",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = sem.muted
                                 )
                             }
-                            Text("مستشارك المالي", style = MaterialTheme.typography.titleSmall)
                         }
-                        StatusPill(
-                            text = if (aiEnabled) "تحليل ذكي متصل" else "محلي دون اتصال",
-                            color = if (aiEnabled) MaterialTheme.colorScheme.primary else sem.muted,
-                            icon = if (aiEnabled) Icons.Outlined.AutoAwesome else Icons.Rounded.Shield
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            StatusPill(
+                                text = if (aiEnabled) "متصل" else "محلي",
+                                color = if (aiEnabled) MaterialTheme.colorScheme.onPrimaryContainer else sem.muted,
+                                containerColor = if (aiEnabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                icon = if (aiEnabled) Icons.Outlined.AutoAwesome else Icons.Rounded.Shield
+                            )
+                            if (uiState.chatMessages.isNotEmpty()) {
+                                IconButton(
+                                    onClick = onClearChat,
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("assistant_clear_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.DeleteSweep,
+                                        contentDescription = "مسح المحادثة",
+                                        tint = sem.muted,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = if (aiEnabled) {
-                            "اسألني قبل أي شراء أو اطلب تحليلاً لميزانياتك وتعرضك للعملات؛ أستعين بأرقامك المسجلة والذكاء الاصطناعي مع بقاء التحليل المحلي متاحاً دائماً."
-                        } else {
-                            "اسألني قبل أي شراء مثل «مكيف 400 دولار» أو «كم تكفيني أموالي؟». أعمل محلياً دون إنترنت على أرقامك المسجلة."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = sem.muted
-                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Live Coach Summary Strip
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = coachBg
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(
+                                text = coach.status,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = coachFg,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = coach.message,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = coachFg.copy(alpha = 0.92f)
+                            )
+                        }
+                    }
+
+                    // Top 2 live rule-based insights
+                    val topInsights = uiState.insights.take(2)
+                    if (topInsights.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            topInsights.forEach { insight ->
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.background,
+                                    border = BorderStroke(1.dp, sem.cardBorder)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(7.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.primary)
+                                        )
+                                        Text(
+                                            text = insight.text,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
+            // 2. Gemini Structured Advice Card
             item {
                 GeminiExpenseAdviceCard(
                     storedExpenseCount = uiState.storedExpenseCount,
@@ -199,6 +275,52 @@ fun AssistantScreen(
                 )
             }
 
+            // 3. Quick Question Suggestion Chips ("اسألني بسرعة")
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "اسألني بسرعة",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = sem.muted,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 2.dp)
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(quickPrompts) { chip ->
+                            Surface(
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable { onSendQuery(chip.text) },
+                                shape = RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, sem.cardBorder)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = chip.icon,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = chip.text,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 4. Chat Thread
             items(uiState.chatMessages, key = { it.id }) { msg ->
                 ChatMessageItem(
                     msg = msg,
@@ -206,111 +328,81 @@ fun AssistantScreen(
                     onBuyNow = onBuyNow
                 )
             }
-
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = "أسئلة مقترحة:",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = sem.muted
-                    )
-                    if (uiState.chatMessages.isEmpty()) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            quickPrompts.forEach { prompt ->
-                                SelectablePillChip(
-                                    text = prompt,
-                                    selected = false,
-                                    onClick = { onSendQuery(prompt) }
-                                )
-                            }
-                        }
-                    } else {
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            items(quickPrompts) { prompt ->
-                                SelectablePillChip(
-                                    text = prompt,
-                                    selected = false,
-                                    onClick = { onSendQuery(prompt) }
-                                )
-                            }
-                        }
-                    }
-                }
-            }
         }
 
-        // Bottom floating pill composer bar
+        // 5. Stitch Sticky Bottom Chat Composer (Full-width white footer + circular emerald Send)
         Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 12.dp, top = 4.dp),
-            shape = RoundedCornerShape(22.dp),
+            modifier = Modifier.fillMaxWidth(),
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, sem.cardBorder),
-            tonalElevation = 2.dp,
-            shadowElevation = 2.dp
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedTextField(
-                    value = inputText,
-                    onValueChange = { inputText = it },
+            Column(modifier = Modifier.fillMaxWidth()) {
+                HorizontalDivider(color = sem.cardBorder)
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .testTag("assistant_input"),
-                    placeholder = {
-                        Text("اكتب سؤالك أو ما تنوي شراءه...", style = MaterialTheme.typography.bodySmall)
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedBorderColor = Color.Transparent,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-                    ),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(
-                        onSend = {
-                            if (inputText.isNotBlank() && !uiState.isAssistantBusy) {
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = inputText,
+                        onValueChange = { inputText = it },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("assistant_input"),
+                        placeholder = {
+                            Text(
+                                text = "اكتب سؤالك أو ما تنوي شراءه...",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = sem.muted
+                            )
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(50),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            unfocusedBorderColor = sem.cardBorder,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.background,
+                            focusedContainerColor = MaterialTheme.colorScheme.background
+                        ),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(
+                            onSend = {
+                                if (inputText.isNotBlank() && !uiState.isAssistantBusy) {
+                                    val q = inputText
+                                    inputText = ""
+                                    onSendQuery(q)
+                                }
+                            }
+                        )
+                    )
+
+                    val sendEnabled = !uiState.isAssistantBusy && inputText.isNotBlank()
+                    Surface(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .minimumInteractiveComponentSize()
+                            .clip(CircleShape)
+                            .clickable(enabled = sendEnabled) {
                                 val q = inputText
                                 inputText = ""
                                 onSendQuery(q)
                             }
+                            .testTag("assistant_send_button"),
+                        shape = CircleShape,
+                        color = if (sendEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.Send,
+                                contentDescription = "إرسال",
+                                tint = if (sendEnabled) MaterialTheme.colorScheme.onPrimary else sem.muted,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
-                    )
-                )
-                Button(
-                    onClick = {
-                        if (inputText.isNotBlank() && !uiState.isAssistantBusy) {
-                            val q = inputText
-                            inputText = ""
-                            onSendQuery(q)
-                        }
-                    },
-                    enabled = !uiState.isAssistantBusy && inputText.isNotBlank(),
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .height(48.dp)
-                        .testTag("assistant_send_button"),
-                    shape = RoundedCornerShape(16.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.Send,
-                        contentDescription = "إرسال",
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("اسأل", fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
@@ -326,9 +418,7 @@ private fun GeminiExpenseAdviceCard(
 ) {
     val sem = LocalSemanticColors.current
     val isLoading = adviceState is AiAdviceUiState.Loading
-    MeezaniCard(
-        borderColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)
-    ) {
+    MeezaniCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -337,14 +427,15 @@ private fun GeminiExpenseAdviceCard(
             Row(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 IconBadge(
                     icon = Icons.Outlined.AutoAwesome,
-                    tint = MaterialTheme.colorScheme.secondary,
-                    size = 32.dp,
-                    iconSize = 18.dp,
-                    cornerRadius = 10.dp
+                    tint = MaterialTheme.colorScheme.primary,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    size = 38.dp,
+                    iconSize = 19.dp,
+                    cornerRadius = 13.dp
                 )
                 Column {
                     Text(
@@ -363,7 +454,7 @@ private fun GeminiExpenseAdviceCard(
                             modifier = Modifier.size(13.dp)
                         )
                         Text(
-                            text = "مرتبط بـ $storedExpenseCount مصروفاً في قاعدة البيانات",
+                            text = "مرتبط بـ $storedExpenseCount مصروفاً مسجلاً",
                             style = MaterialTheme.typography.labelSmall,
                             color = sem.muted
                         )
@@ -373,7 +464,8 @@ private fun GeminiExpenseAdviceCard(
             if (adviceState is AiAdviceUiState.Success) {
                 StatusPill(
                     text = adviceState.advice.statusLabel,
-                    color = sem.good,
+                    color = sem.onGoodContainer,
+                    containerColor = sem.goodContainer,
                     icon = Icons.Rounded.Lightbulb
                 )
             }
@@ -384,11 +476,11 @@ private fun GeminiExpenseAdviceCard(
         when (adviceState) {
             is AiAdviceUiState.Idle -> {
                 Text(
-                    text = "احصل على تقرير ذكي منظم من Gemini مبني مباشرة على سجل مصاريفك المخزن في قاعدة البيانات والميزانيات الحالية.",
+                    text = "احصل على تقرير ذكي منظم من Gemini مبني مباشرة على سجل مصاريفك المخزن والميزانيات الحالية.",
                     style = MaterialTheme.typography.bodySmall,
                     color = sem.muted
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 FilledTonalButton(
                     onClick = onRequestAiAdvice,
                     enabled = !isLoading,
@@ -396,7 +488,11 @@ private fun GeminiExpenseAdviceCard(
                         .fillMaxWidth()
                         .minimumInteractiveComponentSize()
                         .testTag("assistant_ai_advice_button"),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.AutoAwesome,
@@ -434,10 +530,10 @@ private fun GeminiExpenseAdviceCard(
                     text = advice.summary,
                     style = MaterialTheme.typography.bodyMedium
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.10f)
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer
                 ) {
                     Text(
                         text = "أكثر فئة استنزافاً: ${advice.topLeakCategory}",
@@ -445,12 +541,12 @@ private fun GeminiExpenseAdviceCard(
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.secondary,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
                         fontWeight = FontWeight.Bold
                     )
                 }
                 if (advice.tips.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     advice.tips.forEach { tip ->
                         Text(
                             text = "• $tip",
@@ -460,10 +556,10 @@ private fun GeminiExpenseAdviceCard(
                     }
                 }
                 if (advice.budgetRecommendation.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = sem.good.copy(alpha = 0.10f)
+                        shape = RoundedCornerShape(14.dp),
+                        color = sem.goodContainer
                     ) {
                         Text(
                             text = "توصية الميزانية: ${advice.budgetRecommendation}",
@@ -471,18 +567,19 @@ private fun GeminiExpenseAdviceCard(
                                 .fillMaxWidth()
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                             style = MaterialTheme.typography.bodySmall,
-                            color = sem.good,
+                            color = sem.onGoodContainer,
                             fontWeight = FontWeight.Medium
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 OutlinedButton(
                     onClick = onRequestAiAdvice,
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
                         .testTag("assistant_ai_advice_button"),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(1.dp, sem.cardBorder)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
@@ -496,36 +593,36 @@ private fun GeminiExpenseAdviceCard(
 
             is AiAdviceUiState.Error -> {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = sem.warn.copy(alpha = 0.12f)
+                    shape = RoundedCornerShape(14.dp),
+                    color = sem.warnContainer
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.WarningAmber,
                             contentDescription = null,
-                            tint = sem.warn,
+                            tint = sem.onWarnContainer,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
                             text = adviceState.message,
                             style = MaterialTheme.typography.bodySmall,
-                            color = sem.warn
+                            color = sem.onWarnContainer
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 FilledTonalButton(
                     onClick = onRequestAiAdvice,
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
                         .testTag("assistant_ai_advice_button"),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(50)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
@@ -547,6 +644,8 @@ private fun ChatMessageItem(
     onBuyNow: (PurchaseActionPayload) -> Unit
 ) {
     val sem = LocalSemanticColors.current
+
+    // User Bubble (Deep Emerald Teal, asymmetric rounded corners)
     if (msg.isUser) {
         Box(
             modifier = Modifier.fillMaxWidth(),
@@ -554,12 +653,17 @@ private fun ChatMessageItem(
         ) {
             Surface(
                 modifier = Modifier.widthIn(max = 300.dp),
-                shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 4.dp),
+                shape = RoundedCornerShape(
+                    topStart = 20.dp,
+                    topEnd = 6.dp,
+                    bottomStart = 20.dp,
+                    bottomEnd = 20.dp
+                ),
                 color = MaterialTheme.colorScheme.primary
             ) {
                 Text(
                     text = msg.userText,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onPrimary
                 )
@@ -568,9 +672,22 @@ private fun ChatMessageItem(
         return
     }
 
+    val assistantBubbleShape = RoundedCornerShape(
+        topStart = 6.dp,
+        topEnd = 20.dp,
+        bottomStart = 20.dp,
+        bottomEnd = 20.dp
+    )
+
     if (msg.isLoading) {
-        MeezaniCard(borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = assistantBubbleShape,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, sem.cardBorder)
+        ) {
             Row(
+                modifier = Modifier.padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -583,32 +700,40 @@ private fun ChatMessageItem(
 
     if (!msg.aiText.isNullOrBlank()) {
         val actionPayload = msg.localReply?.actionPayload
-        MeezaniCard(borderColor = sem.good.copy(alpha = 0.6f)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                IconBadge(
-                    icon = Icons.Outlined.AutoAwesome,
-                    tint = sem.good,
-                    size = 28.dp,
-                    iconSize = 15.dp,
-                    cornerRadius = 8.dp
-                )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = assistantBubbleShape,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, sem.cardBorder)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    IconBadge(
+                        icon = Icons.Outlined.AutoAwesome,
+                        tint = MaterialTheme.colorScheme.primary,
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        size = 28.dp,
+                        iconSize = 15.dp,
+                        cornerRadius = 9.dp
+                    )
+                    Text(
+                        text = if (msg.isStreaming) "يكتب التحليل..." else "تحليل ذكي من أرقامك",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = if (msg.isStreaming) "يكتب التحليل..." else "تحليل ذكي من أرقامك",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = sem.good,
-                    fontWeight = FontWeight.Bold
+                    text = formatSimpleMarkdown(msg.aiText),
+                    style = MaterialTheme.typography.bodyMedium
                 )
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = formatSimpleMarkdown(msg.aiText),
-                style = MaterialTheme.typography.bodyMedium
-            )
-            if (actionPayload != null && !msg.isStreaming) {
-                PurchaseActionButtons(actionPayload, onAddToPlans, onBuyNow)
+                if (actionPayload != null && !msg.isStreaming) {
+                    PurchaseActionButtons(actionPayload, onAddToPlans, onBuyNow)
+                }
             }
         }
         return
@@ -618,18 +743,30 @@ private fun ChatMessageItem(
     val accent = ToneColor(local.level)
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
+        shape = assistantBubbleShape,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.2.dp, accent.copy(alpha = 0.65f)),
-        tonalElevation = 1.dp
+        border = BorderStroke(1.dp, sem.cardBorder)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = local.title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = accent
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                IconBadge(
+                    icon = Icons.Outlined.AutoAwesome,
+                    tint = ToneOnContainerColor(local.level),
+                    containerColor = ToneContainerColor(local.level),
+                    size = 28.dp,
+                    iconSize = 15.dp,
+                    cornerRadius = 9.dp
+                )
+                Text(
+                    text = local.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = accent
+                )
+            }
             if (local.lines.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 local.lines.forEach { line ->
@@ -641,26 +778,26 @@ private fun ChatMessageItem(
                 }
             }
             if (!msg.aiError.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = sem.warn.copy(alpha = 0.12f)
+                    shape = RoundedCornerShape(12.dp),
+                    color = sem.warnContainer
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.WarningAmber,
                             contentDescription = null,
-                            tint = sem.warn,
+                            tint = sem.onWarnContainer,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = "تعذر المحلل الذكي (${msg.aiError})؛ هذا رد التحليل المحلي.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = sem.warn
+                            color = sem.onWarnContainer
                         )
                     }
                 }
@@ -707,14 +844,16 @@ private fun PurchaseActionButtons(
     onAddToPlans: (PurchaseActionPayload) -> Unit,
     onBuyNow: (PurchaseActionPayload) -> Unit
 ) {
-    Spacer(modifier = Modifier.height(10.dp))
+    val sem = LocalSemanticColors.current
+    Spacer(modifier = Modifier.height(12.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(
             onClick = { onAddToPlans(payload) },
             modifier = Modifier
                 .minimumInteractiveComponentSize()
                 .testTag("assistant_add_plan_button"),
-            shape = RoundedCornerShape(12.dp)
+            shape = RoundedCornerShape(50),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
         ) {
             Text("أضفها لخطط الشراء", style = MaterialTheme.typography.labelMedium)
         }
@@ -723,7 +862,9 @@ private fun PurchaseActionButtons(
             modifier = Modifier
                 .minimumInteractiveComponentSize()
                 .testTag("assistant_buy_now_button"),
-            shape = RoundedCornerShape(12.dp)
+            shape = RoundedCornerShape(50),
+            border = BorderStroke(1.dp, sem.cardBorder),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
         ) {
             Text("اشتريتها الآن", style = MaterialTheme.typography.labelMedium)
         }
