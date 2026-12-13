@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.AppDatabase
@@ -37,15 +38,21 @@ import com.example.domain.model.TransactionItem
 import com.example.domain.model.TransactionType
 import com.example.domain.model.WalletBalance
 import com.example.domain.model.WalletMethod
+import com.example.shamcash.ShamCashParser
+import com.example.shamcash.ShamCashPendingStore
+import com.example.shamcash.ShamCashTransferDraft
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class ChartMode { LAST_7_DAYS, MONTH_WEEKLY }
 enum class HistoryTypeFilter(val label: String) {
@@ -61,6 +68,16 @@ data class ChartBarPoint(
     val valueDisplay: Double,
     val isCurrent: Boolean
 )
+
+sealed interface ShamCashImportUiState {
+    data object Idle : ShamCashImportUiState
+    data object Parsing : ShamCashImportUiState
+    data class Ready(
+        val draft: ShamCashTransferDraft,
+        val duplicateTx: TransactionItem?
+    ) : ShamCashImportUiState
+    data class Error(val message: String) : ShamCashImportUiState
+}
 
 data class MeezaniUiState(
     val financeState: FinanceState = FinanceState(),
@@ -116,6 +133,16 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
     private val _chatMessages = MutableStateFlow<List<ChatMessage>>(emptyList())
     private val _isAssistantBusy = MutableStateFlow(false)
     private val _aiAdviceState = MutableStateFlow<AiAdviceUiState>(AiAdviceUiState.Idle)
+    private val _shamCashImportState = MutableStateFlow<ShamCashImportUiState>(ShamCashImportUiState.Idle)
+    val shamCashImportState: StateFlow<ShamCashImportUiState> = _shamCashImportState.asStateFlow()
+
+    val shamCashPending: StateFlow<List<ShamCashTransferDraft>> = ShamCashPendingStore.pendingFlow
+    val shamCashAutoRecord: StateFlow<Boolean> = ShamCashPendingStore.autoRecordIncomingFlow
+    val shamCashLastNotification: StateFlow<String> = ShamCashPendingStore.lastCapturedTextFlow
+
+    init {
+        ShamCashPendingStore.refresh(application)
+    }
 
     private val _toastEvents = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val toastEvents: SharedFlow<String> = _toastEvents.asSharedFlow()
@@ -717,5 +744,195 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
         val activeNetwork = cm.activeNetwork ?: return false
         val caps = cm.getNetworkCapabilities(activeNetwork) ?: return false
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
+    // --- Sham Cash Auto-Import (PDF/Image Receipt Share + Incoming Notification Capture) ---
+
+    fun refreshShamCashPending() {
+        val appCtx = getApplication<Application>().applicationContext
+        ShamCashPendingStore.refresh(appCtx)
+        if (!ShamCashPendingStore.autoRecordIncomingFlow.value) return
+
+        val pendingIncoming = ShamCashPendingStore.pendingFlow.value.filter { !it.isExpense }
+        if (pendingIncoming.isEmpty()) return
+
+        viewModelScope.launch {
+            val currentTxs = uiState.value.financeState.transactions
+            var importedCount = 0
+            for (draft in pendingIncoming) {
+                val currentState = uiState.value.financeState
+                val duplicate = ShamCashParser.findDuplicateByReference(draft.referenceNumber, currentState.transactions)
+                if (duplicate != null) {
+                    ShamCashPendingStore.remove(appCtx, draft.id)
+                    continue
+                }
+                val res = repository.addExpenseOrIncome(
+                    isExpense = false,
+                    amount = draft.amount,
+                    currency = draft.currency,
+                    method = WalletMethod.ELECTRONIC,
+                    category = "وارد",
+                    note = draft.buildDefaultNote(),
+                    date = draft.date,
+                    priceAmount = null,
+                    priceCurrency = null,
+                    state = currentState
+                )
+                if (res is ActionResult.Success) {
+                    ShamCashPendingStore.remove(appCtx, draft.id)
+                    importedCount++
+                }
+            }
+            if (importedCount > 0) {
+                _toastEvents.tryEmit(
+                    if (importedCount == 1) "تم تسجيل وارد شام كاش تلقائياً في المحفظة الإلكترونية ✓"
+                    else "تم تسجيل $importedCount حوالات واردة من شام كاش تلقائياً ✓"
+                )
+            }
+        }
+    }
+
+    fun setShamCashAutoRecord(enabled: Boolean) {
+        val appCtx = getApplication<Application>().applicationContext
+        ShamCashPendingStore.setAutoRecordIncoming(appCtx, enabled)
+        if (enabled) {
+            refreshShamCashPending()
+        }
+        _toastEvents.tryEmit(
+            if (enabled) "تم تفعيل التسجيل التلقائي الفوري للوارد من شام كاش ✓"
+            else "سيُعرض الوارد للمراجعة السريعة قبل الحفظ"
+        )
+    }
+
+    fun importShamCashReceiptUri(uri: Uri, mimeType: String? = null) {
+        viewModelScope.launch {
+            _shamCashImportState.value = ShamCashImportUiState.Parsing
+            val appCtx = getApplication<Application>().applicationContext
+            val bitmap = withContext(Dispatchers.IO) {
+                ShamCashParser.renderReceiptUriToBitmap(appCtx, uri, mimeType)
+            }
+            if (bitmap == null) {
+                _shamCashImportState.value = ShamCashImportUiState.Error(
+                    "تعذر فتح ملف الإيصال. تأكد أنه ملف PDF أو صورة صالحة من شام كاش."
+                )
+                return@launch
+            }
+
+            if (!isNetworkAvailable()) {
+                bitmap.recycle()
+                _shamCashImportState.value = ShamCashImportUiState.Error(
+                    "تحتاج قراءة إيصال PDF/الصورة إلى اتصال بالإنترنت. يمكنك الإدخال يدوياً الآن أو المحاولة عند توفر الإنترنت."
+                )
+                return@launch
+            }
+
+            val state = uiState.value.financeState
+            val result = try {
+                aiRepository.parseShamCashReceiptBitmap(bitmap, state)
+            } finally {
+                bitmap.recycle()
+            }
+
+            result.fold(
+                onSuccess = { draft ->
+                    val dup = ShamCashParser.findDuplicateByReference(draft.referenceNumber, state.transactions)
+                    _shamCashImportState.value = ShamCashImportUiState.Ready(draft, dup)
+                },
+                onFailure = { err ->
+                    _shamCashImportState.value = ShamCashImportUiState.Error(
+                        err.localizedMessage ?: "تعذر قراءة إيصال شام كاش."
+                    )
+                }
+            )
+        }
+    }
+
+    fun importShamCashSharedText(rawText: String) {
+        val state = uiState.value.financeState
+        val draft = ShamCashParser.parseShamCashText(
+            rawText = rawText,
+            source = "نص تحويل شام كاش",
+            state = state
+        )
+        if (draft == null) {
+            _shamCashImportState.value = ShamCashImportUiState.Error(
+                "لم يتم العثور على مبلغ وعملة واضحين في النص المشترك."
+            )
+            return
+        }
+        val dup = ShamCashParser.findDuplicateByReference(draft.referenceNumber, state.transactions)
+        _shamCashImportState.value = ShamCashImportUiState.Ready(draft, dup)
+    }
+
+    fun openPendingShamCashForReview(draft: ShamCashTransferDraft) {
+        val state = uiState.value.financeState
+        val enriched = draft.copy(
+            suggestedCategory = ShamCashParser.suggestCategory(
+                counterparty = draft.counterparty,
+                receiptNote = draft.receiptNote,
+                isExpense = draft.isExpense,
+                state = state
+            )
+        )
+        val dup = ShamCashParser.findDuplicateByReference(draft.referenceNumber, state.transactions)
+        _shamCashImportState.value = ShamCashImportUiState.Ready(enriched, dup)
+    }
+
+    fun confirmShamCashDraft(
+        draft: ShamCashTransferDraft,
+        isExpense: Boolean,
+        amount: Double,
+        currency: CurrencyCode,
+        category: String,
+        note: String,
+        date: String
+    ) {
+        viewModelScope.launch {
+            val res = repository.addExpenseOrIncome(
+                isExpense = isExpense,
+                amount = amount,
+                currency = currency,
+                method = WalletMethod.ELECTRONIC,
+                category = category,
+                note = note,
+                date = date,
+                priceAmount = null,
+                priceCurrency = null,
+                state = uiState.value.financeState
+            )
+            when (res) {
+                is ActionResult.Success -> {
+                    _toastEvents.tryEmit(res.message)
+                    ShamCashPendingStore.remove(getApplication<Application>().applicationContext, draft.id)
+                    _shamCashImportState.value = ShamCashImportUiState.Idle
+                }
+                is ActionResult.Failure -> {
+                    _toastEvents.tryEmit(res.message)
+                }
+            }
+        }
+    }
+
+    fun quickConfirmPendingShamCash(draft: ShamCashTransferDraft) {
+        val state = uiState.value.financeState
+        val category = ShamCashParser.suggestCategory(draft.counterparty, draft.receiptNote, draft.isExpense, state)
+        confirmShamCashDraft(
+            draft = draft,
+            isExpense = draft.isExpense,
+            amount = draft.amount,
+            currency = draft.currency,
+            category = category,
+            note = draft.buildDefaultNote(),
+            date = draft.date
+        )
+    }
+
+    fun dismissPendingShamCash(draftId: String) {
+        ShamCashPendingStore.remove(getApplication<Application>().applicationContext, draftId)
+        _toastEvents.tryEmit("تم تجاهل الحوالة الملتقطة")
+    }
+
+    fun dismissShamCashImport() {
+        _shamCashImportState.value = ShamCashImportUiState.Idle
     }
 }

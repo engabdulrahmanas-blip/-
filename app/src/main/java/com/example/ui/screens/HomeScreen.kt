@@ -88,6 +88,7 @@ import com.example.domain.model.CurrencyCode
 import com.example.domain.model.ToneLevel
 import com.example.domain.model.TransactionItem
 import com.example.domain.model.WalletMethod
+import com.example.shamcash.ShamCashTransferDraft
 import com.example.ui.components.AnimatedEntrance
 import com.example.ui.components.BudgetVsActualBarChart
 import com.example.ui.components.CurrencyExposureBar
@@ -149,7 +150,11 @@ fun HomeScreen(
     onUndoTransaction: (String) -> Unit,
     onQuickCategory: (TransactionItem) -> Unit,
     onShareMonthlyReport: () -> Unit,
-    onExportMonthlyReport: () -> Unit
+    onExportMonthlyReport: () -> Unit,
+    pendingShamCash: List<ShamCashTransferDraft> = emptyList(),
+    onQuickConfirmShamCash: (ShamCashTransferDraft) -> Unit = {},
+    onReviewShamCash: (ShamCashTransferDraft) -> Unit = {},
+    onDismissPendingShamCash: (String) -> Unit = {}
 ) {
     val state = uiState.financeState
     val settings = state.settings
@@ -214,7 +219,19 @@ fun HomeScreen(
             }
         }
 
-        // 1. Contextual Action Banners (only when needed)
+        // 1. Pending Sham Cash Notifications Banner (auto-captured incoming transfers)
+        if (pendingShamCash.isNotEmpty()) {
+            item {
+                PendingShamCashBanner(
+                    pending = pendingShamCash,
+                    onQuickConfirm = onQuickConfirmShamCash,
+                    onReview = onReviewShamCash,
+                    onDismissItem = onDismissPendingShamCash
+                )
+            }
+        }
+
+        // 2. Contextual Action Banners (only when needed)
         if (!hasMoney) {
             item {
                 MeezaniCard(

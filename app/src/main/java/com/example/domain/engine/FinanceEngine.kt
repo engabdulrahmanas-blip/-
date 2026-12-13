@@ -1369,7 +1369,7 @@ object FinanceEngine {
             hasAny(norm, "دين", "ديون", "اسدد", "سداد") -> handleDebt(state)
             hasAny(norm, "طوارئ", "يكفيني", "تكفيني", "امان مالي") -> handleEmergency(state)
             hasAny(norm, "اخر الشهر", "نهايه الشهر", "توقع", "متوقع") -> handleForecast(state)
-            hasAny(norm, "حول", "تحويل", "ليره", "عمله", "عملات", "دولار", "سعر الصرف", "صرافه") -> handleFx(state)
+            hasAny(norm, "حول", "تحويل", "ليره", "سوري", "تركي", "عمله", "عملات", "دولار", "سعر الصرف", "صرافه", "تصريف", "صرفت", "بخسر", "خساره") -> handleFx(state)
             hasAny(norm, "50/30/20", "توزيع الدخل", "راتبي") -> handleBudget503020(state)
             hasAny(norm, "اكبر مصروف", "اغلى", "اكبر صرف") -> handleLargest(norm, state)
             hasAny(norm, "دخلي", "واردي", "الدخل") -> handleIncome(state)

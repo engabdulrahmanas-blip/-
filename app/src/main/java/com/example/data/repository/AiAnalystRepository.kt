@@ -1,10 +1,14 @@
 package com.example.data.repository
 
+import android.graphics.Bitmap
 import android.util.Log
 import com.example.data.local.ExpenseEntity
 import com.example.domain.engine.FinanceEngine
 import com.example.domain.model.ChatMessage
+import com.example.domain.model.CurrencyCode
 import com.example.domain.model.FinanceState
+import com.example.shamcash.ShamCashParser
+import com.example.shamcash.ShamCashTransferDraft
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.GenerativeModel
@@ -34,7 +38,7 @@ private const val TAG = "AiAnalystRepo"
 private const val PRIMARY_TIMEOUT_MS = 25_000L
 private const val FALLBACK_TIMEOUT_MS = 35_000L
 
-private val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|503|504)\\b")
+private val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|500|502|503|504)\\b")
 private val NON_TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:400|401|403)\\b")
 private val TRANSIENT_SERVER_ERROR_PHRASES = listOf(
     "unavailable",
@@ -45,7 +49,25 @@ private val TRANSIENT_SERVER_ERROR_PHRASES = listOf(
     "quota",
     "rate limit",
     "too many requests",
-    "deadline exceeded"
+    "deadline exceeded",
+    "internal error"
+)
+private val STREAM_OR_NETWORK_ERROR_PHRASES = listOf(
+    "expected end of",
+    "had 'eof'",
+    "unexpected eof",
+    "end of input",
+    "json input",
+    "something unexpected happened",
+    "connection reset",
+    "connection abort",
+    "broken pipe",
+    "socket",
+    "eofexception",
+    "stream was reset",
+    "unable to resolve host",
+    "failed to connect",
+    "network is unreachable"
 )
 
 sealed interface AiStreamEvent {
@@ -143,6 +165,49 @@ class AiAnalystRepository {
         )
     }
 
+    private val receiptSchema = Schema.obj(
+        properties = mapOf(
+            "operationType" to Schema.enumeration(
+                values = listOf("SEND", "RECEIVE"),
+                description = "SEND if the receipt says إرسال/تحويل/دفع, RECEIVE if it says استلام/إيداع"
+            ),
+            "amount" to Schema.double(description = "Numeric transfer amount only, e.g. 400 or 25.5"),
+            "currency" to Schema.enumeration(
+                values = listOf("SYP", "USD", "TRY"),
+                description = "Currency code on the receipt (SYP for Syrian Pound, USD for Dollar, TRY for Turkish Lira)"
+            ),
+            "date" to Schema.string(description = "Transaction date formatted strictly as YYYY-MM-DD"),
+            "senderName" to Schema.string(description = "Sender full name (اسم المرسل) or empty string"),
+            "recipientName" to Schema.string(description = "Recipient full name (اسم المستلم) or empty string"),
+            "referenceNumber" to Schema.string(description = "Transaction reference digits (رقم العملية) or empty string"),
+            "note" to Schema.string(description = "Receipt note (الملاحظة) or empty string if dash '-' or blank")
+        )
+    )
+
+    private fun receiptGenerationConfig(level: ThinkingLevel) = generationConfig {
+        temperature = 0.0f
+        responseMimeType = "application/json"
+        responseSchema = receiptSchema
+        maxOutputTokens = 2048
+        thinkingConfig = thinkingConfig {
+            thinkingLevel = level
+        }
+    }
+
+    private val primaryReceiptModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-4-hydrogen",
+            generationConfig = receiptGenerationConfig(ThinkingLevel.LOW)
+        )
+    }
+
+    private val fallbackReceiptModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-3.5-flash-lite",
+            generationConfig = receiptGenerationConfig(ThinkingLevel.MINIMAL)
+        )
+    }
+
     private fun isFirebaseInitialized(): Boolean = try {
         FirebaseApp.getInstance()
         true
@@ -150,19 +215,46 @@ class AiAnalystRepository {
         false
     }
 
+    private fun collectErrorText(e: Throwable): String = buildString {
+        var cur: Throwable? = e
+        var depth = 0
+        while (cur != null && depth < 4) {
+            val msg = cur.localizedMessage?.trim().orEmpty()
+            if (msg.isNotEmpty() && !this.contains(msg, ignoreCase = true)) {
+                if (isNotEmpty()) append(" | ")
+                append(msg)
+            }
+            cur = cur.cause
+            depth++
+        }
+    }
+
+    private fun isStreamOrNetworkDrop(e: Throwable): Boolean {
+        if (e is java.io.IOException || e.cause is java.io.IOException) return true
+        val lower = collectErrorText(e).lowercase()
+        if ("app check" in lower || NON_TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(lower)) {
+            return false
+        }
+        return STREAM_OR_NETWORK_ERROR_PHRASES.any { phrase -> phrase in lower }
+    }
+
     private fun isTransientAiFailure(e: Exception): Boolean {
         if (e is RequestTimeoutException || e is QuotaExceededException) {
             return true
         }
+        val message = collectErrorText(e).lowercase()
+        if ("app check" in message || NON_TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message)) {
+            return false
+        }
+        if (isStreamOrNetworkDrop(e)) {
+            return true
+        }
         if (e is ServerException) {
-            val message = e.message.orEmpty().lowercase()
-            if ("app check" in message || NON_TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message)) {
-                return false
-            }
             return TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message) ||
                 TRANSIENT_SERVER_ERROR_PHRASES.any { phrase -> phrase in message }
         }
-        return false
+        return TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message) ||
+            TRANSIENT_SERVER_ERROR_PHRASES.any { phrase -> phrase in message }
     }
 
     private suspend fun <T> runWithFallback(
@@ -187,15 +279,7 @@ class AiAnalystRepository {
     }
 
     private fun formatFriendlyError(e: Exception, defaultMsg: String): String {
-        val raw = buildString {
-            val main = e.localizedMessage?.trim().orEmpty()
-            val cause = e.cause?.localizedMessage?.trim().orEmpty()
-            if (main.isNotEmpty()) append(main)
-            if (cause.isNotEmpty() && !main.contains(cause, ignoreCase = true)) {
-                if (isNotEmpty()) append(" | ")
-                append(cause)
-            }
-        }
+        val raw = collectErrorText(e)
         val lower = raw.lowercase()
         val shortDetail = raw.take(220)
         val appCheckMode = com.example.firebase.activeAppCheckMode
@@ -205,7 +289,7 @@ class AiAnalystRepository {
         }
         if (lower.contains("location is not supported") ||
             lower.contains("not available in your country") ||
-            lower.contains("region") && lower.contains("not supported")
+            (lower.contains("region") && lower.contains("not supported"))
         ) {
             return "خدمة الذكاء الاصطناعي غير متاحة في منطقتك الجغرافية حالياً. جرّب تشغيل VPN على دولة مدعومة (مثل أوروبا أو أمريكا) ثم أعد المحاولة."
         }
@@ -214,6 +298,9 @@ class AiAnalystRepository {
         }
         if (lower.contains("403") || lower.contains("permission_denied") || lower.contains("forbidden")) {
             return "تم رفض الاتصال بالمحلل الذكي (403) [وضع التحقق: $appCheckMode]. قد يكون السبب الحظر الجغرافي (جرّب VPN) أو حاجة نسخة Debug لإدخال رمز App Check من الإعدادات.\nالتفاصيل: $shortDetail"
+        }
+        if (isStreamOrNetworkDrop(e)) {
+            return "انقطع الاتصال مؤقتاً أثناء استقبال الرد من المحلل الذكي (بسبب تقطّع الشبكة أو الـ VPN). أعد إرسال سؤالك مرة أخرى."
         }
         return raw.ifBlank { defaultMsg }
     }
@@ -267,11 +354,7 @@ class AiAnalystRepository {
                 primary = primaryAdviceModel,
                 fallback = fallbackAdviceModel
             ) { model ->
-                val buffer = StringBuilder()
-                model.generateContentStream(prompt).collect { chunk ->
-                    buffer.append(chunk.text.orEmpty())
-                }
-                buffer.toString()
+                model.generateContent(prompt).text.orEmpty()
             }
             if (rawJson.isBlank()) {
                 throw IllegalStateException("أعاد النموذج رداً فارغاً.")
@@ -360,20 +443,39 @@ class AiAnalystRepository {
         }
 
         try {
-            val fullText = runWithFallback(
-                primary = primaryChatModel,
-                fallback = fallbackChatModel
-            ) { model ->
-                val accumulated = StringBuilder()
-                model.generateContentStream(promptContent).collect { chunk ->
-                    val chunkText = chunk.text.orEmpty()
-                    if (chunkText.isNotEmpty()) {
-                        accumulated.append(chunkText)
-                        emit(AiStreamEvent.Streaming(accumulated.toString()))
+            val fullText = try {
+                withTimeout(PRIMARY_TIMEOUT_MS) {
+                    val accumulated = StringBuilder()
+                    primaryChatModel.generateContentStream(promptContent).collect { chunk ->
+                        val chunkText = chunk.text.orEmpty()
+                        if (chunkText.isNotEmpty()) {
+                            accumulated.append(chunkText)
+                            emit(AiStreamEvent.Streaming(accumulated.toString()))
+                        }
                     }
+                    accumulated.toString().trim()
                 }
-                accumulated.toString().trim()
+            } catch (e: TimeoutCancellationException) {
+                currentCoroutineContext().ensureActive()
+                Log.w(TAG, "Primary stream timed out; falling back to non-streaming model", e)
+                withTimeout(FALLBACK_TIMEOUT_MS) {
+                    fallbackChatModel.generateContent(promptContent).text.orEmpty().trim()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (!isTransientAiFailure(e)) {
+                    throw e
+                }
+                Log.w(TAG, "Primary stream interrupted (${collectErrorText(e).take(120)}); retrying non-streaming", e)
+                runWithFallback(
+                    primary = primaryChatModel,
+                    fallback = fallbackChatModel
+                ) { model ->
+                    model.generateContent(promptContent).text.orEmpty().trim()
+                }
             }
+
             if (fullText.isNotBlank()) {
                 emit(AiStreamEvent.Success(fullText))
             } else {
@@ -389,4 +491,75 @@ class AiAnalystRepository {
             emit(AiStreamEvent.Error(formatFriendlyError(e, "تعذر الاتصال بالمحلل الذكي.")))
         }
     }.flowOn(Dispatchers.IO)
+
+    suspend fun parseShamCashReceiptBitmap(
+        bitmap: Bitmap,
+        state: FinanceState
+    ): Result<ShamCashTransferDraft> = withContext(Dispatchers.IO) {
+        if (!isFirebaseInitialized()) {
+            return@withContext Result.failure(
+                IllegalStateException("إعدادات Firebase غير مدمجة في هذه النسخة لقراءة الإيصال.")
+            )
+        }
+
+        val prompt = content("user") {
+            image(bitmap)
+            text(
+                "اقرأ إيصال تحويل شام كاش (ShamCash) أو إيصال الدفع الإلكتروني في هذه الصورة واستخرج الحقول بدقة تامة. " +
+                    "انتبه: إذا كانت العملية (إرسال) فـ operationType = SEND، وإذا كانت (استلام) فـ operationType = RECEIVE. " +
+                    "استخرج المبلغ كرقم فقط، والعملة (SYP أو USD أو TRY)، وتاريخ العملية بصيغة YYYY-MM-DD، " +
+                    "واسم المرسل، واسم المستلم، ورقم العملية، والملاحظة (اجعل الملاحظة فارغة إذا كانت مجرد شرطة -)."
+            )
+        }
+
+        try {
+            val rawJson = runWithFallback(
+                primary = primaryReceiptModel,
+                fallback = fallbackReceiptModel
+            ) { model ->
+                model.generateContent(prompt).text.orEmpty().trim()
+            }
+            if (rawJson.isBlank()) {
+                return@withContext Result.failure(IllegalStateException("تعذر قراءة بيانات الإيصال."))
+            }
+            val obj = JSONObject(rawJson)
+            val opType = obj.optString("operationType", "SEND").uppercase()
+            val isExpense = opType != "RECEIVE"
+            val amount = FinanceEngine.round2(obj.optDouble("amount", 0.0))
+            if (amount <= 0.0) {
+                return@withContext Result.failure(IllegalStateException("لم يُعثر على مبلغ صالح في الإيصال."))
+            }
+            val currency = CurrencyCode.fromNameOrDefault(obj.optString("currency", "SYP"))
+            val rawDate = obj.optString("date").trim()
+            val date = if (Regex("^20\\d{2}-\\d{2}-\\d{2}$").matches(rawDate)) rawDate else FinanceEngine.todayStr()
+            val sender = obj.optString("senderName").trim()
+            val recipient = obj.optString("recipientName").trim()
+            val counterparty = if (isExpense) recipient.ifBlank { sender } else sender.ifBlank { recipient }
+            val refNumber = FinanceEngine.normalizeDigitsOnly(obj.optString("referenceNumber").trim())
+            val noteRaw = obj.optString("note").trim().let { if (it == "-" || it == "—") "" else it }
+            val suggestedCategory = ShamCashParser.suggestCategory(counterparty, noteRaw, isExpense, state)
+
+            Result.success(
+                ShamCashTransferDraft(
+                    isExpense = isExpense,
+                    amount = amount,
+                    currency = currency,
+                    date = date,
+                    counterparty = counterparty,
+                    referenceNumber = refNumber,
+                    receiptNote = noteRaw,
+                    suggestedCategory = suggestedCategory,
+                    source = "إيصال شام كاش"
+                )
+            )
+        } catch (e: TimeoutCancellationException) {
+            Log.e(TAG, "Receipt parsing timed out", e)
+            Result.failure(IllegalStateException("انتهت مهلة قراءة الإيصال. تأكد من الإنترنت وأعد المحاولة."))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Receipt parsing failed", e)
+            Result.failure(IllegalStateException(formatFriendlyError(e, "تعذر قراءة إيصال شام كاش.")))
+        }
+    }
 }

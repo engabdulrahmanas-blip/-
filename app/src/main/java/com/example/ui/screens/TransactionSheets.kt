@@ -67,6 +67,7 @@ fun AddTransactionSheet(
     initialFromCurrency: CurrencyCode? = null,
     initialToCurrency: CurrencyCode? = null,
     initialAmount: Double? = null,
+    onImportShamCashReceipt: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     onSaveExpenseOrIncome: (
         isExpense: Boolean,
@@ -149,6 +150,19 @@ fun AddTransactionSheet(
                         },
                         text = { Text(label) }
                     )
+                }
+            }
+
+            if (tabIndex != 2 && onImportShamCashReceipt != null) {
+                OutlinedButton(
+                    onClick = onImportShamCashReceipt,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .testTag("sheet_import_shamcash_btn"),
+                    shape = RoundedCornerShape(13.dp)
+                ) {
+                    Text("📄 استيراد إيصال شام كاش (PDF أو صورة)")
                 }
             }
 
