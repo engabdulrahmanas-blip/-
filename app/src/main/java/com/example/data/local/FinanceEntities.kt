@@ -1,6 +1,7 @@
 package com.example.data.local
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.example.domain.model.CategoryBudgetItem
 import com.example.domain.model.CurrencyCode
@@ -34,7 +35,18 @@ data class WalletEntity(
     }
 }
 
-@Entity(tableName = "transactions")
+@Entity(
+    tableName = "transactions",
+    indices = [
+        Index(value = ["seq"]),
+        Index(value = ["date", "createdAt"]),
+        Index(value = ["type", "date", "createdAt"]),
+        Index(value = ["type", "seq"]),
+        Index(value = ["currency"]),
+        Index(value = ["category"]),
+        Index(value = ["debtId"])
+    ]
+)
 data class TransactionEntity(
     @PrimaryKey val id: String,
     val seq: Long,
@@ -114,7 +126,14 @@ data class TransactionEntity(
     }
 }
 
-@Entity(tableName = "debts")
+@Entity(
+    tableName = "debts",
+    indices = [
+        Index(value = ["type", "remaining"]),
+        Index(value = ["person"]),
+        Index(value = ["dueDate"])
+    ]
+)
 data class DebtEntity(
     @PrimaryKey val id: String,
     val type: String,
@@ -159,7 +178,13 @@ data class DebtEntity(
     }
 }
 
-@Entity(tableName = "planned_purchases")
+@Entity(
+    tableName = "planned_purchases",
+    indices = [
+        Index(value = ["priority", "currency"]),
+        Index(value = ["category"])
+    ]
+)
 data class PlannedPurchaseEntity(
     @PrimaryKey val id: String,
     val name: String,
@@ -189,7 +214,10 @@ data class PlannedPurchaseEntity(
     }
 }
 
-@Entity(tableName = "goals")
+@Entity(
+    tableName = "goals",
+    indices = [Index(value = ["deadline"])]
+)
 data class GoalEntity(
     @PrimaryKey val id: String,
     val name: String,
@@ -248,3 +276,27 @@ data class FxLogEntity(
         fun fromDomain(f: FxLogEntry) = FxLogEntity(f.date, f.fxTry, f.fxSyp)
     }
 }
+
+@Entity(
+    tableName = "ai_cache",
+    indices = [Index(value = ["expiresAtMs"])]
+)
+data class AiCacheEntity(
+    @PrimaryKey val cacheKey: String,
+    val responseText: String,
+    val createdAtMs: Long,
+    val expiresAtMs: Long
+)
+
+@Entity(
+    tableName = "telemetry_events",
+    indices = [Index(value = ["timestampMs"]), Index(value = ["level"])]
+)
+data class TelemetryEventEntity(
+    @PrimaryKey val id: String,
+    val level: String,
+    val tag: String,
+    val message: String,
+    val stackTrace: String,
+    val timestampMs: Long
+)

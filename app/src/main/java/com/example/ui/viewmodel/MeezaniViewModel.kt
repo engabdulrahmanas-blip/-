@@ -9,10 +9,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.AppDatabase
 import com.example.data.local.SettingsDataStore
+import com.example.data.local.TelemetrySummaryTuple
 import com.example.data.repository.ActionResult
 import com.example.data.repository.AiAdviceUiState
 import com.example.data.repository.AiAnalystRepository
+import com.example.data.repository.AiOpsStatus
 import com.example.data.repository.AiStreamEvent
+import com.example.data.repository.CircuitBreakerState
+import com.example.data.repository.DbHealthReport
 import com.example.data.repository.FinanceRepository
 import com.example.domain.engine.FinanceEngine
 import com.example.domain.model.BudgetAlert
@@ -38,9 +42,11 @@ import com.example.domain.model.TransactionItem
 import com.example.domain.model.TransactionType
 import com.example.domain.model.WalletBalance
 import com.example.domain.model.WalletMethod
-import com.example.shamcash.ShamCashParser
-import com.example.shamcash.ShamCashPendingStore
-import com.example.shamcash.ShamCashTransferDraft
+import com.example.ops.CompressedMediaResult
+import com.example.ops.DailyBackupInfo
+import com.example.ops.DailyBackupManager
+import com.example.ops.ErrorMonitor
+import com.example.ops.MediaOptimizer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,6 +56,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -69,15 +79,47 @@ data class ChartBarPoint(
     val isCurrent: Boolean
 )
 
-sealed interface ShamCashImportUiState {
-    data object Idle : ShamCashImportUiState
-    data object Parsing : ShamCashImportUiState
-    data class Ready(
-        val draft: ShamCashTransferDraft,
-        val duplicateTx: TransactionItem?
-    ) : ShamCashImportUiState
-    data class Error(val message: String) : ShamCashImportUiState
-}
+data class SystemHealthUiState(
+    val isLoading: Boolean = false,
+    val checkedAtIso: String = "",
+    val dbHealth: DbHealthReport? = null,
+    val aiOpsStatus: AiOpsStatus = AiOpsStatus(
+        circuitState = CircuitBreakerState.CLOSED,
+        consecutiveFailures = 0,
+        dailyRequestsUsed = 0,
+        dailyRequestCap = 40,
+        cacheHits = 0,
+        cacheMisses = 0,
+        memoryCacheSize = 0
+    ),
+    val dailyBackups: List<DailyBackupInfo> = emptyList(),
+    val recentTelemetry: List<TelemetrySummaryTuple> = emptyList(),
+    val sentryDsn: String = "",
+    val sentryConfigured: Boolean = false,
+    val lastBackupTestMessage: String? = null,
+    val lastCleanupMessage: String? = null,
+    val lastWebpTestMessage: String? = null
+)
+
+private data class CachedAnalyticsBundle(
+    val financeState: FinanceState = FinanceState(),
+    val storedExpenseCount: Int = 0,
+    val metrics: FinanceMetrics = FinanceEngine.computeMetrics(FinanceState()),
+    val budgetAlerts: List<BudgetAlert> = emptyList(),
+    val insights: List<InsightItem> = emptyList(),
+    val coachSummary: CoachSummary = FinanceEngine.computeSmartCoach(FinanceState(), FinanceEngine.computeMetrics(FinanceState())),
+    val fxReports: List<FxExposureReport> = emptyList(),
+    val fxProtectionAlert: FxProtectionAlert? = null,
+    val currencyShares: List<CurrencyShare> = emptyList(),
+    val frequentTemplates: List<FrequentTemplate> = emptyList(),
+    val frequentExpenseNotes: List<String> = emptyList(),
+    val recurringPatterns: List<RecurringPattern> = emptyList(),
+    val budgetSuggestions: List<BudgetSuggestion> = emptyList(),
+    val debtStats: DebtRepaymentStats = DebtRepaymentStats(0, null, emptyList()),
+    val undocumentedExpenseCount: Int = 0,
+    val uncategorizedSuggestions: List<TransactionItem> = emptyList(),
+    val monthlyComparison: MonthlyComparisonReport = FinanceEngine.computeMonthlyComparison(FinanceState())
+)
 
 data class MeezaniUiState(
     val financeState: FinanceState = FinanceState(),
@@ -96,7 +138,7 @@ data class MeezaniUiState(
     val undocumentedExpenseCount: Int = 0,
     val uncategorizedSuggestions: List<TransactionItem> = emptyList(),
     val quickInput: String = "",
-    val quickMethod: WalletMethod? = null, // null == auto
+    val quickMethod: WalletMethod? = null,
     val quickPreviewText: String = "",
     val chartMode: ChartMode = ChartMode.LAST_7_DAYS,
     val chartBars: List<ChartBarPoint> = emptyList(),
@@ -107,6 +149,7 @@ data class MeezaniUiState(
     val historyCategoryFilter: String = "",
     val historyCurrencyFilter: CurrencyCode? = null,
     val historyOnlyUndocumented: Boolean = false,
+    val historyVisibleLimit: Int = 20,
     val storedExpenseCount: Int = 0,
     val chatMessages: List<ChatMessage> = emptyList(),
     val isAssistantBusy: Boolean = false,
@@ -119,7 +162,9 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
     private val database = AppDatabase.getInstance(application)
     private val settingsStore = SettingsDataStore(application)
     private val repository = FinanceRepository(database.financeDao(), settingsStore, application.applicationContext)
-    private val aiRepository by lazy { AiAnalystRepository() }
+    private val aiRepository by lazy {
+        AiAnalystRepository(application.applicationContext, database.financeDao())
+    }
 
     private val _quickInput = MutableStateFlow("")
     private val _quickMethod = MutableStateFlow<WalletMethod?>(null)
@@ -130,22 +175,64 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
     private val _historyCategory = MutableStateFlow("")
     private val _historyCurrency = MutableStateFlow<CurrencyCode?>(null)
     private val _historyOnlyUndocumented = MutableStateFlow(false)
+    private val _historyVisibleLimit = MutableStateFlow(20)
     private val _chatMessages = MutableStateFlow<List<ChatMessage>>(emptyList())
     private val _isAssistantBusy = MutableStateFlow(false)
     private val _aiAdviceState = MutableStateFlow<AiAdviceUiState>(AiAdviceUiState.Idle)
-    private val _shamCashImportState = MutableStateFlow<ShamCashImportUiState>(ShamCashImportUiState.Idle)
-    val shamCashImportState: StateFlow<ShamCashImportUiState> = _shamCashImportState.asStateFlow()
 
-    val shamCashPending: StateFlow<List<ShamCashTransferDraft>> = ShamCashPendingStore.pendingFlow
-    val shamCashAutoRecord: StateFlow<Boolean> = ShamCashPendingStore.autoRecordIncomingFlow
-    val shamCashLastNotification: StateFlow<String> = ShamCashPendingStore.lastCapturedTextFlow
-
-    init {
-        ShamCashPendingStore.refresh(application)
-    }
+    private val _healthState = MutableStateFlow(
+        SystemHealthUiState(
+            sentryDsn = ErrorMonitor.getSavedSentryDsn(application),
+            sentryConfigured = ErrorMonitor.isSentryConfigured(application)
+        )
+    )
+    val healthState: StateFlow<SystemHealthUiState> = _healthState.asStateFlow()
 
     private val _toastEvents = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val toastEvents: SharedFlow<String> = _toastEvents.asSharedFlow()
+
+    init {
+        ErrorMonitor.install(application)
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { repository.runRetentionCleanup() }
+            runCatching {
+                val state = repository.financeStateFlow.first()
+                DailyBackupManager.ensureTodayBackup(application.applicationContext, state, force = false)
+            }
+        }
+    }
+
+    // Memoized analytics pipeline: runs ONLY when DB state changes (not on every keystroke)
+    private val _cachedAnalytics = combine(
+        repository.financeStateFlow,
+        repository.expenseCountFlow
+    ) { state, expenseCount -> state to expenseCount }
+        .distinctUntilChanged()
+        .map { (state, storedExpenseCount) ->
+            val metrics = FinanceEngine.computeMetrics(state)
+            CachedAnalyticsBundle(
+                financeState = state,
+                storedExpenseCount = storedExpenseCount,
+                metrics = metrics,
+                budgetAlerts = FinanceEngine.computeBudgetAlerts(state, metrics),
+                insights = FinanceEngine.computeInsights(state, metrics),
+                coachSummary = FinanceEngine.computeSmartCoach(state, metrics),
+                fxReports = FinanceEngine.computeFxReports(state),
+                fxProtectionAlert = FinanceEngine.computeFxProtectionAlert(state),
+                currencyShares = FinanceEngine.computeCurrencyShares(state),
+                frequentTemplates = FinanceEngine.frequentTemplates(state.transactions, state),
+                frequentExpenseNotes = FinanceEngine.frequentExpenseNotes(state.transactions),
+                recurringPatterns = FinanceEngine.detectRecurringPatterns(state),
+                budgetSuggestions = FinanceEngine.suggestBudgets(state, metrics),
+                debtStats = FinanceEngine.computeDebtStats(state),
+                undocumentedExpenseCount = state.transactions.count {
+                    it.type == TransactionType.EXPENSE && it.note.isBlank()
+                },
+                uncategorizedSuggestions = FinanceEngine.uncategorizedSuggestions(state.transactions),
+                monthlyComparison = FinanceEngine.computeMonthlyComparison(state)
+            )
+        }
+        .flowOn(Dispatchers.Default)
 
     private val _localUiControls = combine(
         _quickInput,
@@ -154,18 +241,35 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
         _whatIfDaily
     ) { qi, qm, cm, wi -> Quad(qi, qm, cm, wi) }
 
-    private val _historyControls = combine(
+    private val _historyPrimaryControls = combine(
         _historyQuery,
         _historyType,
-        _historyCategory,
-        _historyCurrency,
-        _historyOnlyUndocumented
-    ) { hq, ht, hcat, hcur, hUndoc -> HistoryControls(hq, ht, hcat, hcur, hUndoc) }
+        _historyCategory
+    ) { query, typeFilter, categoryFilter ->
+        Triple(query, typeFilter, categoryFilter)
+    }
 
-    private val _repoData = combine(
-        repository.financeStateFlow,
-        repository.expenseCountFlow
-    ) { state, expenseCount -> state to expenseCount }
+    private val _historySecondaryControls = combine(
+        _historyCurrency,
+        _historyOnlyUndocumented,
+        _historyVisibleLimit
+    ) { currencyFilter, onlyUndocumented, visibleLimit ->
+        Triple(currencyFilter, onlyUndocumented, visibleLimit)
+    }
+
+    private val _historyControls = combine(
+        _historyPrimaryControls,
+        _historySecondaryControls
+    ) { (query, typeFilter, categoryFilter), (currencyFilter, onlyUndocumented, visibleLimit) ->
+        HistoryControls(
+            query = query,
+            typeFilter = typeFilter,
+            categoryFilter = categoryFilter,
+            currencyFilter = currencyFilter,
+            onlyUndocumented = onlyUndocumented,
+            visibleLimit = visibleLimit
+        )
+    }
 
     private val _assistantState = combine(
         _chatMessages,
@@ -173,36 +277,45 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
         _aiAdviceState
     ) { chat, busy, advice -> Triple(chat, busy, advice) }
 
+    private var lastChartKey: String = ""
+    private var lastChartResult: Pair<List<ChartBarPoint>, Double> = emptyList<ChartBarPoint>() to 0.0
+
     val uiState: StateFlow<MeezaniUiState> = combine(
-        _repoData,
+        _cachedAnalytics,
         _localUiControls,
         _historyControls,
         _assistantState
-    ) { repoPair, uiCtrl, histCtrl, assistant ->
-        val (state, storedExpenseCount) = repoPair
+    ) { analytics, uiCtrl, histCtrl, assistant ->
+        val state = analytics.financeState
         val (chat, busy, adviceState) = assistant
-        val metrics = FinanceEngine.computeMetrics(state)
         val preview = buildQuickPreview(uiCtrl.a, uiCtrl.b, state)
-        val (bars, totalDisp) = buildChartBars(uiCtrl.c, state)
+
+        val chartKey = "${uiCtrl.c.name}_${state.transactions.size}_${state.transactions.lastOrNull()?.createdAt}_${state.settings.displayCurrency}_${state.settings.fxTry}_${state.settings.fxSyp}"
+        val (bars, totalDisp) = if (chartKey == lastChartKey) {
+            lastChartResult
+        } else {
+            buildChartBars(uiCtrl.c, state).also {
+                lastChartKey = chartKey
+                lastChartResult = it
+            }
+        }
 
         MeezaniUiState(
             financeState = state,
-            metrics = metrics,
-            budgetAlerts = FinanceEngine.computeBudgetAlerts(state, metrics),
-            insights = FinanceEngine.computeInsights(state, metrics),
-            coachSummary = FinanceEngine.computeSmartCoach(state, metrics),
-            fxReports = FinanceEngine.computeFxReports(state),
-            fxProtectionAlert = FinanceEngine.computeFxProtectionAlert(state),
-            currencyShares = FinanceEngine.computeCurrencyShares(state),
-            frequentTemplates = FinanceEngine.frequentTemplates(state.transactions, state),
-            frequentExpenseNotes = FinanceEngine.frequentExpenseNotes(state.transactions),
-            recurringPatterns = FinanceEngine.detectRecurringPatterns(state),
-            budgetSuggestions = FinanceEngine.suggestBudgets(state, metrics),
-            debtStats = FinanceEngine.computeDebtStats(state),
-            undocumentedExpenseCount = state.transactions.count {
-                it.type == TransactionType.EXPENSE && it.note.isBlank()
-            },
-            uncategorizedSuggestions = FinanceEngine.uncategorizedSuggestions(state.transactions),
+            metrics = analytics.metrics,
+            budgetAlerts = analytics.budgetAlerts,
+            insights = analytics.insights,
+            coachSummary = analytics.coachSummary,
+            fxReports = analytics.fxReports,
+            fxProtectionAlert = analytics.fxProtectionAlert,
+            currencyShares = analytics.currencyShares,
+            frequentTemplates = analytics.frequentTemplates,
+            frequentExpenseNotes = analytics.frequentExpenseNotes,
+            recurringPatterns = analytics.recurringPatterns,
+            budgetSuggestions = analytics.budgetSuggestions,
+            debtStats = analytics.debtStats,
+            undocumentedExpenseCount = analytics.undocumentedExpenseCount,
+            uncategorizedSuggestions = analytics.uncategorizedSuggestions,
             quickInput = uiCtrl.a,
             quickMethod = uiCtrl.b,
             quickPreviewText = preview,
@@ -215,11 +328,12 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
             historyCategoryFilter = histCtrl.categoryFilter,
             historyCurrencyFilter = histCtrl.currencyFilter,
             historyOnlyUndocumented = histCtrl.onlyUndocumented,
-            storedExpenseCount = storedExpenseCount,
+            historyVisibleLimit = histCtrl.visibleLimit,
+            storedExpenseCount = analytics.storedExpenseCount,
             chatMessages = chat,
             isAssistantBusy = busy,
             aiAdviceState = adviceState,
-            monthlyComparison = FinanceEngine.computeMonthlyComparison(state)
+            monthlyComparison = analytics.monthlyComparison
         )
     }.stateIn(
         scope = viewModelScope,
@@ -233,7 +347,8 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
         val typeFilter: HistoryTypeFilter,
         val categoryFilter: String,
         val currencyFilter: CurrencyCode?,
-        val onlyUndocumented: Boolean
+        val onlyUndocumented: Boolean,
+        val visibleLimit: Int
     )
 
     private fun buildQuickPreview(raw: String, forced: WalletMethod?, state: FinanceState): String {
@@ -328,25 +443,34 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
 
     fun setHistoryQuery(query: String) {
         _historyQuery.value = query
+        _historyVisibleLimit.value = 20
     }
 
     fun setHistoryType(filter: HistoryTypeFilter) {
         _historyType.value = filter
+        _historyVisibleLimit.value = 20
     }
 
     fun setHistoryCategory(cat: String) {
         _historyCategory.value = cat
+        _historyVisibleLimit.value = 20
     }
 
     fun setHistoryCurrency(cur: CurrencyCode?) {
         _historyCurrency.value = cur
+        _historyVisibleLimit.value = 20
     }
 
     fun setHistoryOnlyUndocumented(only: Boolean) {
         _historyOnlyUndocumented.value = only
+        _historyVisibleLimit.value = 20
         if (only) {
             _historyType.value = HistoryTypeFilter.EXPENSE
         }
+    }
+
+    fun loadMoreHistoryPage() {
+        _historyVisibleLimit.value += 20
     }
 
     fun acceptBudgetSuggestion(suggestion: BudgetSuggestion) {
@@ -435,7 +559,7 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
 
     fun autoCategorizeAll() {
         val state = uiState.value.financeState
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.Default) {
             emitResult(repository.autoCategorizeAll(state))
         }
     }
@@ -561,21 +685,213 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun importBackupJson(json: String) {
-        viewModelScope.launch {
-            emitResult(repository.importBackupJson(json))
+    // --- Background Job File Exports & Imports (Item 9) ---
+
+    fun exportBackupJsonToUri(uri: Uri) {
+        val state = uiState.value.financeState
+        val ctx = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                val json = FinanceEngine.exportBackupJson(state)
+                ctx.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(json.toByteArray(Charsets.UTF_8))
+                } ?: error("تعذر فتح الملف")
+            }.onSuccess {
+                _toastEvents.tryEmit("تم تصدير النسخة الاحتياطية في الخلفية ✓")
+            }.onFailure { err ->
+                ErrorMonitor.captureException("ExportBackupJson", err)
+                _toastEvents.tryEmit("تعذر حفظ الملف")
+            }
         }
     }
 
-    fun exportBackupJson(): String = FinanceEngine.exportBackupJson(uiState.value.financeState)
+    fun importBackupJsonFromUri(uri: Uri) {
+        val ctx = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            val result = runCatching {
+                val json = ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    ?: throw IllegalArgumentException("ملف فارغ")
+                if (json.isBlank()) throw IllegalArgumentException("ملف فارغ")
+                repository.importBackupJson(json)
+            }.getOrElse { err ->
+                ErrorMonitor.captureException("ImportBackupJson", err)
+                ActionResult.Failure("ملف غير صالح")
+            }
+            emitResult(result)
+        }
+    }
 
-    fun exportTransactionsCsv(): String = FinanceEngine.exportTransactionsCsv(uiState.value.financeState.transactions)
+    fun exportTransactionsCsvToUri(uri: Uri) {
+        val txs = uiState.value.financeState.transactions
+        val ctx = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                val csv = FinanceEngine.exportTransactionsCsv(txs)
+                ctx.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(csv.toByteArray(Charsets.UTF_8))
+                } ?: error("تعذر فتح الملف")
+            }.onSuccess {
+                _toastEvents.tryEmit("تم تصدير ملف CSV في الخلفية ✓")
+            }.onFailure { err ->
+                ErrorMonitor.captureException("ExportCsv", err)
+                _toastEvents.tryEmit("تعذر تصدير الملف")
+            }
+        }
+    }
+
+    fun exportMonthlyReportCsvToUri(uri: Uri) {
+        val state = uiState.value.financeState
+        val comp = uiState.value.monthlyComparison
+        val ctx = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                val csv = FinanceEngine.exportMonthlyReportCsv(state, comp)
+                ctx.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(csv.toByteArray(Charsets.UTF_8))
+                } ?: error("تعذر فتح الملف")
+            }.onSuccess {
+                _toastEvents.tryEmit("تم تصدير التقرير الشهري ✓")
+            }.onFailure { err ->
+                ErrorMonitor.captureException("ExportMonthlyCsv", err)
+                _toastEvents.tryEmit("تعذر تصدير التقرير")
+            }
+        }
+    }
 
     fun buildMonthlyShareReportText(): String =
         FinanceEngine.buildMonthlyReportText(uiState.value.financeState, uiState.value.monthlyComparison)
 
-    fun exportMonthlyReportCsv(): String =
-        FinanceEngine.exportMonthlyReportCsv(uiState.value.financeState, uiState.value.monthlyComparison)
+    // --- Health Check, Backups, WebP Media, Cleanup, Quota & Sentry ---
+
+    fun refreshHealthCheck() {
+        val ctx = getApplication<Application>()
+        _healthState.value = _healthState.value.copy(isLoading = true)
+        viewModelScope.launch(Dispatchers.IO) {
+            val dbHealth = repository.probeDatabaseHealth()
+            val telemetry = repository.getRecentTelemetrySummaries(15)
+            val backups = DailyBackupManager.listBackups(ctx)
+            val aiOps = aiRepository.getAiOpsStatus()
+            _healthState.value = _healthState.value.copy(
+                isLoading = false,
+                checkedAtIso = FinanceEngine.isoNow(),
+                dbHealth = dbHealth,
+                aiOpsStatus = aiOps,
+                dailyBackups = backups,
+                recentTelemetry = telemetry,
+                sentryDsn = ErrorMonitor.getSavedSentryDsn(ctx),
+                sentryConfigured = ErrorMonitor.isSentryConfigured(ctx)
+            )
+        }
+    }
+
+    fun createDailyBackupNow() {
+        val ctx = getApplication<Application>()
+        val state = uiState.value.financeState
+        viewModelScope.launch(Dispatchers.IO) {
+            val info = DailyBackupManager.ensureTodayBackup(ctx, state, force = true)
+            _toastEvents.tryEmit(
+                if (info != null) "تم إنشاء النسخة اليومية (${info.sizeBytes / 1024} KB) ✓"
+                else "تعذر إنشاء النسخة"
+            )
+            refreshHealthCheck()
+        }
+    }
+
+    fun testLatestBackupRestore() {
+        val ctx = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            val json = DailyBackupManager.readLatestBackupJson(ctx)
+            if (json == null) {
+                _healthState.value = _healthState.value.copy(
+                    lastBackupTestMessage = "لا توجد نسخة يومية بعد — أنشئ واحدة أولاً ثم جرّب."
+                )
+                return@launch
+            }
+            val verified = DailyBackupManager.verifyBackupIntegrity(json)
+            val msg = verified.fold(
+                onSuccess = { s ->
+                    "اختبار الاستعادة ناجح ✓ (${s.transactionsCount} حركة، ${s.debtsCount} ديون، ${s.goalsCount} أهداف، ${s.budgetsCount} ميزانيات)"
+                },
+                onFailure = { err ->
+                    ErrorMonitor.captureException("BackupVerifyTest", err)
+                    "فشل اختبار الاستعادة: ملف النسخة تالف"
+                }
+            )
+            _healthState.value = _healthState.value.copy(lastBackupTestMessage = msg)
+        }
+    }
+
+    fun restoreLatestDailyBackup() {
+        val ctx = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            val json = DailyBackupManager.readLatestBackupJson(ctx)
+            if (json == null) {
+                _toastEvents.tryEmit("لا توجد نسخة احتياطية يومية للاستعادة")
+                return@launch
+            }
+            val res = repository.importBackupJson(json)
+            emitResult(res)
+            refreshHealthCheck()
+        }
+    }
+
+    fun runManualCleanupNow() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val res = repository.runRetentionCleanup()
+            val msg = "تم حذف ${res.expiredAiCacheRemoved} كاش AI منتهي، ${res.prunedTelemetryRows} سجل قديم، ${res.prunedFxLogs} سعر صرف، ${res.deletedTempFiles} ملف مؤقت ✓"
+            _healthState.value = _healthState.value.copy(lastCleanupMessage = msg)
+            _toastEvents.tryEmit("تم تنظيف السجلات والبيانات المؤقتة ✓")
+            refreshHealthCheck()
+        }
+    }
+
+    fun compressReceiptImageToWebp(uri: Uri) {
+        val ctx = getApplication<Application>()
+        viewModelScope.launch {
+            val res: Result<CompressedMediaResult> = MediaOptimizer.compressUriToWebp(ctx, uri)
+            val msg = res.fold(
+                onSuccess = { r ->
+                    val savedPct = if (r.originalBytes > 0) {
+                        (100.0 - (r.compressedBytes * 100.0 / r.originalBytes)).toInt().coerceAtLeast(0)
+                    } else 0
+                    "تم التحويل إلى WebP ✓ (${r.width}×${r.height}، ${r.originalBytes / 1024}KB ← ${r.compressedBytes / 1024}KB، توفير $savedPct٪، الجودة ${r.qualityUsed})"
+                },
+                onFailure = { err ->
+                    ErrorMonitor.captureException("WebPCompress", err)
+                    "تعذر ضغط الصورة: ${err.localizedMessage ?: "خطأ غير معروف"}"
+                }
+            )
+            _healthState.value = _healthState.value.copy(lastWebpTestMessage = msg)
+        }
+    }
+
+    fun resetAiCircuitBreaker() {
+        aiRepository.resetCircuitBreaker()
+        _toastEvents.tryEmit("تمت إعادة ضبط قاطع الحماية للمحلل الذكي ✓")
+        refreshHealthCheck()
+    }
+
+    fun updateAiDailyCap(cap: Int) {
+        aiRepository.setDailyQuotaCap(cap)
+        _toastEvents.tryEmit("تم ضبط الحد اليومي للذكاء الاصطناعي: $cap طلباً ✓")
+        refreshHealthCheck()
+    }
+
+    fun saveSentryDsn(dsn: String) {
+        val ctx = getApplication<Application>()
+        val ok = ErrorMonitor.saveSentryDsn(ctx, dsn)
+        _toastEvents.tryEmit(
+            if (ok) "تم حفظ إعدادات مراقبة الأخطاء (Sentry) ✓"
+            else "صيغة Sentry DSN غير صالحة"
+        )
+        refreshHealthCheck()
+    }
+
+    fun sendTestMonitorEvent() {
+        ErrorMonitor.captureWarning("HealthCheckTest", "اختبار نظام مراقبة الأخطاء والتنبيهات")
+        _toastEvents.tryEmit("تم تسجيل حدث مراقبة اختباري ✓")
+        refreshHealthCheck()
+    }
 
     // --- Assistant ---
 
@@ -632,7 +948,9 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
 
         _aiAdviceState.value = AiAdviceUiState.Loading
         viewModelScope.launch {
-            val expenses = repository.getRecentExpensesFromDb(60)
+            val expenses = withContext(Dispatchers.IO) {
+                repository.getRecentExpenseSummaries(60)
+            }
             val result = aiRepository.generateStructuredExpenseAdvice(
                 state = state,
                 storedExpenses = expenses
@@ -685,7 +1003,9 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
 
         viewModelScope.launch {
             try {
-                val storedExpenses = repository.getRecentExpensesFromDb(60)
+                val storedExpenses = withContext(Dispatchers.IO) {
+                    repository.getRecentExpenseSummaries(60)
+                }
                 aiRepository.streamAnalysis(
                     query = query,
                     history = historySnapshot,
@@ -744,195 +1064,5 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
         val activeNetwork = cm.activeNetwork ?: return false
         val caps = cm.getNetworkCapabilities(activeNetwork) ?: return false
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-    }
-
-    // --- Sham Cash Auto-Import (PDF/Image Receipt Share + Incoming Notification Capture) ---
-
-    fun refreshShamCashPending() {
-        val appCtx = getApplication<Application>().applicationContext
-        ShamCashPendingStore.refresh(appCtx)
-        if (!ShamCashPendingStore.autoRecordIncomingFlow.value) return
-
-        val pendingIncoming = ShamCashPendingStore.pendingFlow.value.filter { !it.isExpense }
-        if (pendingIncoming.isEmpty()) return
-
-        viewModelScope.launch {
-            val currentTxs = uiState.value.financeState.transactions
-            var importedCount = 0
-            for (draft in pendingIncoming) {
-                val currentState = uiState.value.financeState
-                val duplicate = ShamCashParser.findDuplicateByReference(draft.referenceNumber, currentState.transactions)
-                if (duplicate != null) {
-                    ShamCashPendingStore.remove(appCtx, draft.id)
-                    continue
-                }
-                val res = repository.addExpenseOrIncome(
-                    isExpense = false,
-                    amount = draft.amount,
-                    currency = draft.currency,
-                    method = WalletMethod.ELECTRONIC,
-                    category = "وارد",
-                    note = draft.buildDefaultNote(),
-                    date = draft.date,
-                    priceAmount = null,
-                    priceCurrency = null,
-                    state = currentState
-                )
-                if (res is ActionResult.Success) {
-                    ShamCashPendingStore.remove(appCtx, draft.id)
-                    importedCount++
-                }
-            }
-            if (importedCount > 0) {
-                _toastEvents.tryEmit(
-                    if (importedCount == 1) "تم تسجيل وارد شام كاش تلقائياً في المحفظة الإلكترونية ✓"
-                    else "تم تسجيل $importedCount حوالات واردة من شام كاش تلقائياً ✓"
-                )
-            }
-        }
-    }
-
-    fun setShamCashAutoRecord(enabled: Boolean) {
-        val appCtx = getApplication<Application>().applicationContext
-        ShamCashPendingStore.setAutoRecordIncoming(appCtx, enabled)
-        if (enabled) {
-            refreshShamCashPending()
-        }
-        _toastEvents.tryEmit(
-            if (enabled) "تم تفعيل التسجيل التلقائي الفوري للوارد من شام كاش ✓"
-            else "سيُعرض الوارد للمراجعة السريعة قبل الحفظ"
-        )
-    }
-
-    fun importShamCashReceiptUri(uri: Uri, mimeType: String? = null) {
-        viewModelScope.launch {
-            _shamCashImportState.value = ShamCashImportUiState.Parsing
-            val appCtx = getApplication<Application>().applicationContext
-            val bitmap = withContext(Dispatchers.IO) {
-                ShamCashParser.renderReceiptUriToBitmap(appCtx, uri, mimeType)
-            }
-            if (bitmap == null) {
-                _shamCashImportState.value = ShamCashImportUiState.Error(
-                    "تعذر فتح ملف الإيصال. تأكد أنه ملف PDF أو صورة صالحة من شام كاش."
-                )
-                return@launch
-            }
-
-            if (!isNetworkAvailable()) {
-                bitmap.recycle()
-                _shamCashImportState.value = ShamCashImportUiState.Error(
-                    "تحتاج قراءة إيصال PDF/الصورة إلى اتصال بالإنترنت. يمكنك الإدخال يدوياً الآن أو المحاولة عند توفر الإنترنت."
-                )
-                return@launch
-            }
-
-            val state = uiState.value.financeState
-            val result = try {
-                aiRepository.parseShamCashReceiptBitmap(bitmap, state)
-            } finally {
-                bitmap.recycle()
-            }
-
-            result.fold(
-                onSuccess = { draft ->
-                    val dup = ShamCashParser.findDuplicateByReference(draft.referenceNumber, state.transactions)
-                    _shamCashImportState.value = ShamCashImportUiState.Ready(draft, dup)
-                },
-                onFailure = { err ->
-                    _shamCashImportState.value = ShamCashImportUiState.Error(
-                        err.localizedMessage ?: "تعذر قراءة إيصال شام كاش."
-                    )
-                }
-            )
-        }
-    }
-
-    fun importShamCashSharedText(rawText: String) {
-        val state = uiState.value.financeState
-        val draft = ShamCashParser.parseShamCashText(
-            rawText = rawText,
-            source = "نص تحويل شام كاش",
-            state = state
-        )
-        if (draft == null) {
-            _shamCashImportState.value = ShamCashImportUiState.Error(
-                "لم يتم العثور على مبلغ وعملة واضحين في النص المشترك."
-            )
-            return
-        }
-        val dup = ShamCashParser.findDuplicateByReference(draft.referenceNumber, state.transactions)
-        _shamCashImportState.value = ShamCashImportUiState.Ready(draft, dup)
-    }
-
-    fun openPendingShamCashForReview(draft: ShamCashTransferDraft) {
-        val state = uiState.value.financeState
-        val enriched = draft.copy(
-            suggestedCategory = ShamCashParser.suggestCategory(
-                counterparty = draft.counterparty,
-                receiptNote = draft.receiptNote,
-                isExpense = draft.isExpense,
-                state = state
-            )
-        )
-        val dup = ShamCashParser.findDuplicateByReference(draft.referenceNumber, state.transactions)
-        _shamCashImportState.value = ShamCashImportUiState.Ready(enriched, dup)
-    }
-
-    fun confirmShamCashDraft(
-        draft: ShamCashTransferDraft,
-        isExpense: Boolean,
-        amount: Double,
-        currency: CurrencyCode,
-        category: String,
-        note: String,
-        date: String
-    ) {
-        viewModelScope.launch {
-            val res = repository.addExpenseOrIncome(
-                isExpense = isExpense,
-                amount = amount,
-                currency = currency,
-                method = WalletMethod.ELECTRONIC,
-                category = category,
-                note = note,
-                date = date,
-                priceAmount = null,
-                priceCurrency = null,
-                state = uiState.value.financeState
-            )
-            when (res) {
-                is ActionResult.Success -> {
-                    _toastEvents.tryEmit(res.message)
-                    ShamCashPendingStore.remove(getApplication<Application>().applicationContext, draft.id)
-                    _shamCashImportState.value = ShamCashImportUiState.Idle
-                }
-                is ActionResult.Failure -> {
-                    _toastEvents.tryEmit(res.message)
-                }
-            }
-        }
-    }
-
-    fun quickConfirmPendingShamCash(draft: ShamCashTransferDraft) {
-        val state = uiState.value.financeState
-        val category = ShamCashParser.suggestCategory(draft.counterparty, draft.receiptNote, draft.isExpense, state)
-        confirmShamCashDraft(
-            draft = draft,
-            isExpense = draft.isExpense,
-            amount = draft.amount,
-            currency = draft.currency,
-            category = category,
-            note = draft.buildDefaultNote(),
-            date = draft.date
-        )
-    }
-
-    fun dismissPendingShamCash(draftId: String) {
-        ShamCashPendingStore.remove(getApplication<Application>().applicationContext, draftId)
-        _toastEvents.tryEmit("تم تجاهل الحوالة الملتقطة")
-    }
-
-    fun dismissShamCashImport() {
-        _shamCashImportState.value = ShamCashImportUiState.Idle
     }
 }

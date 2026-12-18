@@ -135,21 +135,18 @@ import com.example.ui.screens.BudgetDialog
 import com.example.ui.screens.DebtsScreen
 import com.example.ui.screens.DepositGoalDialog
 import com.example.ui.screens.EditTransactionDialog
+import com.example.ui.screens.HealthCheckScreen
 import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.PayDebtDialog
 import com.example.ui.screens.PlansScreen
 import com.example.ui.screens.QuickCategoryDialog
 import com.example.ui.screens.SettingsScreen
-import com.example.ui.screens.ShamCashConfirmSheet
-import com.example.ui.screens.ShamCashErrorDialog
-import com.example.ui.screens.ShamCashParsingDialog
 import com.example.ui.theme.HeroEnd
 import com.example.ui.theme.HeroMid
 import com.example.ui.theme.HeroStart
 import com.example.ui.theme.MeezaniTheme
 import com.example.ui.viewmodel.MeezaniViewModel
-import com.example.ui.viewmodel.ShamCashImportUiState
 import com.example.widget.WidgetDeepLinks
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -161,6 +158,7 @@ object Routes {
     const val HISTORY = "history"
     const val SETTINGS = "settings"
     const val ASSISTANT = "assistant"
+    const val HEALTH = "health_check"
 }
 
 private data class NavTab(
@@ -178,15 +176,8 @@ private val primaryTabs = listOf(
     NavTab(Routes.SETTINGS, "الإعدادات", Icons.Filled.Settings, Icons.Outlined.Settings)
 )
 
-private sealed interface SharedShamCashPayload {
-    data class MediaUri(val uri: Uri, val mimeType: String?) : SharedShamCashPayload
-    data class PlainText(val text: String) : SharedShamCashPayload
-}
-
 class MainActivity : ComponentActivity() {
     private val pendingWidgetAction = MutableStateFlow<String?>(null)
-    private val pendingSharedShamCash = MutableStateFlow<SharedShamCashPayload?>(null)
-    private val resumeTick = MutableStateFlow(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -202,37 +193,23 @@ class MainActivity : ComponentActivity() {
         }
 
         consumeWidgetAction(intent)
-        consumeSharedShamCashIntent(intent)
 
         enableEdgeToEdge()
         setContent {
             val viewModel: MeezaniViewModel = viewModel()
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             val widgetAction by pendingWidgetAction.collectAsStateWithLifecycle()
-            val sharedPayload by pendingSharedShamCash.collectAsStateWithLifecycle()
-            val currentResumeTick by resumeTick.collectAsStateWithLifecycle()
-
-            LaunchedEffect(currentResumeTick) {
-                viewModel.refreshShamCashPending()
-            }
 
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 MeezaniTheme(themeMode = uiState.financeState.settings.themeMode) {
                     MeezaniAppRoot(
                         viewModel = viewModel,
                         widgetAction = widgetAction,
-                        onWidgetActionHandled = { pendingWidgetAction.value = null },
-                        sharedShamCashPayload = sharedPayload,
-                        onSharedShamCashHandled = { pendingSharedShamCash.value = null }
+                        onWidgetActionHandled = { pendingWidgetAction.value = null }
                     )
                 }
             }
         }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        resumeTick.value += 1
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -240,7 +217,6 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         configureAppCheck(this, intent)
         consumeWidgetAction(intent)
-        consumeSharedShamCashIntent(intent)
     }
 
     private fun consumeWidgetAction(intent: android.content.Intent?) {
@@ -249,47 +225,24 @@ class MainActivity : ComponentActivity() {
             pendingWidgetAction.value = action
         }
     }
-
-    @Suppress("DEPRECATION")
-    private fun consumeSharedShamCashIntent(intent: android.content.Intent?) {
-        if (intent?.action != Intent.ACTION_SEND) return
-        val mime = intent.type
-        val streamUri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-        } else {
-            intent.getParcelableExtra(Intent.EXTRA_STREAM)
-        }
-        if (streamUri != null) {
-            pendingSharedShamCash.value = SharedShamCashPayload.MediaUri(streamUri, mime)
-            return
-        }
-        val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()
-        if (!sharedText.isNullOrEmpty()) {
-            pendingSharedShamCash.value = SharedShamCashPayload.PlainText(sharedText)
-        }
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MeezaniAppRoot(
+fun MeezaniAppRoot(
     viewModel: MeezaniViewModel,
     widgetAction: String? = null,
-    onWidgetActionHandled: () -> Unit = {},
-    sharedShamCashPayload: SharedShamCashPayload? = null,
-    onSharedShamCashHandled: () -> Unit = {}
+    onWidgetActionHandled: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val shamCashPending by viewModel.shamCashPending.collectAsStateWithLifecycle()
-    val shamCashAutoRecord by viewModel.shamCashAutoRecord.collectAsStateWithLifecycle()
-    val shamCashLastNotif by viewModel.shamCashLastNotification.collectAsStateWithLifecycle()
-    val shamCashImportState by viewModel.shamCashImportState.collectAsStateWithLifecycle()
+    val healthState by viewModel.healthState.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: Routes.HOME
+    val isSecondaryScreen = currentRoute == Routes.ASSISTANT || currentRoute == Routes.HEALTH
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
-    var showLaunchSplash by rememberSaveable { mutableStateOf(widgetAction == null && sharedShamCashPayload == null) }
+    var showLaunchSplash by rememberSaveable { mutableStateOf(widgetAction == null) }
 
     LaunchedEffect(showLaunchSplash) {
         if (showLaunchSplash) {
@@ -315,84 +268,29 @@ private fun MeezaniAppRoot(
     var depositingGoal by remember { mutableStateOf<SavingsGoalItem?>(null) }
     var showAddPlan by remember { mutableStateOf(false) }
 
-    // Storage Access Framework launchers for JSON Backup & CSV Export (zero permissions required)
+    // Storage Access Framework launchers offloaded to Dispatchers.IO background jobs
     val exportJsonLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri: Uri? ->
-        if (uri != null) {
-            try {
-                context.contentResolver.openOutputStream(uri)?.use { out ->
-                    out.write(viewModel.exportBackupJson().toByteArray(Charsets.UTF_8))
-                }
-                viewModel.showToast("تم تصدير النسخة الاحتياطية ✓")
-            } catch (_: Exception) {
-                viewModel.showToast("تعذر حفظ الملف")
-            }
-        }
+        if (uri != null) viewModel.exportBackupJsonToUri(uri)
     }
 
     val importJsonLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
-        if (uri != null) {
-            try {
-                val json = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                if (!json.isNullOrBlank()) {
-                    viewModel.importBackupJson(json)
-                }
-            } catch (_: Exception) {
-                viewModel.showToast("ملف غير صالح")
-            }
-        }
+        if (uri != null) viewModel.importBackupJsonFromUri(uri)
     }
 
     val exportCsvLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/csv")
     ) { uri: Uri? ->
-        if (uri != null) {
-            try {
-                context.contentResolver.openOutputStream(uri)?.use { out ->
-                    out.write(viewModel.exportTransactionsCsv().toByteArray(Charsets.UTF_8))
-                }
-                viewModel.showToast("تم تصدير ملف CSV ✓")
-            } catch (_: Exception) {
-                viewModel.showToast("تعذر تصدير الملف")
-            }
-        }
+        if (uri != null) viewModel.exportTransactionsCsvToUri(uri)
     }
 
     val exportMonthlyReportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/csv")
     ) { uri: Uri? ->
-        if (uri != null) {
-            try {
-                context.contentResolver.openOutputStream(uri)?.use { out ->
-                    out.write(viewModel.exportMonthlyReportCsv().toByteArray(Charsets.UTF_8))
-                }
-                viewModel.showToast("تم تصدير تقرير المقارنة الشهرية ✓")
-            } catch (_: Exception) {
-                viewModel.showToast("تعذر تصدير التقرير")
-            }
-        }
-    }
-
-    val importShamCashReceiptLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            val mime = context.contentResolver.getType(uri)
-            viewModel.importShamCashReceiptUri(uri, mime)
-        }
-    }
-
-    LaunchedEffect(sharedShamCashPayload) {
-        val payload = sharedShamCashPayload ?: return@LaunchedEffect
-        showLaunchSplash = false
-        when (payload) {
-            is SharedShamCashPayload.MediaUri -> viewModel.importShamCashReceiptUri(payload.uri, payload.mimeType)
-            is SharedShamCashPayload.PlainText -> viewModel.importShamCashSharedText(payload.text)
-        }
-        onSharedShamCashHandled()
+        if (uri != null) viewModel.exportMonthlyReportCsvToUri(uri)
     }
 
     fun shareMonthlyReport() {
@@ -462,6 +360,7 @@ private fun MeezaniAppRoot(
                                 Routes.HISTORY -> "سجل الحركات"
                                 Routes.SETTINGS -> "الإعدادات"
                                 Routes.ASSISTANT -> "المساعد المالي"
+                                Routes.HEALTH -> "صحة النظام والمراقبة"
                                 else -> "ميزانيتي الذكية"
                             }
                             AnimatedContent(
@@ -473,7 +372,7 @@ private fun MeezaniAppRoot(
                                 label = "topbar_title"
                             ) { targetTitle ->
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    if (currentRoute != Routes.ASSISTANT) {
+                                    if (!isSecondaryScreen) {
                                         Image(
                                             painter = painterResource(R.drawable.meezani_app_icon_1795975178631),
                                             contentDescription = null,
@@ -506,7 +405,7 @@ private fun MeezaniAppRoot(
                             }
                         },
                         navigationIcon = {
-                            if (currentRoute == Routes.ASSISTANT) {
+                            if (isSecondaryScreen) {
                                 IconButton(
                                     onClick = { navController.popBackStack() },
                                     modifier = Modifier.testTag("assistant_back_button")
@@ -519,7 +418,7 @@ private fun MeezaniAppRoot(
                             }
                         },
                         actions = {
-                            if (currentRoute != Routes.ASSISTANT) {
+                            if (!isSecondaryScreen) {
                                 FilledTonalButton(
                                     onClick = {
                                         navController.navigate(Routes.ASSISTANT) {
@@ -561,7 +460,7 @@ private fun MeezaniAppRoot(
             },
             bottomBar = {
                 AnimatedVisibility(
-                    visible = !useRail && currentRoute != Routes.ASSISTANT,
+                    visible = !useRail && !isSecondaryScreen,
                     enter = fadeIn(tween(200)) + slideInVertically(tween(240)) { it },
                     exit = fadeOut(tween(180)) + slideOutVertically(tween(200)) { it }
                 ) {
@@ -606,7 +505,7 @@ private fun MeezaniAppRoot(
             },
             floatingActionButton = {
                 AnimatedVisibility(
-                    visible = currentRoute != Routes.ASSISTANT,
+                    visible = !isSecondaryScreen,
                     enter = fadeIn(tween(200)) + scaleIn(initialScale = 0.8f, animationSpec = spring(dampingRatio = 0.75f)),
                     exit = fadeOut(tween(160)) + scaleOut(targetScale = 0.8f, animationSpec = tween(160))
                 ) {
@@ -636,7 +535,7 @@ private fun MeezaniAppRoot(
                     .padding(innerPadding)
             ) {
                 AnimatedVisibility(
-                    visible = useRail && currentRoute != Routes.ASSISTANT,
+                    visible = useRail && !isSecondaryScreen,
                     enter = fadeIn(tween(200)) + slideInHorizontally(tween(220)) { it },
                     exit = fadeOut(tween(180)) + slideOutHorizontally(tween(200)) { it }
                 ) {
@@ -751,11 +650,7 @@ private fun MeezaniAppRoot(
                                     exportMonthlyReportLauncher.launch(
                                         "meezani-report-${uiState.monthlyComparison.currentMonthKey}.csv"
                                     )
-                                },
-                                pendingShamCash = shamCashPending,
-                                onQuickConfirmShamCash = viewModel::quickConfirmPendingShamCash,
-                                onReviewShamCash = viewModel::openPendingShamCashForReview,
-                                onDismissPendingShamCash = viewModel::dismissPendingShamCash
+                                }
                             )
                         }
 
@@ -806,7 +701,8 @@ private fun MeezaniAppRoot(
                                 onExportCsvClick = {
                                     exportCsvLauncher.launch("transactions-${FinanceEngine.todayStr()}.csv")
                                 },
-                                onShareMonthlyReport = { shareMonthlyReport() }
+                                onShareMonthlyReport = { shareMonthlyReport() },
+                                onLoadMorePage = viewModel::loadMoreHistoryPage
                             )
                         }
 
@@ -822,13 +718,10 @@ private fun MeezaniAppRoot(
                                 onImportJsonClick = {
                                     importJsonLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
                                 },
-                                onImportShamCashReceipt = {
-                                    importShamCashReceiptLauncher.launch(arrayOf("application/pdf", "image/*"))
-                                },
-                                shamCashAutoRecord = shamCashAutoRecord,
-                                shamCashLastNotif = shamCashLastNotif,
-                                onShamCashAutoRecordToggle = viewModel::setShamCashAutoRecord,
-                                onShowMessage = viewModel::showToast
+                                onShowMessage = viewModel::showToast,
+                                onOpenHealthCheck = {
+                                    navController.navigate(Routes.HEALTH) { launchSingleTop = true }
+                                }
                             )
                         }
 
@@ -840,6 +733,22 @@ private fun MeezaniAppRoot(
                                 onAddToPlans = viewModel::addAssistantPurchaseToPlans,
                                 onBuyNow = viewModel::buyAssistantPurchaseNow,
                                 onRequestAiAdvice = viewModel::requestAiExpenseAdvice
+                            )
+                        }
+
+                        composable(Routes.HEALTH) {
+                            HealthCheckScreen(
+                                healthState = healthState,
+                                onRefresh = viewModel::refreshHealthCheck,
+                                onCreateBackupNow = viewModel::createDailyBackupNow,
+                                onTestBackupRestore = viewModel::testLatestBackupRestore,
+                                onRestoreLatestBackup = viewModel::restoreLatestDailyBackup,
+                                onRunCleanupNow = viewModel::runManualCleanupNow,
+                                onCompressPhotoToWebp = viewModel::compressReceiptImageToWebp,
+                                onResetCircuitBreaker = viewModel::resetAiCircuitBreaker,
+                                onUpdateAiCap = viewModel::updateAiDailyCap,
+                                onSaveSentryDsn = viewModel::saveSentryDsn,
+                                onSendTestMonitorEvent = viewModel::sendTestMonitorEvent
                             )
                         }
                     }
@@ -864,10 +773,6 @@ private fun MeezaniAppRoot(
             initialFromCurrency = addSheetFromCurrency,
             initialToCurrency = addSheetToCurrency,
             initialAmount = addSheetInitialAmount,
-            onImportShamCashReceipt = {
-                showAddSheet = false
-                importShamCashReceiptLauncher.launch(arrayOf("application/pdf", "image/*"))
-            },
             onDismiss = { showAddSheet = false },
             onSaveExpenseOrIncome = { isExp, amt, cur, met, cat, note, date, pa, pc ->
                 viewModel.addExpenseOrIncome(isExp, amt, cur, met, cat, note, date, pa, pc) {
@@ -880,34 +785,6 @@ private fun MeezaniAppRoot(
                 }
             }
         )
-    }
-
-    when (val importState = shamCashImportState) {
-        ShamCashImportUiState.Idle -> Unit
-        ShamCashImportUiState.Parsing -> {
-            ShamCashParsingDialog(onDismiss = viewModel::dismissShamCashImport)
-        }
-        is ShamCashImportUiState.Error -> {
-            ShamCashErrorDialog(
-                message = importState.message,
-                onDismiss = viewModel::dismissShamCashImport,
-                onManualEntry = {
-                    viewModel.dismissShamCashImport()
-                    addSheetInitialTab = 0
-                    showAddSheet = true
-                }
-            )
-        }
-        is ShamCashImportUiState.Ready -> {
-            ShamCashConfirmSheet(
-                draft = importState.draft,
-                duplicateTx = importState.duplicateTx,
-                onDismiss = viewModel::dismissShamCashImport,
-                onConfirmSave = { isExp, amt, cur, cat, note, date ->
-                    viewModel.confirmShamCashDraft(importState.draft, isExp, amt, cur, cat, note, date)
-                }
-            )
-        }
     }
 
     editingTx?.let { tx ->

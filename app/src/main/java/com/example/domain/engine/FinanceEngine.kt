@@ -272,12 +272,52 @@ object FinanceEngine {
         return "أخرى"
     }
 
+    fun buildLearnedCategoryIndex(transactions: List<TransactionItem>): Map<String, String> {
+        val countsByKey = HashMap<String, MutableMap<String, Int>>()
+        for (t in transactions) {
+            if (t.type != TransactionType.EXPENSE ||
+                t.category.isNullOrBlank() ||
+                t.category == "أخرى" ||
+                t.note.isBlank()
+            ) {
+                continue
+            }
+            val key = canonicalNoteKey(t.note)
+            if (key.length < 2) continue
+            val catMap = countsByKey.getOrPut(key) { HashMap(4) }
+            catMap[t.category] = (catMap[t.category] ?: 0) + 1
+        }
+        return countsByKey.mapValues { (_, counts) ->
+            counts.maxByOrNull { it.value }?.key ?: "أخرى"
+        }.filterValues { it != "أخرى" }
+    }
+
+    fun guessCategoryWithIndex(
+        rawNote: String,
+        learnedIndex: Map<String, String>
+    ): String {
+        val keywordGuess = guessCategory(rawNote, emptyList(), allowLearn = false)
+        if (keywordGuess != "أخرى") return keywordGuess
+        val w = canonicalNoteKey(rawNote)
+        if (w.length < 2) return "أخرى"
+        learnedIndex[w]?.let { return it }
+        if (w.length >= 3) {
+            for ((knownKey, cat) in learnedIndex) {
+                if (knownKey.contains(w) || w.contains(knownKey)) {
+                    return cat
+                }
+            }
+        }
+        return "أخرى"
+    }
+
     fun uncategorizedSuggestions(transactions: List<TransactionItem>): List<TransactionItem> {
+        val learnedIndex = buildLearnedCategoryIndex(transactions)
         return transactions.filter { t ->
             t.type == TransactionType.EXPENSE &&
                 (t.category == "أخرى" || t.category.isNullOrBlank()) &&
                 t.note.isNotBlank() &&
-                guessCategory(t.note, transactions.filter { it.id != t.id }, allowLearn = true) != "أخرى"
+                guessCategoryWithIndex(t.note, learnedIndex) != "أخرى"
         }
     }
 

@@ -53,7 +53,6 @@ import com.example.firebase.activeAppCheckMode
 import com.example.firebase.clearManualDebugToken
 import com.example.firebase.getSavedManualDebugToken
 import com.example.firebase.saveManualDebugToken
-import com.example.shamcash.ShamCashPendingStore
 import com.example.ui.components.MeezaniCard
 import com.example.ui.theme.LocalSemanticColors
 import com.example.ui.viewmodel.MeezaniUiState
@@ -73,11 +72,8 @@ fun SettingsScreen(
     onUpdateWallets: (Map<CurrencyCode, WalletBalance>) -> Unit,
     onExportJsonClick: () -> Unit,
     onImportJsonClick: () -> Unit,
-    onImportShamCashReceipt: () -> Unit = {},
-    shamCashAutoRecord: Boolean = false,
-    shamCashLastNotif: String = "",
-    onShamCashAutoRecordToggle: (Boolean) -> Unit = {},
-    onShowMessage: (String) -> Unit = {}
+    onShowMessage: (String) -> Unit = {},
+    onOpenHealthCheck: () -> Unit = {}
 ) {
     val state = uiState.financeState
     val settings = state.settings
@@ -233,98 +229,6 @@ fun SettingsScreen(
                                 }
                             }
                         }
-                    }
-                }
-            }
-        }
-
-        // 1b. Sham Cash Automatic Recording Card
-        item {
-            var notifAccessGranted by remember {
-                mutableStateOf(ShamCashPendingStore.isNotificationAccessEnabled(context))
-            }
-            MeezaniCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("⚡ تسجيل تحويلات شام كاش تلقائياً", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            text = if (notifAccessGranted) "إذن إشعارات الاستلام مفعّل ✓" else "إذن إشعارات الاستلام غير مفعّل بعد",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (notifAccessGranted) sem.good else sem.warn
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "• عند الإرسال (الباركود): اضغط «مشاركة» على إيصال شام كاش PDF واختر «ميزانيتي».\n• عند الاستلام: يلتقط التطبيق إشعار شام كاش تلقائياً ويضيفه للمحفظة الإلكترونية.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = sem.muted
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Button(
-                        onClick = onImportShamCashReceipt,
-                        modifier = Modifier
-                            .weight(1f)
-                            .minimumInteractiveComponentSize()
-                            .testTag("settings_import_shamcash_btn"),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text("استيراد إيصال PDF")
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            ShamCashPendingStore.openNotificationAccessSettings(context)
-                            notifAccessGranted = ShamCashPendingStore.isNotificationAccessEnabled(context)
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .minimumInteractiveComponentSize()
-                            .testTag("settings_shamcash_notif_access_btn"),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text(if (notifAccessGranted) "إعدادات الإشعارات" else "تفعيل التقاط الإشعارات")
-                    }
-                }
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("تسجيل الوارد تلقائياً فوراً", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                        Text(
-                            text = if (shamCashAutoRecord) "يُحفظ الوارد الملتقط مباشرة في شام كاش دون تأكيد يدوي" else "يظهر في الرئيسية للمراجعة بضغطة واحدة",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = sem.muted
-                        )
-                    }
-                    Switch(
-                        checked = shamCashAutoRecord,
-                        onCheckedChange = onShamCashAutoRecordToggle,
-                        modifier = Modifier.testTag("settings_shamcash_autorecord_switch")
-                    )
-                }
-                if (shamCashLastNotif.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant
-                    ) {
-                        Text(
-                            text = "آخر إشعار شام كاش ملتقط: $shamCashLastNotif",
-                            modifier = Modifier.padding(10.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = sem.muted
-                        )
                     }
                 }
             }
@@ -564,6 +468,17 @@ fun SettingsScreen(
                     ) {
                         Text("استيراد JSON", style = MaterialTheme.typography.labelMedium)
                     }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                FilledTonalButton(
+                    onClick = onOpenHealthCheck,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .testTag("settings_open_health_check"),
+                    shape = RoundedCornerShape(13.dp)
+                ) {
+                    Text("🩺 صفحة فحص صحة النظام والنسخ اليومي", style = MaterialTheme.typography.labelMedium)
                 }
             }
         }

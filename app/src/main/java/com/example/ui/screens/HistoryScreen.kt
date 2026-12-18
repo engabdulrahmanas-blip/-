@@ -83,7 +83,8 @@ fun HistoryScreen(
     onUndoTransaction: (String) -> Unit,
     onQuickCategory: (TransactionItem) -> Unit,
     onExportCsvClick: () -> Unit,
-    onShareMonthlyReport: () -> Unit
+    onShareMonthlyReport: () -> Unit,
+    onLoadMorePage: () -> Unit = {}
 ) {
     val state = uiState.financeState
     val settings = state.settings
@@ -133,9 +134,13 @@ fun HistoryScreen(
         }
     }
 
-    val groupedByDate = remember(filtered) {
+    val pagedFiltered = remember(filtered, uiState.historyVisibleLimit) {
+        filtered.take(uiState.historyVisibleLimit)
+    }
+
+    val groupedByDate = remember(pagedFiltered) {
         val map = LinkedHashMap<String, MutableList<TransactionItem>>()
-        filtered.forEach { tx ->
+        pagedFiltered.forEach { tx ->
             map.getOrPut(tx.date) { mutableListOf() }.add(tx)
         }
         map.entries.map { it.key to it.value.toList() }
@@ -395,7 +400,11 @@ fun HistoryScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "صافي الفترة (${filtered.size} حركة)",
+                            text = if (filtered.size > pagedFiltered.size) {
+                                "صافي الفترة (${pagedFiltered.size} من ${filtered.size} · 20/صفحة)"
+                            } else {
+                                "صافي الفترة (${filtered.size} حركة)"
+                            },
                             style = MaterialTheme.typography.labelMedium,
                             color = sem.muted
                         )
@@ -532,6 +541,22 @@ fun HistoryScreen(
                                 )
                             }
                         }
+                    }
+                }
+            }
+            if (filtered.size > pagedFiltered.size) {
+                item {
+                    val remaining = filtered.size - pagedFiltered.size
+                    val nextBatch = minOf(20, remaining)
+                    FilledTonalButton(
+                        onClick = onLoadMorePage,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .minimumInteractiveComponentSize()
+                            .testTag("history_load_more_button"),
+                        shape = RoundedCornerShape(50)
+                    ) {
+                        Text("عرض $nextBatch حركة إضافية (المتبقي $remaining)")
                     }
                 }
             }

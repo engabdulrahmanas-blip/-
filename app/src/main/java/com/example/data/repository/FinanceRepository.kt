@@ -4,12 +4,15 @@ import android.content.Context
 import com.example.data.local.BudgetEntity
 import com.example.data.local.DebtEntity
 import com.example.data.local.ExpenseEntity
+import com.example.data.local.ExpenseSummaryTuple
 import com.example.data.local.FinanceDao
 import com.example.data.local.FxLogEntity
 import com.example.data.local.GoalEntity
 import com.example.data.local.PlannedPurchaseEntity
 import com.example.data.local.SettingsDataStore
+import com.example.data.local.TelemetrySummaryTuple
 import com.example.data.local.TransactionEntity
+import com.example.data.local.TransactionSlimTuple
 import com.example.data.local.WalletEntity
 import com.example.domain.engine.FinanceEngine
 import com.example.domain.model.CategoryBudgetItem
@@ -27,14 +30,37 @@ import com.example.domain.model.TransactionItem
 import com.example.domain.model.TransactionType
 import com.example.domain.model.WalletBalance
 import com.example.domain.model.WalletMethod
+import com.example.ops.DailyBackupManager
 import com.example.widget.MeezaniWidgetUpdater
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.withContext
+import java.io.File
 
 sealed class ActionResult {
     data class Success(val message: String) : ActionResult()
     data class Failure(val message: String) : ActionResult()
 }
+
+data class RetentionCleanupResult(
+    val expiredAiCacheRemoved: Int,
+    val prunedFxLogs: Int,
+    val prunedTelemetryRows: Int,
+    val deletedTempFiles: Int
+)
+
+data class DbHealthReport(
+    val pingOk: Boolean,
+    val pingLatencyMs: Long,
+    val walEnabled: Boolean,
+    val transactionCount: Int,
+    val debtCount: Int,
+    val aiCacheEntries: Int,
+    val errorEventCount: Int,
+    val dbSizeKb: Long,
+    val walSizeKb: Long
+)
 
 class FinanceRepository(
     private val dao: FinanceDao,
@@ -75,11 +101,105 @@ class FinanceRepository(
         )
     }
 
-    val expensesFlow: Flow<List<ExpenseEntity>> = dao.observeExpenses()
     val expenseCountFlow: Flow<Int> = dao.observeExpenseCount()
 
-    suspend fun getRecentExpensesFromDb(limit: Int = 60): List<ExpenseEntity> =
-        dao.getRecentExpenses(limit)
+    // Projection-only (no unused id/createdAt columns)
+    suspend fun getRecentExpenseSummaries(limit: Int = 60): List<ExpenseSummaryTuple> =
+        dao.getRecentExpenseSummaries(limit)
+
+    // True DB pagination (20 rows per page)
+    suspend fun getTransactionsPageSlim(
+        type: TransactionType? = null,
+        currency: CurrencyCode? = null,
+        category: String? = null,
+        page: Int = 0,
+        pageSize: Int = 20
+    ): List<TransactionSlimTuple> {
+        val offset = (page.coerceAtLeast(0)) * pageSize.coerceIn(1, 50)
+        return dao.getTransactionsPageSlim(
+            type = type?.key,
+            currency = currency?.name,
+            category = category?.ifBlank { null },
+            limit = pageSize,
+            offset = offset
+        )
+    }
+
+    suspend fun getTransactionsPageFiltered(
+        type: TransactionType? = null,
+        currency: CurrencyCode? = null,
+        category: String? = null,
+        query: String? = null,
+        page: Int = 0,
+        pageSize: Int = 20
+    ): List<TransactionItem> {
+        val offset = (page.coerceAtLeast(0)) * pageSize.coerceIn(1, 50)
+        val cleanQuery = query?.trim()?.takeIf { it.isNotEmpty() }?.let { "%$it%" }
+        return dao.getTransactionsPageFiltered(
+            type = type?.key,
+            currency = currency?.name,
+            category = category?.ifBlank { null },
+            searchLike = cleanQuery,
+            limit = pageSize,
+            offset = offset
+        ).map { it.toDomain() }
+    }
+
+    suspend fun probeDatabaseHealth(): DbHealthReport = withContext(Dispatchers.IO) {
+        val startNs = System.nanoTime()
+        val pingOk = runCatching { dao.ping() == 1 }.getOrDefault(false)
+        val latencyMs = ((System.nanoTime() - startNs) / 1_000_000L).coerceAtLeast(0L)
+        val txCount = runCatching { dao.countTransactions() }.getOrDefault(0)
+        val debtCount = runCatching { dao.countDebts() }.getOrDefault(0)
+        val cacheCount = runCatching { dao.countAiCache() }.getOrDefault(0)
+        val errCount = runCatching { dao.countErrorEvents() }.getOrDefault(0)
+        val dbFile = appContext?.getDatabasePath("meezani_finance.db")
+        val walFile = dbFile?.let { File("${it.absolutePath}-wal") }
+        DbHealthReport(
+            pingOk = pingOk,
+            pingLatencyMs = latencyMs,
+            walEnabled = true,
+            transactionCount = txCount,
+            debtCount = debtCount,
+            aiCacheEntries = cacheCount,
+            errorEventCount = errCount,
+            dbSizeKb = (dbFile?.takeIf { it.exists() }?.length() ?: 0L) / 1024L,
+            walSizeKb = (walFile?.takeIf { it.exists() }?.length() ?: 0L) / 1024L
+        )
+    }
+
+    suspend fun getRecentTelemetrySummaries(limit: Int = 20): List<TelemetrySummaryTuple> =
+        dao.getRecentTelemetrySummaries(limit)
+
+    suspend fun runRetentionCleanup(
+        nowMs: Long = System.currentTimeMillis()
+    ): RetentionCleanupResult = withContext(Dispatchers.IO) {
+        val expiredAi = runCatching { dao.pruneExpiredAiCache(nowMs) }.getOrDefault(0)
+        val fxCutoff = runCatching { dao.getFxLogCutoffDate(365) }.getOrNull()
+        val prunedFx = if (fxCutoff != null) {
+            runCatching { dao.pruneFxLogBefore(fxCutoff) }.getOrDefault(0)
+        } else 0
+        val telemetryCutoffMs = nowMs - 14L * 86_400_000L
+        val prunedOldTel = runCatching { dao.pruneOldTelemetry(telemetryCutoffMs) }.getOrDefault(0)
+        val trimmedTel = runCatching { dao.trimTelemetryToMax(100) }.getOrDefault(0)
+        val deletedTemp = appContext?.let { ctx ->
+            val tempCutoff = nowMs - 7L * 86_400_000L
+            var removed = 0
+            ctx.cacheDir?.listFiles()?.forEach { f ->
+                if (f.isFile && f.lastModified() < tempCutoff && f.delete()) {
+                    removed++
+                }
+            }
+            removed += DailyBackupManager.pruneOldBackups(ctx, maxKeep = 7)
+            removed
+        } ?: 0
+        RetentionCleanupResult(
+            expiredAiCacheRemoved = expiredAi,
+            prunedFxLogs = prunedFx,
+            prunedTelemetryRows = prunedOldTel + trimmedTel,
+            deletedTempFiles = deletedTemp
+        )
+    }
 
     private data class CoreCollections(
         val wallets: List<WalletEntity>,
@@ -396,13 +516,10 @@ class FinanceRepository(
     }
 
     suspend fun autoCategorizeAll(state: FinanceState): ActionResult {
+        val learnedIndex = FinanceEngine.buildLearnedCategoryIndex(state.transactions)
         val list = FinanceEngine.uncategorizedSuggestions(state.transactions)
         val updates = list.mapNotNull { tx ->
-            val guessed = FinanceEngine.guessCategory(
-                rawNote = tx.note,
-                transactions = state.transactions.filter { it.id != tx.id },
-                allowLearn = true
-            )
+            val guessed = FinanceEngine.guessCategoryWithIndex(tx.note, learnedIndex)
             if (guessed != "أخرى") tx.id to guessed else null
         }
         if (updates.isNotEmpty()) {
@@ -748,7 +865,8 @@ class FinanceRepository(
             )
             notifyWidgets()
             ActionResult.Success("تم الاستيراد بنجاح ✓")
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            com.example.ops.ErrorMonitor.captureException("FinanceRepository.importBackup", e)
             ActionResult.Failure("ملف غير صالح")
         }
     }

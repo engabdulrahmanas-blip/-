@@ -1,13 +1,21 @@
 package com.example.data.local
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.example.domain.model.CurrencyCode
 import com.example.domain.model.TransactionItem
 import com.example.domain.model.TransactionType
 import com.example.domain.model.WalletMethod
 
-@Entity(tableName = "expenses")
+@Entity(
+    tableName = "expenses",
+    indices = [
+        Index(value = ["date", "createdAt"]),
+        Index(value = ["category"]),
+        Index(value = ["currency"])
+    ]
+)
 data class ExpenseEntity(
     @PrimaryKey val id: String,
     val amount: Double,
