@@ -43,16 +43,6 @@
             </intent-filter>
         </activity>
 
-        <service
-            android:name=".shamcash.ShamCashNotificationListener"
-            android:exported="false"
-            android:label="التقاط إشعارات شام كاش"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
-
         <receiver
             android:name=".widget.SummaryBalanceWidgetReceiver"
             android:exported="false"
