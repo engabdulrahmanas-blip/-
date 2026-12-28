@@ -5,6 +5,9 @@ on:
   push:
     branches: [ "main" ]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -121,7 +124,26 @@ jobs:
           fi
 
       - name: Upload APK artifact
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: meezani-debug-apk
           path: "**/app/build/outputs/apk/debug/*.apk"
+          retention-days: 3
+
+      - name: Publish APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK_PATH=$(find . -path "*/app/build/outputs/apk/debug/*.apk" | head -n 1)
+          if [ -z "$APK_PATH" ]; then
+            echo "::error::No debug APK found to publish."
+            exit 1
+          fi
+          if gh release view latest-debug >/dev/null 2>&1; then
+            gh release upload latest-debug "$APK_PATH" --clobber
+          else
+            gh release create latest-debug "$APK_PATH" \
+              --title "Latest Debug APK" \
+              --notes "Auto-built debug APK from main branch."
+          fi
