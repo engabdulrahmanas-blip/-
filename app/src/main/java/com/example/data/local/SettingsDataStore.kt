@@ -46,8 +46,14 @@ class SettingsDataStore(private val context: Context) {
             } catch (_: Exception) {
             }
         }
+        val storedDisplay = prefs[Keys.DISPLAY_CURRENCY]
+        val displayCurrency = if (storedDisplay.isNullOrBlank() || storedDisplay.equals(CurrencyCode.TRY.name, ignoreCase = true)) {
+            CurrencyCode.SYP
+        } else {
+            CurrencyCode.fromNameOrDefault(storedDisplay)
+        }
         FinanceSettings(
-            displayCurrency = CurrencyCode.fromNameOrDefault(prefs[Keys.DISPLAY_CURRENCY]),
+            displayCurrency = displayCurrency,
             fxTry = prefs[Keys.FX_TRY] ?: 0.0,
             fxSyp = prefs[Keys.FX_SYP] ?: 0.0,
             savingsPercent = (prefs[Keys.SAVINGS_PERCENT] ?: 10).coerceIn(0, 100),

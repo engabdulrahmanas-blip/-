@@ -154,14 +154,12 @@ internal fun TotalBalanceHeroCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Multi-currency quick summary pills (USD / TRY / SYP)
-            val heroCurrencies = listOf(CurrencyCode.SYP, CurrencyCode.USD) +
-                if ((wallets[CurrencyCode.TRY]?.total ?: 0.0) > 0.0) listOf(CurrencyCode.TRY) else emptyList()
+            // Multi-currency quick summary pills (SYP / USD)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                heroCurrencies.forEach { currency ->
+                CurrencyCode.activeCurrencies.forEach { currency ->
                     val total = wallets[currency]?.total ?: 0.0
                     Surface(
                         modifier = Modifier
@@ -683,8 +681,6 @@ internal fun MultiCurrencyWalletsCard(
 ) {
     val sem = LocalSemanticColors.current
     MeezaniCard(modifier = modifier.testTag("dashboard_wallets_card")) {
-        val activeCurrencies = listOf(CurrencyCode.SYP, CurrencyCode.USD) +
-            if ((wallets[CurrencyCode.TRY]?.total ?: 0.0) > 0.0) listOf(CurrencyCode.TRY) else emptyList()
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -705,7 +701,7 @@ internal fun MultiCurrencyWalletsCard(
                 Column {
                     Text("ملخص العملات والمحافظ", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        text = if (activeCurrencies.size == 2) "عملتان نشطتان" else "${activeCurrencies.size} عملات نشطة",
+                        text = "عملتان نشطتان (السورية والدولار)",
                         style = MaterialTheme.typography.labelSmall,
                         color = sem.muted
                     )
@@ -723,17 +719,17 @@ internal fun MultiCurrencyWalletsCard(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        activeCurrencies.forEachIndexed { idx, c ->
+        CurrencyCode.activeCurrencies.forEachIndexed { idx, c ->
             val wb = wallets[c] ?: WalletBalance(c)
             val symbolBg = when (c) {
-                CurrencyCode.USD -> sem.goodContainer
-                CurrencyCode.TRY -> MaterialTheme.colorScheme.primaryContainer
-                CurrencyCode.SYP -> MaterialTheme.colorScheme.surfaceVariant
+                CurrencyCode.SYP -> sem.goodContainer
+                CurrencyCode.USD -> MaterialTheme.colorScheme.primaryContainer
+                CurrencyCode.TRY -> MaterialTheme.colorScheme.surfaceVariant
             }
             val symbolFg = when (c) {
+                CurrencyCode.SYP -> MaterialTheme.colorScheme.primary
                 CurrencyCode.USD -> MaterialTheme.colorScheme.primary
-                CurrencyCode.TRY -> MaterialTheme.colorScheme.primary
-                CurrencyCode.SYP -> MaterialTheme.colorScheme.onSurface
+                CurrencyCode.TRY -> MaterialTheme.colorScheme.onSurface
             }
             val showEquivalent = c != settings.displayCurrency && wb.total > 0.0 && settings.rate(c) > 0.0
             val equivUsd = FinanceEngine.toUsd(wb.total, c, settings)
@@ -806,7 +802,7 @@ internal fun MultiCurrencyWalletsCard(
                     )
                 }
             }
-            if (idx < activeCurrencies.lastIndex) {
+            if (idx < CurrencyCode.activeCurrencies.lastIndex) {
                 HorizontalDivider(color = sem.cardBorder)
             }
         }

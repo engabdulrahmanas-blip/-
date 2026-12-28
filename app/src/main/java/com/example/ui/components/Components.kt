@@ -99,15 +99,27 @@ fun AnimatedEntrance(
     delayMillis: Int = 0,
     content: @Composable () -> Unit
 ) {
-    val alpha = remember { androidx.compose.animation.core.Animatable(0.92f) }
+    val progress = remember { androidx.compose.animation.core.Animatable(0f) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val slideOffsetPx = remember(density) { with(density) { 14.dp.toPx() } }
     LaunchedEffect(Unit) {
         if (delayMillis > 0) delay(delayMillis.toLong())
-        alpha.animateTo(1f, animationSpec = tween(durationMillis = 200))
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(
+                durationMillis = 260,
+                easing = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
+            )
+        )
     }
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .graphicsLayer { this.alpha = alpha.value }
+            .graphicsLayer {
+                val p = progress.value
+                alpha = p
+                translationY = (1f - p) * slideOffsetPx
+            }
     ) {
         content()
     }

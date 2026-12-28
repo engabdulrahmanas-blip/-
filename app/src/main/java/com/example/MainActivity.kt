@@ -12,7 +12,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -176,6 +178,15 @@ private val primaryTabs = listOf(
     NavTab(Routes.SETTINGS, "الإعدادات", Icons.Filled.Settings, Icons.Outlined.Settings)
 )
 
+private val primaryTabOrder: Map<String, Int> = primaryTabs
+    .mapIndexed { index, tab -> tab.route to index }
+    .toMap()
+
+private val secondaryRoutes: Set<String> = setOf(Routes.ASSISTANT, Routes.HEALTH)
+
+private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
+private val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0.0f, 0.8f, 0.15f)
+
 class MainActivity : ComponentActivity() {
     private val pendingWidgetAction = MutableStateFlow<String?>(null)
 
@@ -315,6 +326,10 @@ fun MeezaniAppRoot(
         }
     }
 
+    LaunchedEffect(currentRoute) {
+        currentRoute?.let { route -> viewModel.recordTabVisit(route) }
+    }
+
     fun navigateToTab(route: String) {
         navController.navigate(route) {
             popUpTo(Routes.HOME) { saveState = true }
@@ -366,8 +381,10 @@ fun MeezaniAppRoot(
                             AnimatedContent(
                                 targetState = title,
                                 transitionSpec = {
-                                    (fadeIn(tween(180)) + slideInVertically(tween(180)) { -it / 4 }) togetherWith
-                                        (fadeOut(tween(140)) + slideOutVertically(tween(140)) { it / 4 })
+                                    (fadeIn(tween(220, easing = EmphasizedDecelerate)) +
+                                        slideInVertically(tween(240, easing = EmphasizedDecelerate)) { it / 3 }) togetherWith
+                                        (fadeOut(tween(140, easing = EmphasizedAccelerate)) +
+                                            slideOutVertically(tween(160, easing = EmphasizedAccelerate)) { -it / 4 })
                                 },
                                 label = "topbar_title"
                             ) { targetTitle ->
@@ -395,7 +412,7 @@ fun MeezaniAppRoot(
                                         )
                                         if (currentRoute == Routes.ASSISTANT) {
                                             Text(
-                                                text = "تحليل فوري لـ 3 عملات",
+                                                text = "تحليل فوري لليرة السورية والدولار",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.primary
                                             )
@@ -477,10 +494,28 @@ fun MeezaniAppRoot(
                                     selected = selected,
                                     onClick = { navigateToTab(tab.route) },
                                     icon = {
-                                        Icon(
-                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                            contentDescription = tab.label
+                                        val iconScale by animateFloatAsState(
+                                            targetValue = if (selected) 1.14f else 1.0f,
+                                            animationSpec = spring(
+                                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                                stiffness = Spring.StiffnessMedium
+                                            ),
+                                            label = "nav_icon_scale_${tab.route}"
                                         )
+                                        Crossfade(
+                                            targetState = selected,
+                                            animationSpec = tween(180),
+                                            label = "nav_icon_crossfade_${tab.route}",
+                                            modifier = Modifier.graphicsLayer {
+                                                scaleX = iconScale
+                                                scaleY = iconScale
+                                            }
+                                        ) { isSelected ->
+                                            Icon(
+                                                imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
+                                                contentDescription = tab.label
+                                            )
+                                        }
                                     },
                                     label = {
                                         Text(
@@ -546,10 +581,28 @@ fun MeezaniAppRoot(
                                 selected = selected,
                                 onClick = { navigateToTab(tab.route) },
                                 icon = {
-                                    Icon(
-                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = tab.label
+                                    val iconScale by animateFloatAsState(
+                                        targetValue = if (selected) 1.14f else 1.0f,
+                                        animationSpec = spring(
+                                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                                            stiffness = Spring.StiffnessMedium
+                                        ),
+                                        label = "rail_icon_scale_${tab.route}"
                                     )
+                                    Crossfade(
+                                        targetState = selected,
+                                        animationSpec = tween(180),
+                                        label = "rail_icon_crossfade_${tab.route}",
+                                        modifier = Modifier.graphicsLayer {
+                                            scaleX = iconScale
+                                            scaleY = iconScale
+                                        }
+                                    ) { isSelected ->
+                                        Icon(
+                                            imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
+                                            contentDescription = tab.label
+                                        )
+                                    }
                                 },
                                 label = { Text(tab.label) },
                                 modifier = Modifier.testTag("rail_${tab.route}")
@@ -566,40 +619,110 @@ fun MeezaniAppRoot(
                         navController = navController,
                         startDestination = Routes.HOME,
                         enterTransition = {
-                            fadeIn(animationSpec = tween(250, easing = FastOutSlowInEasing)) +
-                                slideInHorizontally(
-                                    animationSpec = tween(260, easing = FastOutSlowInEasing),
-                                    initialOffsetX = { -it / 8 }
-                                ) +
-                                scaleIn(initialScale = 0.97f, animationSpec = tween(250))
+                            val fromRoute = initialState.destination.route
+                            val toRoute = targetState.destination.route
+                            val fromIdx = primaryTabOrder[fromRoute]
+                            val toIdx = primaryTabOrder[toRoute]
+                            when {
+                                toRoute in secondaryRoutes -> {
+                                    // Vertical depth drill-in for focused secondary screens
+                                    fadeIn(tween(260, easing = EmphasizedDecelerate)) +
+                                        slideInVertically(tween(290, easing = EmphasizedDecelerate)) { it / 9 } +
+                                        scaleIn(initialScale = 0.96f, animationSpec = tween(290, easing = EmphasizedDecelerate))
+                                }
+                                fromIdx != null && toIdx != null -> {
+                                    // RTL direction-aware shared-axis slide:
+                                    // Higher tab index sits to the LEFT in RTL, so moving forward enters from LEFT (-x)
+                                    val slideFromLeft = toIdx > fromIdx
+                                    fadeIn(tween(260, easing = EmphasizedDecelerate)) +
+                                        slideInHorizontally(tween(280, easing = EmphasizedDecelerate)) { width ->
+                                            if (slideFromLeft) -width / 5 else width / 5
+                                        } +
+                                        scaleIn(initialScale = 0.985f, animationSpec = tween(260, easing = EmphasizedDecelerate))
+                                }
+                                else -> {
+                                    fadeIn(tween(240, easing = EmphasizedDecelerate)) +
+                                        scaleIn(initialScale = 0.97f, animationSpec = tween(240, easing = EmphasizedDecelerate))
+                                }
+                            }
                         },
                         exitTransition = {
-                            fadeOut(animationSpec = tween(200, easing = FastOutSlowInEasing)) +
-                                slideOutHorizontally(
-                                    animationSpec = tween(220, easing = FastOutSlowInEasing),
-                                    targetOffsetX = { it / 12 }
-                                ) +
-                                scaleOut(targetScale = 0.97f, animationSpec = tween(200))
+                            val fromRoute = initialState.destination.route
+                            val toRoute = targetState.destination.route
+                            val fromIdx = primaryTabOrder[fromRoute]
+                            val toIdx = primaryTabOrder[toRoute]
+                            when {
+                                toRoute in secondaryRoutes -> {
+                                    fadeOut(tween(190, easing = EmphasizedAccelerate)) +
+                                        scaleOut(targetScale = 0.96f, animationSpec = tween(220, easing = EmphasizedAccelerate))
+                                }
+                                fromIdx != null && toIdx != null -> {
+                                    val slideToRight = toIdx > fromIdx
+                                    fadeOut(tween(190, easing = EmphasizedAccelerate)) +
+                                        slideOutHorizontally(tween(240, easing = EmphasizedAccelerate)) { width ->
+                                            if (slideToRight) width / 6 else -width / 6
+                                        } +
+                                        scaleOut(targetScale = 0.985f, animationSpec = tween(220, easing = EmphasizedAccelerate))
+                                }
+                                else -> {
+                                    fadeOut(tween(180, easing = EmphasizedAccelerate))
+                                }
+                            }
                         },
                         popEnterTransition = {
-                            fadeIn(animationSpec = tween(240, easing = FastOutSlowInEasing)) +
-                                slideInHorizontally(
-                                    animationSpec = tween(240, easing = FastOutSlowInEasing),
-                                    initialOffsetX = { it / 10 }
-                                ) +
-                                scaleIn(initialScale = 0.97f, animationSpec = tween(240))
+                            val fromRoute = initialState.destination.route
+                            val toRoute = targetState.destination.route
+                            val fromIdx = primaryTabOrder[fromRoute]
+                            val toIdx = primaryTabOrder[toRoute]
+                            when {
+                                fromRoute in secondaryRoutes -> {
+                                    fadeIn(tween(260, easing = EmphasizedDecelerate)) +
+                                        scaleIn(initialScale = 0.96f, animationSpec = tween(280, easing = EmphasizedDecelerate))
+                                }
+                                fromIdx != null && toIdx != null -> {
+                                    val slideFromLeft = toIdx > fromIdx
+                                    fadeIn(tween(240, easing = EmphasizedDecelerate)) +
+                                        slideInHorizontally(tween(260, easing = EmphasizedDecelerate)) { width ->
+                                            if (slideFromLeft) -width / 5 else width / 5
+                                        }
+                                }
+                                else -> {
+                                    fadeIn(tween(220, easing = EmphasizedDecelerate)) +
+                                        scaleIn(initialScale = 0.97f, animationSpec = tween(220, easing = EmphasizedDecelerate))
+                                }
+                            }
                         },
                         popExitTransition = {
-                            fadeOut(animationSpec = tween(220, easing = FastOutSlowInEasing)) +
-                                slideOutHorizontally(
-                                    animationSpec = tween(240, easing = FastOutSlowInEasing),
-                                    targetOffsetX = { -it / 8 }
-                                ) +
-                                scaleOut(
-                                    targetScale = 0.92f,
-                                    transformOrigin = TransformOrigin(0.5f, 0.5f),
-                                    animationSpec = tween(220)
-                                )
+                            val fromRoute = initialState.destination.route
+                            val toRoute = targetState.destination.route
+                            val fromIdx = primaryTabOrder[fromRoute]
+                            val toIdx = primaryTabOrder[toRoute]
+                            when {
+                                fromRoute in secondaryRoutes -> {
+                                    fadeOut(tween(210, easing = EmphasizedAccelerate)) +
+                                        slideOutVertically(tween(260, easing = EmphasizedAccelerate)) { it / 8 } +
+                                        scaleOut(
+                                            targetScale = 0.95f,
+                                            transformOrigin = TransformOrigin(0.5f, 0.5f),
+                                            animationSpec = tween(240, easing = EmphasizedAccelerate)
+                                        )
+                                }
+                                fromIdx != null && toIdx != null -> {
+                                    val slideToRight = toIdx > fromIdx
+                                    fadeOut(tween(190, easing = EmphasizedAccelerate)) +
+                                        slideOutHorizontally(tween(240, easing = EmphasizedAccelerate)) { width ->
+                                            if (slideToRight) width / 6 else -width / 6
+                                        }
+                                }
+                                else -> {
+                                    fadeOut(tween(190, easing = EmphasizedAccelerate)) +
+                                        scaleOut(
+                                            targetScale = 0.95f,
+                                            transformOrigin = TransformOrigin(0.5f, 0.5f),
+                                            animationSpec = tween(210, easing = EmphasizedAccelerate)
+                                        )
+                                }
+                            }
                         },
                         modifier = Modifier
                             .fillMaxSize()
@@ -721,7 +844,9 @@ fun MeezaniAppRoot(
                                 onShowMessage = viewModel::showToast,
                                 onOpenHealthCheck = {
                                     navController.navigate(Routes.HEALTH) { launchSingleTop = true }
-                                }
+                                },
+                                onAdaptationToggle = viewModel::setSmartAdaptationEnabled,
+                                onResetAdaptiveMemory = viewModel::resetAdaptiveMemory
                             )
                         }
 
@@ -769,6 +894,8 @@ fun MeezaniAppRoot(
         AddTransactionSheet(
             state = uiState.financeState,
             frequentNotes = uiState.frequentExpenseNotes,
+            frequentTemplates = uiState.frequentTemplates,
+            adaptiveProfile = uiState.adaptiveProfile,
             initialTabIndex = addSheetInitialTab,
             initialFromCurrency = addSheetFromCurrency,
             initialToCurrency = addSheetToCurrency,
@@ -782,6 +909,11 @@ fun MeezaniAppRoot(
             onSaveTransfer = { amt, fc, tc, fm, tm, fee ->
                 viewModel.addTransfer(amt, fc, tc, fm, tm, fee) {
                     showAddSheet = false
+                }
+            },
+            onSaveExpenseOrIncomeKeepOpen = { isExp, amt, cur, met, cat, note, date, pa, pc, onSaved ->
+                viewModel.addExpenseOrIncome(isExp, amt, cur, met, cat, note, date, pa, pc) {
+                    onSaved()
                 }
             }
         )

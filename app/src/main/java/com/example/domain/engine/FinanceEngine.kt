@@ -1,6 +1,5 @@
 package com.example.domain.engine
 
-import com.example.domain.model.AnomalyKind
 import com.example.domain.model.AssistantReply
 import com.example.domain.model.BudgetAlert
 import com.example.domain.model.BudgetSuggestion
@@ -17,12 +16,10 @@ import com.example.domain.model.ExpenseCategories
 import com.example.domain.model.FinanceMetrics
 import com.example.domain.model.FinanceSettings
 import com.example.domain.model.FinanceState
-import com.example.domain.model.FinancialHealthScore
 import com.example.domain.model.FrequentTemplate
 import com.example.domain.model.FxExposureReport
 import com.example.domain.model.FxLogEntry
 import com.example.domain.model.FxProtectionAlert
-import com.example.domain.model.HealthFactor
 import com.example.domain.model.InsightItem
 import com.example.domain.model.MonthlyComparisonReport
 import com.example.domain.model.PlannedPurchaseItem
@@ -32,7 +29,6 @@ import com.example.domain.model.PurchasePriority
 import com.example.domain.model.QuickParsedEntry
 import com.example.domain.model.RecurringPattern
 import com.example.domain.model.SavingsGoalItem
-import com.example.domain.model.SpendingAnomaly
 import com.example.domain.model.ThemeMode
 import com.example.domain.model.ToneLevel
 import com.example.domain.model.TransactionItem
@@ -403,19 +399,29 @@ object FinanceEngine {
         "\\d+(?:[.,]\\d+)?\\s*(?:كيلو|كليو|كغ|غرام|غ|لتر|حبه|حبة|حبات|علبه|علبة|علب|ربطه|ربطة|ربطات|كيس|قطعه|قطعة|قطع|مرات|مرة)",
         RegexOption.IGNORE_CASE
     )
+    private val scaledNumRegex = Regex(
+        "(\\d+(?:[.,]\\d+)?)\\s*(الف|ألف|الاف|آلاف|مليون|k|m)(?![\\p{L}\\d])",
+        RegexOption.IGNORE_CASE
+    )
     private val numRegex = Regex("\\d+(?:[.,]\\d+)?")
-    private val tryRegex = Regex("(₺|تركي|ليره تركيه|ليرة تركية|ل\\.?ت|try)", RegexOption.IGNORE_CASE)
+    private val halfThousandRegex = Regex("(?:نص|نصف)\\s+(?:ال)?(?:الف|ألف)")
+    private val twoThousandRegex = Regex("(?<!\\S)(?:الفين|ألفين)(?!\\S)")
+    private val oneThousandRegex = Regex("(?<!\\S)(?:الف|ألف)(?!\\S)")
+    private val oneMillionRegex = Regex("(?<!\\S)(?:مليون)(?!\\S)")
     private val sypRegex = Regex("(ل\\.?س|سوري|سورية|ليرة|ليره|syp)", RegexOption.IGNORE_CASE)
     private val usdRegex = Regex("(\\$|دولار|usd)", RegexOption.IGNORE_CASE)
     private val cashRegex = Regex("(كاش|نقدي|نقدا|جيب)")
-    private val elecRegex = Regex("(الكتروني|إلكتروني|بنك|تطبيق|شام كاش|بطاقة)")
+    private val elecRegex = Regex("(الكتروني|إلكتروني|بنك|تطبيق|بطاقة|فيزا|ماستر|اونلاين|أونلاين|محفظة)")
     private val stripTokensRegex = Regex(
-        "(₺|\\$|دولار|ليرة تركية|ليره تركيه|ليرة سورية|ليره سوريه|تركي|سوري|سورية|ليرة|ليره|ل\\.?س|ل\\.?ت|usd|try|syp|كاش|نقدي|نقدا|الكتروني|إلكتروني|شام كاش)",
+        "(\\$|دولار|ليرة سورية|ليره سوريه|سوري|سورية|ليرة|ليره|ل\\.?س|usd|syp|كاش|نقدي|نقدا|الكتروني|إلكتروني|اونلاين|أونلاين|فيزا|ماستر|بطاقة)",
         RegexOption.IGNORE_CASE
     )
-    private val dateTokensRegex = Regex("(أمس|امس|اليوم)")
-    private val incomeRegex = Regex("(راتب|وارد|قبضت|استلمت|دخل|حوالة|مكافأة|هدية مالية)")
-    private val yesterdayRegex = Regex("(أمس|امس)")
+    private val twoDaysAgoRegex = Regex("(اول\\s*امبارح|أول\\s*امبارح|اول\\s*مبارح|قبل\\s*امس|قبل\\s*أمس|اول\\s*امس|أول\\s*أمس|قبل\\s*يومين)")
+    private val yesterdayRegex = Regex("(أمس|امس|امبارح|مبارح|البارحة|البارحه)")
+    private val dateTokensRegex = Regex(
+        "(اول\\s*امبارح|أول\\s*امبارح|اول\\s*مبارح|قبل\\s*امس|قبل\\s*أمس|اول\\s*امس|أول\\s*أمس|قبل\\s*يومين|أمس|امس|امبارح|مبارح|البارحة|البارحه|اليوم)"
+    )
+    private val incomeRegex = Regex("(راتب|وارد|قبضت|استلمت|وصلني|حولولي|اجاني|أجاني|دخل|بعت|مبيع|ارباح|أرباح|حوالة|مكافأة|هدية مالية)")
 
     fun parseQuickEntry(
         raw: String,
@@ -424,14 +430,49 @@ object FinanceEngine {
     ): QuickParsedEntry? {
         val cleanS = normalizeDigitsOnly(raw)
         val unitFree = unitRegex.replace(cleanS, " ")
-        val nums = numRegex.findAll(unitFree).map { it.value }.toList()
-        val fallbackNums = numRegex.findAll(cleanS).map { it.value }.toList()
-        val numStr = nums.lastOrNull() ?: fallbackNums.lastOrNull() ?: return null
-        val amount = numStr.replace(',', '.').toDoubleOrNull() ?: return null
-        if (amount <= 0.0) return null
+
+        var matchedToken = ""
+        val amount: Double? = when {
+            halfThousandRegex.containsMatchIn(unitFree) -> {
+                matchedToken = halfThousandRegex.find(unitFree)?.value.orEmpty()
+                500.0
+            }
+            scaledNumRegex.containsMatchIn(unitFree) -> {
+                val m = scaledNumRegex.findAll(unitFree).last()
+                val base = m.groupValues[1].replace(',', '.').toDoubleOrNull()
+                val mult = when (m.groupValues[2].lowercase()) {
+                    "مليون", "m" -> 1_000_000.0
+                    else -> 1_000.0
+                }
+                matchedToken = m.value
+                base?.times(mult)
+            }
+            numRegex.containsMatchIn(unitFree) -> {
+                val m = numRegex.findAll(unitFree).last()
+                matchedToken = m.value
+                m.value.replace(',', '.').toDoubleOrNull()
+            }
+            twoThousandRegex.containsMatchIn(unitFree) -> {
+                matchedToken = twoThousandRegex.find(unitFree)?.value.orEmpty()
+                2000.0
+            }
+            oneThousandRegex.containsMatchIn(unitFree) -> {
+                matchedToken = oneThousandRegex.find(unitFree)?.value.orEmpty()
+                1000.0
+            }
+            oneMillionRegex.containsMatchIn(unitFree) -> {
+                matchedToken = oneMillionRegex.find(unitFree)?.value.orEmpty()
+                1_000_000.0
+            }
+            else -> {
+                val m = numRegex.findAll(cleanS).lastOrNull()
+                matchedToken = m?.value.orEmpty()
+                m?.value?.replace(',', '.')?.toDoubleOrNull()
+            }
+        }
+        if (amount == null || amount <= 0.0) return null
 
         val currency = when {
-            tryRegex.containsMatchIn(cleanS) -> CurrencyCode.TRY
             sypRegex.containsMatchIn(cleanS) -> CurrencyCode.SYP
             usdRegex.containsMatchIn(cleanS) -> CurrencyCode.USD
             else -> displayCurrency
@@ -443,16 +484,24 @@ object FinanceEngine {
             else -> null
         }
 
-        val note = cleanS
-            .replaceFirst(numStr, "")
-            .replace(dateTokensRegex, "")
+        val withoutAmount = if (matchedToken.isNotBlank()) {
+            cleanS.replaceFirst(matchedToken, " ")
+        } else cleanS
+
+        val note = withoutAmount
+            .replace(dateTokensRegex, " ")
             .replace(stripTokensRegex, " ")
+            .replace(Regex("(?<!\\S)بـ\\s*"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
 
         val cat = guessCategory(note.ifBlank { cleanS }, transactions, allowLearn = true)
         val isIncome = incomeRegex.containsMatchIn(cleanS)
-        val date = if (yesterdayRegex.containsMatchIn(cleanS)) daysAgoStr(1) else todayStr()
+        val date = when {
+            twoDaysAgoRegex.containsMatchIn(cleanS) -> daysAgoStr(2)
+            yesterdayRegex.containsMatchIn(cleanS) -> daysAgoStr(1)
+            else -> todayStr()
+        }
 
         return QuickParsedEntry(
             amount = amount,
@@ -563,7 +612,7 @@ object FinanceEngine {
         val d30 = daysAgoStr(30)
         val today = todayStr()
 
-        for (c in listOf(CurrencyCode.TRY, CurrencyCode.SYP)) {
+        for (c in listOf(CurrencyCode.SYP)) {
             val wb = state.wallets[c] ?: WalletBalance(c)
             val bal = wb.total
             val rate = state.settings.rate(c)
@@ -627,7 +676,7 @@ object FinanceEngine {
         val sortedLog = state.fxLog.sortedBy { it.date }
         val d30 = daysAgoStr(30)
 
-        for (c in listOf(CurrencyCode.SYP, CurrencyCode.TRY)) {
+        for (c in listOf(CurrencyCode.SYP)) {
             val wb = state.wallets[c] ?: WalletBalance(c)
             val bal = wb.total
             val rate = state.settings.rate(c)
@@ -720,9 +769,7 @@ object FinanceEngine {
     fun computeInsights(state: FinanceState, metrics: FinanceMetrics): List<InsightItem> {
         val o = mutableListOf<InsightItem>()
         val settings = state.settings
-        val missing = listOf(CurrencyCode.SYP, CurrencyCode.TRY).filter { c ->
-            settings.rate(c) <= 0.0 && (c == CurrencyCode.SYP || (state.wallets[c]?.total ?: 0.0) > 0.0)
-        }
+        val missing = listOf(CurrencyCode.SYP).filter { settings.rate(it) <= 0.0 }
         if (missing.isNotEmpty()) {
             o.add(
                 InsightItem(
@@ -1389,7 +1436,7 @@ object FinanceEngine {
 
     fun answerLocally(query: String, state: FinanceState): AssistantReply {
         val norm = normalizeArabic(query)
-        val hasCur = Regex("(₺|\\$|دولار|ليره|تركي|سوري|ل\\.?س|usd|try|syp)", RegexOption.IGNORE_CASE).containsMatchIn(norm)
+        val hasCur = Regex("(\\$|دولار|ليره|سوري|ل\\.?س|usd|syp)", RegexOption.IGNORE_CASE).containsMatchIn(norm)
         val hasDigits = Regex("\\d").containsMatchIn(norm)
         val isBuy = hasDigits && (hasCur || hasAny(norm, "اشتري", "شراء", "بدي", "اريد", "اشتريها", "لازم")) &&
             !buyExcludeWordRegex.containsMatchIn(norm) && !norm.contains("%") && !norm.contains("٪")
@@ -1406,8 +1453,6 @@ object FinanceEngine {
 
         return when {
             hasAny(norm, "ماذا لو", "لو وفرت", "لو خفضت", "لو قللت") -> handleWhatIf(norm, state)
-            hasAny(norm, "غريب", "غير معتاد", "مبالغ", "مكرر", "مشتبه", "شاذ", "ارتفاع مفاجئ") -> handleAnomalies(state)
-            hasAny(norm, "تقييم", "صحتي الماليه", "صحه ماليه", "درجه", "نقاط", "مؤشر الصحه") -> handleHealthScore(state)
             hasAny(norm, "متكرر", "تكرار", "انماط", "النمط", "عادة") -> handleRecurring(state)
             hasAny(norm, "اقترح ميزانيه", "ميزانيات مقترحه", "اقتراح ميزانيه") -> handleSuggestedBudgets(state)
             hasAny(norm, "كم صرفت", "كم دفعت", "كم انفقت", "كم صرفنا") -> handleSearch(norm, state)
@@ -1417,7 +1462,7 @@ object FinanceEngine {
             hasAny(norm, "دين", "ديون", "اسدد", "سداد") -> handleDebt(state)
             hasAny(norm, "طوارئ", "يكفيني", "تكفيني", "امان مالي") -> handleEmergency(state)
             hasAny(norm, "اخر الشهر", "نهايه الشهر", "توقع", "متوقع") -> handleForecast(state)
-            hasAny(norm, "حول", "تحويل", "ليره", "سوري", "تركي", "عمله", "عملات", "دولار", "سعر الصرف", "صرافه", "تصريف", "صرفت", "بخسر", "خساره") -> handleFx(state)
+            hasAny(norm, "حول", "تحويل", "ليره", "سوري", "عمله", "عملات", "دولار", "سعر الصرف", "صرافه", "تصريف", "صرفت", "بخسر", "خساره") -> handleFx(state)
             hasAny(norm, "50/30/20", "توزيع الدخل", "راتبي") -> handleBudget503020(state)
             hasAny(norm, "اكبر مصروف", "اغلى", "اكبر صرف") -> handleLargest(norm, state)
             hasAny(norm, "دخلي", "واردي", "الدخل") -> handleIncome(state)
@@ -1435,253 +1480,6 @@ object FinanceEngine {
                 )
             }
         }
-    }
-
-    fun detectSpendingAnomalies(state: FinanceState, maxItems: Int = 6): List<SpendingAnomaly> {
-        val expenses = state.transactions
-            .filter { it.type == TransactionType.EXPENSE && it.amount > 0.0 }
-            .sortedByDescending { it.date }
-        if (expenses.isEmpty()) return emptyList()
-
-        val settings = state.settings
-        val cutoff30 = daysAgoStr(30)
-        val cutoff14 = daysAgoStr(14)
-        val anomalies = mutableListOf<SpendingAnomaly>()
-
-        // 1. Category outlier expenses (last 30 days vs. historical category average)
-        val byCategory = expenses.groupBy { it.category?.takeIf { c -> c.isNotBlank() } ?: "أخرى" }
-        for ((cat, list) in byCategory) {
-            if (list.size < 4) continue
-            for (tx in list) {
-                if (tx.date < cutoff30) continue
-                val others = list.filter { it.id != tx.id }
-                if (others.size < 3) continue
-                val avgUsd = others.sumOf { txUsd(it, settings) } / others.size
-                val currentUsd = txUsd(tx, settings)
-                if (avgUsd > 0.0 && currentUsd >= max(avgUsd * 2.2, avgUsd + 10.0)) {
-                    val ratio = r2(currentUsd / avgUsd)
-                    anomalies.add(
-                        SpendingAnomaly(
-                            kind = AnomalyKind.OUTLIER_CATEGORY,
-                            tone = if (ratio >= 3.0) ToneLevel.ALERT else ToneLevel.WARN,
-                            title = "مصروف مرتفع في «$cat» (${ratio}× المعتاد)",
-                            detail = "${tx.note.ifBlank { cat }} بتاريخ ${tx.date}: ${formatDisplayFromUsd(currentUsd, settings)} مقابل متوسط ${formatDisplayFromUsd(avgUsd, settings)}.",
-                            date = tx.date,
-                            amountUsd = currentUsd,
-                            category = cat,
-                            transactionId = tx.id
-                        )
-                    )
-                }
-            }
-        }
-
-        // 2. Daily spending spikes (last 14 days vs. trailing 30-day active-day average)
-        val recent30 = expenses.filter { it.date >= cutoff30 }
-        val dailyTotals = recent30.groupBy { it.date }
-            .mapValues { (_, list) -> list.sumOf { txUsd(it, settings) } }
-        if (dailyTotals.size >= 5) {
-            val avgDaily = dailyTotals.values.sum() / dailyTotals.size
-            for ((date, dayTotal) in dailyTotals.entries.sortedByDescending { it.key }) {
-                if (date < cutoff14) continue
-                if (avgDaily > 0.0 && dayTotal >= max(avgDaily * 2.5, avgDaily + 15.0)) {
-                    val ratio = r2(dayTotal / avgDaily)
-                    anomalies.add(
-                        SpendingAnomaly(
-                            kind = AnomalyKind.DAILY_SPIKE,
-                            tone = if (ratio >= 3.5) ToneLevel.ALERT else ToneLevel.WARN,
-                            title = "ارتفاع مفاجئ يوم $date (${ratio}×)",
-                            detail = "إجمالي صرف اليوم ${formatDisplayFromUsd(dayTotal, settings)} مقارنة بمتوسطك اليومي ${formatDisplayFromUsd(avgDaily, settings)}.",
-                            date = date,
-                            amountUsd = dayTotal
-                        )
-                    )
-                }
-            }
-        }
-
-        // 3. Possible duplicate expenses (same currency & amount + matching note within 1 day)
-        val recent30Sorted = recent30.sortedWith(compareByDescending<TransactionItem> { it.date }.thenByDescending { it.createdAt })
-        val seenPairs = mutableSetOf<String>()
-        for (i in recent30Sorted.indices) {
-            val a = recent30Sorted[i]
-            val keyA = canonicalNoteKey(a.note)
-            if (keyA.length < 2) continue
-            for (j in (i + 1) until min(i + 12, recent30Sorted.size)) {
-                val b = recent30Sorted[j]
-                if (abs(daysBetween(a.date, b.date)) > 1) continue
-                if (a.currency != b.currency) continue
-                if (abs(a.amount - b.amount) > 0.01) continue
-                val keyB = canonicalNoteKey(b.note)
-                if (keyA == keyB) {
-                    val pairKey = listOf(a.id, b.id).sorted().joinToString(":")
-                    if (seenPairs.add(pairKey)) {
-                        val usd = txUsd(a, settings)
-                        anomalies.add(
-                            SpendingAnomaly(
-                                kind = AnomalyKind.POSSIBLE_DUPLICATE,
-                                tone = ToneLevel.WARN,
-                                title = "عملية قد تكون مكررة: «${a.note.ifBlank { "مصروف" }}»",
-                                detail = "تكرّر مبلغ ${formatCurrency(a.amount, a.currency)} بتاريخ ${b.date} و${a.date}. راجع السجل للتأكد.",
-                                date = a.date,
-                                amountUsd = usd,
-                                category = a.category,
-                                transactionId = a.id
-                            )
-                        )
-                    }
-                }
-            }
-        }
-
-        return anomalies
-            .sortedWith(compareByDescending<SpendingAnomaly> { it.tone == ToneLevel.ALERT }.thenByDescending { it.date }.thenByDescending { it.amountUsd })
-            .take(maxItems)
-    }
-
-    fun computeHealthScore(
-        state: FinanceState,
-        metrics: FinanceMetrics = computeMetrics(state)
-    ): FinancialHealthScore {
-        val settings = state.settings
-        val totalBalance = max(metrics.liquidUsd + metrics.stashUsd, 0.0)
-        val monthIncome = max(metrics.incomeUsd, 0.0)
-        val monthExpense = max(metrics.spentUsd, 0.0)
-        val avgDaily = if (metrics.burnRate14Usd > 0.0) metrics.burnRate14Usd else monthExpense / 30.0
-
-        // 1. Savings rate (25 pts)
-        val savingsPts = when {
-            monthIncome <= 0.0 -> 10
-            else -> {
-                val rate = (monthIncome - monthExpense) / monthIncome
-                when {
-                    rate >= 0.25 -> 25
-                    rate >= 0.15 -> 20
-                    rate >= 0.05 -> 14
-                    rate >= 0.0 -> 8
-                    else -> 2
-                }
-            }
-        }
-        val savingsNote = when {
-            monthIncome <= 0.0 -> "لا يوجد دخل مسجل هذا الشهر لحساب معدل الادخار."
-            monthIncome >= monthExpense -> "نسبة الادخار ${pct(monthIncome - monthExpense, monthIncome)}% من دخل الشهر."
-            else -> "المصروف يتجاوز الدخل هذا الشهر بـ ${formatDisplayFromUsd(monthExpense - monthIncome, settings)}."
-        }
-
-        // 2. Budget adherence (20 pts)
-        val activeBudgets = state.budgets.values.filter { it.amount > 0.0 }
-        val budgetPts: Int
-        val budgetNote: String
-        if (activeBudgets.isEmpty()) {
-            budgetPts = 10
-            budgetNote = "لم تضبط ميزانيات للفئات بعد."
-        } else {
-            val alerts = computeBudgetAlerts(state, metrics)
-            val exceeded = alerts.count { it.isOver }
-            val warned = alerts.count { it.isWarning && !it.isOver }
-            budgetPts = max(0, 20 - exceeded * 6 - warned * 2)
-            budgetNote = when {
-                exceeded == 0 && warned == 0 -> "كل الميزانيات (${activeBudgets.size}) ضمن الحدود الآمنة."
-                exceeded > 0 -> "تجاوزت ${exceeded} ميزانية من أصل ${activeBudgets.size}."
-                else -> "هناك ${warned} ميزانية قريبة من الحد."
-            }
-        }
-
-        // 3. Debt load (20 pts)
-        val openDebtsOnMe = max(metrics.payableUsd, 0.0)
-        val debtRatio = if (totalBalance > 0.0) openDebtsOnMe / totalBalance else if (openDebtsOnMe > 0.0) 1.5 else 0.0
-        val debtPts = when {
-            openDebtsOnMe <= 0.0 -> 20
-            debtRatio <= 0.25 -> 16
-            debtRatio <= 0.5 -> 11
-            debtRatio <= 1.0 -> 6
-            else -> 2
-        }
-        val debtNote = when {
-            openDebtsOnMe <= 0.0 -> "لا توجد ديون مفتوحة عليك."
-            else -> "إجمالي الديون عليك ${formatDisplayFromUsd(openDebtsOnMe, settings)}."
-        }
-
-        // 4. Emergency runway (20 pts)
-        val runwayDays = if (avgDaily > 0.0) (totalBalance / avgDaily).roundToInt() else if (totalBalance > 0.0) 180 else 0
-        val runwayPts = when {
-            runwayDays >= 90 -> 20
-            runwayDays >= 45 -> 15
-            runwayDays >= 21 -> 10
-            runwayDays >= 7 -> 5
-            else -> 1
-        }
-        val runwayNote = "رصيدك الحالي يكفي تقريباً لمدة $runwayDays يوماً بالمعدل الحالي."
-
-        // 5. FX diversification & protection (15 pts)
-        val fxAlert = computeFxProtectionAlert(state)
-        val shares = computeCurrencyShares(state)
-        val topShare = shares.maxOfOrNull { it.percent } ?: 0.0
-        val fxPts = when {
-            fxAlert != null -> 4
-            shares.size >= 2 && topShare <= 75.0 -> 15
-            totalBalance <= 0.0 -> 8
-            else -> 11
-        }
-        val fxNote = fxAlert?.message ?: if (shares.size >= 2) "محفظتك موزعة على ${shares.size} عملات." else "الرصيد يتركز في عملة واحدة."
-
-        val factors = listOf(
-            HealthFactor("معدل الادخار", savingsPts, 25, savingsNote),
-            HealthFactor("الالتزام بالميزانيات", budgetPts, 20, budgetNote),
-            HealthFactor("عبء الديون", debtPts, 20, debtNote),
-            HealthFactor("صندوق الطوارئ", runwayPts, 20, runwayNote),
-            HealthFactor("تنويع العملات", fxPts, 15, fxNote)
-        )
-        val total = factors.sumOf { it.score }.coerceIn(0, 100)
-        val (grade, tone) = when {
-            total >= 85 -> "ممتاز" to ToneLevel.GOOD
-            total >= 70 -> "جيد جداً" to ToneLevel.GOOD
-            total >= 55 -> "جيد" to ToneLevel.WARN
-            total >= 40 -> "يحتاج تحسين" to ToneLevel.WARN
-            else -> "حرج" to ToneLevel.ALERT
-        }
-        val weakest = factors.minByOrNull { it.score.toDouble() / it.maxScore }
-        val topRec = weakest?.let { "الأولوية الأولى: حسّن «${it.label}» — ${it.note}" }
-            ?: "حافظ على توازنك المالي الحالي."
-
-        return FinancialHealthScore(
-            score = total,
-            grade = grade,
-            tone = tone,
-            summary = "درجة صحتك المالية $total من 100 ($grade).",
-            topRecommendation = topRec,
-            factors = factors
-        )
-    }
-
-    private fun handleAnomalies(state: FinanceState): AssistantReply {
-        val anomalies = detectSpendingAnomalies(state)
-        if (anomalies.isEmpty()) {
-            return AssistantReply(
-                ToneLevel.GOOD,
-                "لم أرصد مصاريف غير معتادة أو مكررة",
-                listOf("معدل صرفك خلال آخر 30 يوماً طبيعي ومتسق مع سجلّك السابق."),
-                listOf("سأواصل مراقبة الارتفاعات المفاجئة والعمليات المكررة تلقائياً.")
-            )
-        }
-        val tone = if (anomalies.any { it.tone == ToneLevel.ALERT }) ToneLevel.ALERT else ToneLevel.WARN
-        return AssistantReply(
-            tone,
-            "رصدت ${anomalies.size} تنبيهات ذكية في الصرف",
-            anomalies.map { "• ${it.title}: ${it.detail}" },
-            listOf("راجع أي عملية مكررة أو غير متوقعة في سجل المعاملات.")
-        )
-    }
-
-    private fun handleHealthScore(state: FinanceState): AssistantReply {
-        val health = computeHealthScore(state)
-        return AssistantReply(
-            health.tone,
-            "مؤشر صحتك المالية: ${health.score}/100 (${health.grade})",
-            health.factors.map { "• ${it.label}: ${it.score}/${it.maxScore} — ${it.note}" },
-            listOf(health.topRecommendation)
-        )
     }
 
     private fun handleRecurring(state: FinanceState): AssistantReply {
@@ -1951,11 +1749,11 @@ object FinanceEngine {
         val lines = mutableListOf<String>()
         val sugs = mutableListOf<String>()
 
-        CurrencyCode.entries.forEach { c ->
+        CurrencyCode.activeCurrencies.forEach { c ->
             val b = (state.wallets[c] ?: WalletBalance(c)).total
             val h = pct(toUsd(b, c, settings), tot)
             val e = pct(ex[c] ?: 0.0, et)
-            if (b > 0 || e > 0) {
+            if (b > 0 || e > 0 || c == CurrencyCode.SYP) {
                 lines.add("${c.arabicName}: $h٪ من أموالك (${formatCurrency(b, c)})، و$e٪ من مصروفك.")
                 if (c != CurrencyCode.USD && h > e + 25 && h > 35) {
                     val need1mo = (ex[c] ?: 0.0) * settings.rate(c)
@@ -2158,7 +1956,7 @@ object FinanceEngine {
             "كيف أسدد ديوني؟ · هل أحوّل للدولار؟ · كم تكفيني أموالي؟",
             "بدي اشتري مكيف 400 دولار · كم صرفت على الطعام؟"
         ),
-        listOf("أسألك أيضاً عن ميزانياتك المحددة وتعرّضك لليرة السورية والتركية.")
+        listOf("أسألك أيضاً عن ميزانياتك المحددة وتعرّضك لليرة السورية والدولار.")
     )
 
     private data class KbEntry(val keys: List<String>, val title: String, val lines: List<String>)
@@ -2245,12 +2043,20 @@ object FinanceEngine {
         val root = JSONObject()
         root.put("تاريخ_اليوم", todayStr())
         root.put("عملة_العرض", settings.displayCurrency.name)
+        val hasLegacyTry = (state.wallets[CurrencyCode.TRY]?.total ?: 0.0) > 0.0
         root.put("سعر_الدولار_مقابل", JSONObject().apply {
-            put("TRY", settings.fxTry)
             put("SYP", settings.fxSyp)
+            if (hasLegacyTry && settings.fxTry > 0.0) {
+                put("TRY", settings.fxTry)
+            }
         })
         root.put("المحافظ_بعملاتها", JSONObject().apply {
-            CurrencyCode.entries.forEach { c ->
+            val aiCurrencies = if (hasLegacyTry) {
+                CurrencyCode.activeCurrencies + CurrencyCode.TRY
+            } else {
+                CurrencyCode.activeCurrencies
+            }
+            aiCurrencies.forEach { c ->
                 val wb = state.wallets[c] ?: WalletBalance(c)
                 put(c.name, JSONObject().apply {
                     put("cash", wb.cash)
@@ -2286,7 +2092,6 @@ object FinanceEngine {
             state.fxLog.takeLast(10).forEach { f ->
                 put(JSONObject().apply {
                     put("date", f.date)
-                    put("TRY", f.fxTry)
                     put("SYP", f.fxSyp)
                 })
             }
@@ -2506,8 +2311,14 @@ object FinanceEngine {
         }
         val topLastMethod = root.optString("lastMethod", "").ifBlank { null }
             ?.let { WalletMethod.fromKeyOrDefault(it) }
+        val rawDisp = setObj?.optString("displayCurrency", "SYP")
+        val resolvedDisp = if (rawDisp.isNullOrBlank() || rawDisp.equals(CurrencyCode.TRY.name, ignoreCase = true)) {
+            CurrencyCode.SYP
+        } else {
+            CurrencyCode.fromNameOrDefault(rawDisp)
+        }
         val settings = FinanceSettings(
-            displayCurrency = CurrencyCode.fromNameOrDefault(setObj?.optString("displayCurrency", "SYP")),
+            displayCurrency = resolvedDisp,
             fxTry = fxObj?.optDouble("TRY", 0.0) ?: 0.0,
             fxSyp = fxObj?.optDouble("SYP", 0.0) ?: 0.0,
             savingsPercent = (setObj?.optInt("savingsPercent", 10) ?: 10).coerceIn(0, 100),

@@ -64,11 +64,10 @@ class WalletsFxWidget : GlanceAppWidget() {
         val isTall = size.height >= 175.dp
         val settings = snapshot.state.settings
 
-        val fxText = buildString {
-            append("1$ = ")
-            append(if (settings.fxTry > 0) "${formatRate(settings.fxTry)} ₺" else "— ₺")
-            append(" · ")
-            append(if (settings.fxSyp > 0) "${formatRate(settings.fxSyp)} ل.س" else "— ل.س")
+        val fxText = if (settings.fxSyp > 0) {
+            "1$ = ${formatRate(settings.fxSyp)} ل.س"
+        } else {
+            "1$ = — ل.س"
         }
 
         Column(
@@ -140,8 +139,8 @@ class WalletsFxWidget : GlanceAppWidget() {
 
             Spacer(modifier = GlanceModifier.height(8.dp))
 
-            // 3 Currency Balance Rows
-            CurrencyCode.entries.forEachIndexed { idx, cur ->
+            // Active Currency Balance Rows (SYP / USD)
+            CurrencyCode.activeCurrencies.forEachIndexed { idx, cur ->
                 val wb = snapshot.state.wallets[cur] ?: WalletBalance(cur)
                 Row(
                     modifier = GlanceModifier
@@ -182,7 +181,7 @@ class WalletsFxWidget : GlanceAppWidget() {
                         maxLines = 1
                     )
                 }
-                if (idx < CurrencyCode.entries.lastIndex) {
+                if (idx < CurrencyCode.activeCurrencies.lastIndex) {
                     Spacer(modifier = GlanceModifier.height(5.dp))
                 }
             }

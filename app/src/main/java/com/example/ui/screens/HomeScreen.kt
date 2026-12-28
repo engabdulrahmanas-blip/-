@@ -88,7 +88,6 @@ import com.example.domain.model.CurrencyCode
 import com.example.domain.model.ToneLevel
 import com.example.domain.model.TransactionItem
 import com.example.domain.model.WalletMethod
-import com.example.shamcash.ShamCashTransferDraft
 import com.example.ui.components.AnimatedEntrance
 import com.example.ui.components.BudgetVsActualBarChart
 import com.example.ui.components.CurrencyExposureBar
@@ -150,11 +149,7 @@ fun HomeScreen(
     onUndoTransaction: (String) -> Unit,
     onQuickCategory: (TransactionItem) -> Unit,
     onShareMonthlyReport: () -> Unit,
-    onExportMonthlyReport: () -> Unit,
-    pendingShamCash: List<ShamCashTransferDraft> = emptyList(),
-    onQuickConfirmShamCash: (ShamCashTransferDraft) -> Unit = {},
-    onReviewShamCash: (ShamCashTransferDraft) -> Unit = {},
-    onDismissPendingShamCash: (String) -> Unit = {}
+    onExportMonthlyReport: () -> Unit
 ) {
     val state = uiState.financeState
     val settings = state.settings
@@ -162,9 +157,7 @@ fun HomeScreen(
     val sem = LocalSemanticColors.current
 
     val hasMoney = metrics.liquidUsd + metrics.stashUsd > 0.0
-    val needFx = listOf(CurrencyCode.TRY, CurrencyCode.SYP).any { c ->
-        settings.rate(c) <= 0.0 && (state.wallets[c]?.total ?: 0.0) > 0.0
-    }
+    val needFx = settings.rate(CurrencyCode.SYP) <= 0.0 && (state.wallets[CurrencyCode.SYP]?.total ?: 0.0) > 0.0
     var selectedViewMode by rememberSaveable { mutableStateOf(HomeViewMode.DASHBOARD) }
     var selectedAnalyticsTab by rememberSaveable { mutableStateOf(AnalyticsTab.TIMELINE) }
     var expandInsights by rememberSaveable { mutableStateOf(false) }
@@ -219,19 +212,7 @@ fun HomeScreen(
             }
         }
 
-        // 1. Pending Sham Cash Notifications Banner (auto-captured incoming transfers)
-        if (pendingShamCash.isNotEmpty()) {
-            item {
-                PendingShamCashBanner(
-                    pending = pendingShamCash,
-                    onQuickConfirm = onQuickConfirmShamCash,
-                    onReview = onReviewShamCash,
-                    onDismissItem = onDismissPendingShamCash
-                )
-            }
-        }
-
-        // 2. Contextual Action Banners (only when needed)
+        // 1. Contextual Action Banners (only when needed)
         if (!hasMoney) {
             item {
                 MeezaniCard(
@@ -702,7 +683,7 @@ fun HomeScreen(
                 }
             }
         } else {
-            // 2. Total Balance Summary Hero Card Across Multiple Currencies (USD / TRY / SYP)
+            // 2. Total Balance Summary Hero Card Across Active Currencies (SYP / USD)
             item {
                 AnimatedEntrance(delayMillis = 20) {
                     TotalBalanceHeroCard(
@@ -1011,8 +992,10 @@ fun HomeScreen(
                                     text = "${tpl.label} · $formatted",
                                     selected = false,
                                     onClick = {
+                                        val cleanAmt = formatEntryNumber(t.amount)
+                                        val tplCur = if (t.currency == CurrencyCode.TRY) CurrencyCode.SYP else t.currency
                                         val methodHint = tpl.predictedMethod?.arabicLabel?.let { " $it" } ?: ""
-                                        onQuickInputChange("${t.note} ${t.amount} ${t.currency.name}$methodHint")
+                                        onQuickInputChange("${t.note} $cleanAmt ${tplCur.arabicName}$methodHint")
                                     }
                                 )
                             }

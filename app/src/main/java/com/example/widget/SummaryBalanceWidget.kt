@@ -275,7 +275,7 @@ class SummaryBalanceWidget : GlanceAppWidget() {
 
                 // Quick Currency Liquid Breakdown
                 Row(modifier = GlanceModifier.fillMaxWidth()) {
-                    CurrencyCode.entries.forEachIndexed { idx, cur ->
+                    CurrencyCode.activeCurrencies.forEachIndexed { idx, cur ->
                         val wb = snapshot.state.wallets[cur] ?: WalletBalance(cur)
                         Column(
                             modifier = GlanceModifier
@@ -303,7 +303,7 @@ class SummaryBalanceWidget : GlanceAppWidget() {
                                 maxLines = 1
                             )
                         }
-                        if (idx < CurrencyCode.entries.lastIndex) {
+                        if (idx < CurrencyCode.activeCurrencies.lastIndex) {
                             Spacer(modifier = GlanceModifier.width(6.dp))
                         }
                     }

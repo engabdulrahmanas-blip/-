@@ -5,5 +5,5 @@
     <string name="widget_quick_label">التسجيل السريع بلمسة</string>
     <string name="widget_quick_description">أزرار ذكية لتسجيل مصاريفك المتكررة بلمسة واحدة من الشاشة الرئيسية</string>
     <string name="widget_wallets_label">المحافظ وأسعار الصرف</string>
-    <string name="widget_wallets_description">يعرض أرصدة الدولار والليرة التركية والسورية وأسعار الصرف الحالية</string>
+    <string name="widget_wallets_description">يعرض أرصدة الليرة السورية والدولار وأسعار الصرف الحالية</string>
 </resources>

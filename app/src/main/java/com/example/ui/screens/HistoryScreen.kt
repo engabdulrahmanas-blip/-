@@ -376,7 +376,14 @@ fun HistoryScreen(
                                 curMenuExpanded = false
                             }
                         )
-                        CurrencyCode.entries.forEach { c ->
+                        val filterCurrencies = remember(state.transactions) {
+                            if (state.transactions.any { it.currency == CurrencyCode.TRY }) {
+                                CurrencyCode.activeCurrencies + CurrencyCode.TRY
+                            } else {
+                                CurrencyCode.activeCurrencies
+                            }
+                        }
+                        filterCurrencies.forEach { c ->
                             DropdownMenuItem(
                                 text = { Text(c.arabicName) },
                                 onClick = {

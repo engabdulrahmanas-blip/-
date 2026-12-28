@@ -15,6 +15,8 @@ enum class CurrencyCode(
     val chartColor: Color get() = Color(chartColorHex)
 
     companion object {
+        val activeCurrencies: List<CurrencyCode> = listOf(SYP, USD)
+
         fun fromNameOrDefault(value: String?): CurrencyCode =
             entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: SYP
     }

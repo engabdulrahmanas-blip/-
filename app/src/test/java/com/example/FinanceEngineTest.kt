@@ -370,4 +370,49 @@ class FinanceEngineTest {
         assertEquals(4, debtStats.averageSettlementDays)
         assertEquals("ابو عمر بكري", debtStats.frequentPeople.first())
     }
+
+    @Test
+    fun `quick parser understands Levantine multipliers and relative dates`() {
+        val yesterdayEntry = FinanceEngine.parseQuickEntry(
+            raw = "فروج 25 الف سوري امبارح",
+            displayCurrency = CurrencyCode.SYP,
+            transactions = emptyList()
+        )
+        assertNotNull(yesterdayEntry)
+        assertEquals(25000.0, yesterdayEntry!!.amount, 0.01)
+        assertEquals(CurrencyCode.SYP, yesterdayEntry.currency)
+        assertEquals("طعام وشراب", yesterdayEntry.category)
+        assertEquals(FinanceEngine.daysAgoStr(1), yesterdayEntry.date)
+        assertEquals("فروج", yesterdayEntry.note)
+
+        val kEntry = FinanceEngine.parseQuickEntry(
+            raw = "بنزين 10k اول امبارح",
+            displayCurrency = CurrencyCode.SYP,
+            transactions = emptyList()
+        )
+        assertNotNull(kEntry)
+        assertEquals(10000.0, kEntry!!.amount, 0.01)
+        assertEquals("مواصلات", kEntry.category)
+        assertEquals(FinanceEngine.daysAgoStr(2), kEntry.date)
+
+        val halfEntry = FinanceEngine.parseQuickEntry(
+            raw = "خبز نص الف كاش",
+            displayCurrency = CurrencyCode.SYP,
+            transactions = emptyList()
+        )
+        assertNotNull(halfEntry)
+        assertEquals(500.0, halfEntry!!.amount, 0.01)
+        assertEquals(WalletMethod.CASH, halfEntry.forcedMethod)
+        assertEquals("طعام وشراب", halfEntry.category)
+
+        val incomeEntry = FinanceEngine.parseQuickEntry(
+            raw = "وصلني 100 دولار",
+            displayCurrency = CurrencyCode.SYP,
+            transactions = emptyList()
+        )
+        assertNotNull(incomeEntry)
+        assertEquals(100.0, incomeEntry!!.amount, 0.01)
+        assertEquals(CurrencyCode.USD, incomeEntry.currency)
+        assertEquals(true, incomeEntry.isIncome)
+    }
 }

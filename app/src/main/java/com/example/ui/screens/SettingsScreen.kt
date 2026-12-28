@@ -4,6 +4,8 @@ import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +19,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -64,6 +67,7 @@ import com.example.widget.WalletsFxWidget
 import com.example.widget.WalletsFxWidgetReceiver
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     uiState: MeezaniUiState,
@@ -73,7 +77,9 @@ fun SettingsScreen(
     onExportJsonClick: () -> Unit,
     onImportJsonClick: () -> Unit,
     onShowMessage: (String) -> Unit = {},
-    onOpenHealthCheck: () -> Unit = {}
+    onOpenHealthCheck: () -> Unit = {},
+    onAdaptationToggle: (Boolean) -> Unit = {},
+    onResetAdaptiveMemory: () -> Unit = {}
 ) {
     val state = uiState.financeState
     val settings = state.settings
@@ -81,19 +87,18 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var fxTryText by remember(settings.fxTry) {
-        mutableStateOf(if (settings.fxTry > 0) formatRawNum(settings.fxTry) else "")
-    }
     var fxSypText by remember(settings.fxSyp) {
         mutableStateOf(if (settings.fxSyp > 0) formatRawNum(settings.fxSyp) else "")
     }
-    var dispCurrency by remember(settings.displayCurrency) { mutableStateOf(settings.displayCurrency) }
+    var dispCurrency by remember(settings.displayCurrency) {
+        mutableStateOf(if (settings.displayCurrency == CurrencyCode.TRY) CurrencyCode.SYP else settings.displayCurrency)
+    }
     var themeMode by remember(settings.themeMode) { mutableStateOf(settings.themeMode) }
     var savingsPctText by remember(settings.savingsPercent) { mutableStateOf(settings.savingsPercent.toString()) }
 
     val walletTexts = remember(state.wallets) {
         mutableStateMapOf<Pair<CurrencyCode, WalletMethod>, String>().apply {
-            CurrencyCode.entries.forEach { c ->
+            CurrencyCode.activeCurrencies.forEach { c ->
                 val wb = state.wallets[c] ?: WalletBalance(c)
                 WalletMethod.entries.forEach { m ->
                     put(c to m, formatRawNum(wb.amountFor(m)))
@@ -259,6 +264,76 @@ fun SettingsScreen(
             }
         }
 
+        // 2b. Self-Evolving Adaptive Learning Card
+        item {
+            val adaptive = uiState.adaptiveProfile
+            MeezaniCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("🧬 التطوّر الذكي حسب استخدامك", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "${adaptive.stageTitle} · ${adaptive.masteryPercent}٪",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (adaptive.enabled) MaterialTheme.colorScheme.primary else sem.muted,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Switch(
+                        checked = adaptive.enabled,
+                        onCheckedChange = onAdaptationToggle,
+                        modifier = Modifier.testTag("settings_adaptive_switch")
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                LinearProgressIndicator(
+                    progress = { (adaptive.masteryPercent / 100f).coerceIn(0f, 1f) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp),
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = adaptive.personalizedInsight,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (adaptive.enabled) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        AdaptiveStatChip("حركات متعلَّمة: ${adaptive.learnedTxCount}")
+                        AdaptiveStatChip("كلمات متعلَّمة: ${adaptive.learnedKeywordsCount}")
+                        AdaptiveStatChip("أنماط متكررة: ${adaptive.recurringHabitsCount}")
+                        adaptive.peakTimeBucket?.let { AdaptiveStatChip("ذروة الصرف: ${it.arabicLabel}") }
+                        adaptive.preferredCurrency?.let { AdaptiveStatChip("العملة المعتادة: ${it.arabicName}") }
+                        adaptive.preferredMethod?.let { AdaptiveStatChip("الوسيلة المعتادة: ${it.arabicLabel}") }
+                        adaptive.mostVisitedTabLabel?.let { AdaptiveStatChip("الأكثر زيارة: $it") }
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(
+                        onClick = onResetAdaptiveMemory,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("settings_reset_adaptive_button")
+                    ) {
+                        Text("تصفير ذاكرة التصفّح", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+
         // 3. Currency, FX & Theme Settings Card
         item {
             MeezaniCard {
@@ -298,7 +373,7 @@ fun SettingsScreen(
                             Text("العرض: ${dispCurrency.arabicName}", style = MaterialTheme.typography.bodySmall)
                         }
                         DropdownMenu(expanded = dispExpanded, onDismissRequest = { dispExpanded = false }) {
-                            listOf(CurrencyCode.SYP, CurrencyCode.USD).forEach { c ->
+                            CurrencyCode.activeCurrencies.forEach { c ->
                                 DropdownMenuItem(
                                     text = { Text(c.arabicName) },
                                     onClick = {
@@ -353,10 +428,9 @@ fun SettingsScreen(
 
                 Button(
                     onClick = {
-                        val tryVal = FinanceEngine.normalizeDigitsOnly(fxTryText).replace(',', '.').toDoubleOrNull() ?: 0.0
                         val sypVal = FinanceEngine.normalizeDigitsOnly(fxSypText).replace(',', '.').toDoubleOrNull() ?: 0.0
                         val svVal = FinanceEngine.normalizeDigitsOnly(savingsPctText).toIntOrNull()?.coerceIn(0, 100) ?: 10
-                        onSaveSettings(tryVal, sypVal, dispCurrency, themeMode, svVal)
+                        onSaveSettings(settings.fxTry, sypVal, dispCurrency, themeMode, svVal)
                     },
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
@@ -373,7 +447,7 @@ fun SettingsScreen(
             MeezaniCard {
                 Text("الأرصدة الحالية (جرد وتحديث)", style = MaterialTheme.typography.titleMedium)
                 Spacer(modifier = Modifier.height(10.dp))
-                CurrencyCode.entries.forEach { c ->
+                CurrencyCode.activeCurrencies.forEach { c ->
                     Text(
                         text = c.arabicName,
                         style = MaterialTheme.typography.labelLarge,
@@ -404,15 +478,19 @@ fun SettingsScreen(
                 Button(
                     onClick = {
                         val map = CurrencyCode.entries.associateWith { c ->
-                            WalletBalance(
-                                currency = c,
-                                cash = FinanceEngine.normalizeDigitsOnly(walletTexts[c to WalletMethod.CASH] ?: "0")
-                                    .replace(',', '.').toDoubleOrNull() ?: 0.0,
-                                electronic = FinanceEngine.normalizeDigitsOnly(walletTexts[c to WalletMethod.ELECTRONIC] ?: "0")
-                                    .replace(',', '.').toDoubleOrNull() ?: 0.0,
-                                stash = FinanceEngine.normalizeDigitsOnly(walletTexts[c to WalletMethod.STASH] ?: "0")
-                                    .replace(',', '.').toDoubleOrNull() ?: 0.0
-                            )
+                            if (c == CurrencyCode.TRY) {
+                                state.wallets[c] ?: WalletBalance(c)
+                            } else {
+                                WalletBalance(
+                                    currency = c,
+                                    cash = FinanceEngine.normalizeDigitsOnly(walletTexts[c to WalletMethod.CASH] ?: "0")
+                                        .replace(',', '.').toDoubleOrNull() ?: 0.0,
+                                    electronic = FinanceEngine.normalizeDigitsOnly(walletTexts[c to WalletMethod.ELECTRONIC] ?: "0")
+                                        .replace(',', '.').toDoubleOrNull() ?: 0.0,
+                                    stash = FinanceEngine.normalizeDigitsOnly(walletTexts[c to WalletMethod.STASH] ?: "0")
+                                        .replace(',', '.').toDoubleOrNull() ?: 0.0
+                                )
+                            }
                         }
                         onUpdateWallets(map)
                     },
@@ -582,6 +660,22 @@ private fun WidgetPinRow(
                 Text("إضافة", style = MaterialTheme.typography.labelMedium)
             }
         }
+    }
+}
+
+@Composable
+private fun AdaptiveStatChip(text: String) {
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            fontWeight = FontWeight.Medium
+        )
     }
 }
 

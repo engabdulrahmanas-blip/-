@@ -7,6 +7,7 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.local.AdaptiveUsageStore
 import com.example.data.local.AppDatabase
 import com.example.data.local.SettingsDataStore
 import com.example.data.local.TelemetrySummaryTuple
@@ -18,6 +19,8 @@ import com.example.data.repository.AiStreamEvent
 import com.example.data.repository.CircuitBreakerState
 import com.example.data.repository.DbHealthReport
 import com.example.data.repository.FinanceRepository
+import com.example.domain.engine.AdaptiveLearningEngine
+import com.example.domain.engine.AdaptiveProfile
 import com.example.domain.engine.FinanceEngine
 import com.example.domain.model.BudgetAlert
 import com.example.domain.model.BudgetSuggestion
@@ -118,7 +121,8 @@ private data class CachedAnalyticsBundle(
     val debtStats: DebtRepaymentStats = DebtRepaymentStats(0, null, emptyList()),
     val undocumentedExpenseCount: Int = 0,
     val uncategorizedSuggestions: List<TransactionItem> = emptyList(),
-    val monthlyComparison: MonthlyComparisonReport = FinanceEngine.computeMonthlyComparison(FinanceState())
+    val monthlyComparison: MonthlyComparisonReport = FinanceEngine.computeMonthlyComparison(FinanceState()),
+    val adaptiveProfile: AdaptiveProfile = AdaptiveProfile()
 )
 
 data class MeezaniUiState(
@@ -154,13 +158,15 @@ data class MeezaniUiState(
     val chatMessages: List<ChatMessage> = emptyList(),
     val isAssistantBusy: Boolean = false,
     val aiAdviceState: AiAdviceUiState = AiAdviceUiState.Idle,
-    val monthlyComparison: MonthlyComparisonReport = FinanceEngine.computeMonthlyComparison(FinanceState())
+    val monthlyComparison: MonthlyComparisonReport = FinanceEngine.computeMonthlyComparison(FinanceState()),
+    val adaptiveProfile: AdaptiveProfile = AdaptiveProfile()
 )
 
 class MeezaniViewModel(application: Application) : AndroidViewModel(application) {
 
     private val database = AppDatabase.getInstance(application)
     private val settingsStore = SettingsDataStore(application)
+    private val adaptiveUsageStore = AdaptiveUsageStore(application)
     private val repository = FinanceRepository(database.financeDao(), settingsStore, application.applicationContext)
     private val aiRepository by lazy {
         AiAnalystRepository(application.applicationContext, database.financeDao())
@@ -202,14 +208,25 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    // Memoized analytics pipeline: runs ONLY when DB state changes (not on every keystroke)
+    // Memoized analytics pipeline: runs ONLY when DB state or adaptive usage changes (not on every keystroke)
     private val _cachedAnalytics = combine(
         repository.financeStateFlow,
-        repository.expenseCountFlow
-    ) { state, expenseCount -> state to expenseCount }
+        repository.expenseCountFlow,
+        adaptiveUsageStore.snapshot
+    ) { state, expenseCount, usage -> Triple(state, expenseCount, usage) }
         .distinctUntilChanged()
-        .map { (state, storedExpenseCount) ->
+        .map { (state, storedExpenseCount, usage) ->
             val metrics = FinanceEngine.computeMetrics(state)
+            val templates = FinanceEngine.frequentTemplates(state.transactions, state)
+            val recurring = FinanceEngine.detectRecurringPatterns(state)
+            val adaptive = AdaptiveLearningEngine.buildProfile(
+                state = state,
+                frequentTemplates = templates,
+                recurringPatterns = recurring,
+                enabled = usage.enabled,
+                totalInteractions = usage.totalInteractions,
+                mostVisitedTabLabel = usage.mostVisitedTabLabel
+            )
             CachedAnalyticsBundle(
                 financeState = state,
                 storedExpenseCount = storedExpenseCount,
@@ -220,16 +237,17 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
                 fxReports = FinanceEngine.computeFxReports(state),
                 fxProtectionAlert = FinanceEngine.computeFxProtectionAlert(state),
                 currencyShares = FinanceEngine.computeCurrencyShares(state),
-                frequentTemplates = FinanceEngine.frequentTemplates(state.transactions, state),
+                frequentTemplates = if (adaptive.enabled) adaptive.timeMatchedTemplates else templates,
                 frequentExpenseNotes = FinanceEngine.frequentExpenseNotes(state.transactions),
-                recurringPatterns = FinanceEngine.detectRecurringPatterns(state),
+                recurringPatterns = recurring,
                 budgetSuggestions = FinanceEngine.suggestBudgets(state, metrics),
                 debtStats = FinanceEngine.computeDebtStats(state),
                 undocumentedExpenseCount = state.transactions.count {
                     it.type == TransactionType.EXPENSE && it.note.isBlank()
                 },
                 uncategorizedSuggestions = FinanceEngine.uncategorizedSuggestions(state.transactions),
-                monthlyComparison = FinanceEngine.computeMonthlyComparison(state)
+                monthlyComparison = FinanceEngine.computeMonthlyComparison(state),
+                adaptiveProfile = adaptive
             )
         }
         .flowOn(Dispatchers.Default)
@@ -333,7 +351,8 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
             chatMessages = chat,
             isAssistantBusy = busy,
             aiAdviceState = adviceState,
-            monthlyComparison = analytics.monthlyComparison
+            monthlyComparison = analytics.monthlyComparison,
+            adaptiveProfile = analytics.adaptiveProfile
         )
     }.stateIn(
         scope = viewModelScope,
@@ -485,7 +504,10 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
         val state = uiState.value.financeState
         viewModelScope.launch {
             val res = repository.quickSave(input, method, state)
-            emitResult(res) { _quickInput.value = "" }
+            emitResult(res) {
+                adaptiveUsageStore.recordSmartSave()
+                _quickInput.value = ""
+            }
         }
     }
 
@@ -506,7 +528,10 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
             val res = repository.addExpenseOrIncome(
                 isExpense, amount, currency, method, category, note, date, priceAmount, priceCurrency, state
             )
-            emitResult(res, onDone)
+            emitResult(res) {
+                adaptiveUsageStore.recordSmartSave()
+                onDone()
+            }
         }
     }
 
@@ -1056,6 +1081,23 @@ class MeezaniViewModel(application: Application) : AndroidViewModel(application)
         _chatMessages.value = _chatMessages.value.map { msg ->
             if (msg.id == botId) transform(msg) else msg
         }
+    }
+
+    fun recordTabVisit(route: String) {
+        adaptiveUsageStore.recordTabVisit(route)
+    }
+
+    fun setSmartAdaptationEnabled(enabled: Boolean) {
+        adaptiveUsageStore.setEnabled(enabled)
+        _toastEvents.tryEmit(
+            if (enabled) "تم تفعيل التطوّر الذكي حسب استخدامك"
+            else "تم إيقاف التكيّف التلقائي مؤقتاً"
+        )
+    }
+
+    fun resetAdaptiveMemory() {
+        adaptiveUsageStore.resetMemory()
+        _toastEvents.tryEmit("تم تصفير ذاكرة عادات التصفّح بنجاح")
     }
 
     private fun isNetworkAvailable(): Boolean {
