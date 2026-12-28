@@ -80,19 +80,7 @@ object ShamCashPendingStore {
         _pendingFlow.value = emptyList()
     }
 
-    fun isNotificationAccessEnabled(context: Context): Boolean {
-        return try {
-            val enabledListeners = Settings.Secure.getString(
-                context.contentResolver,
-                "enabled_notification_listeners"
-            ).orEmpty()
-            val expectedComponent = ComponentName(context, ShamCashNotificationListener::class.java).flattenToString()
-            enabledListeners.contains(expectedComponent) ||
-                enabledListeners.contains(context.packageName)
-        } catch (_: Throwable) {
-            false
-        }
-    }
+    fun isNotificationAccessEnabled(context: Context): Boolean = false
 
     fun openNotificationAccessSettings(context: Context) {
         val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
