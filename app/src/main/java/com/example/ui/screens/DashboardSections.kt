@@ -155,11 +155,13 @@ internal fun TotalBalanceHeroCard(
             Spacer(modifier = Modifier.height(14.dp))
 
             // Multi-currency quick summary pills (USD / TRY / SYP)
+            val heroCurrencies = listOf(CurrencyCode.SYP, CurrencyCode.USD) +
+                if ((wallets[CurrencyCode.TRY]?.total ?: 0.0) > 0.0) listOf(CurrencyCode.TRY) else emptyList()
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                CurrencyCode.entries.forEach { currency ->
+                heroCurrencies.forEach { currency ->
                     val total = wallets[currency]?.total ?: 0.0
                     Surface(
                         modifier = Modifier
@@ -681,6 +683,8 @@ internal fun MultiCurrencyWalletsCard(
 ) {
     val sem = LocalSemanticColors.current
     MeezaniCard(modifier = modifier.testTag("dashboard_wallets_card")) {
+        val activeCurrencies = listOf(CurrencyCode.SYP, CurrencyCode.USD) +
+            if ((wallets[CurrencyCode.TRY]?.total ?: 0.0) > 0.0) listOf(CurrencyCode.TRY) else emptyList()
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -701,7 +705,7 @@ internal fun MultiCurrencyWalletsCard(
                 Column {
                     Text("ملخص العملات والمحافظ", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        text = "${CurrencyCode.entries.size} عملات نشطة",
+                        text = if (activeCurrencies.size == 2) "عملتان نشطتان" else "${activeCurrencies.size} عملات نشطة",
                         style = MaterialTheme.typography.labelSmall,
                         color = sem.muted
                     )
@@ -719,7 +723,7 @@ internal fun MultiCurrencyWalletsCard(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        CurrencyCode.entries.forEachIndexed { idx, c ->
+        activeCurrencies.forEachIndexed { idx, c ->
             val wb = wallets[c] ?: WalletBalance(c)
             val symbolBg = when (c) {
                 CurrencyCode.USD -> sem.goodContainer
@@ -802,7 +806,7 @@ internal fun MultiCurrencyWalletsCard(
                     )
                 }
             }
-            if (idx < CurrencyCode.entries.lastIndex) {
+            if (idx < activeCurrencies.lastIndex) {
                 HorizontalDivider(color = sem.cardBorder)
             }
         }
