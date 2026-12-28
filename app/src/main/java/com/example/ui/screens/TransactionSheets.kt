@@ -153,19 +153,6 @@ fun AddTransactionSheet(
                 }
             }
 
-            if (tabIndex != 2 && onImportShamCashReceipt != null) {
-                OutlinedButton(
-                    onClick = onImportShamCashReceipt,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
-                        .testTag("sheet_import_shamcash_btn"),
-                    shape = RoundedCornerShape(13.dp)
-                ) {
-                    Text("📄 استيراد إيصال شام كاش (PDF أو صورة)")
-                }
-            }
-
             if (tabIndex != 2) {
                 OutlinedTextField(
                     value = quickText,
@@ -182,13 +169,40 @@ fun AddTransactionSheet(
                                 ?: WalletMethod.CASH
                         }
                     },
-                    label = { Text("✨ إدخال سريع (مثال: فروج 2 كيلو 1080 سوري)") },
+                    label = { Text("✨ إدخال ذكي (مثال: قهوة 5000 سوري)") },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("sheet_quick_input"),
                     singleLine = true,
                     shape = RoundedCornerShape(13.dp)
                 )
+
+                val quickAmounts = if (currency == CurrencyCode.SYP) {
+                    listOf(5000, 10000, 25000, 50000, 100000)
+                } else {
+                    listOf(5, 10, 20, 50, 100)
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    quickAmounts.forEach { preset ->
+                        AssistChip(
+                            onClick = {
+                                val current = FinanceEngine.normalizeDigitsOnly(amountText).replace(',', '.').toDoubleOrNull() ?: 0.0
+                                val next = current + preset
+                                amountText = if (next % 1.0 == 0.0) next.toLong().toString() else next.toString()
+                                method = FinanceEngine.pickMethod(currency, next, tabIndex == 1, state) ?: method
+                            },
+                            label = {
+                                val formatted = if (currency == CurrencyCode.SYP && preset >= 1000) "${preset / 1000}k" else preset.toString()
+                                Text("+$formatted", style = MaterialTheme.typography.labelSmall)
+                            }
+                        )
+                    }
+                }
             }
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
