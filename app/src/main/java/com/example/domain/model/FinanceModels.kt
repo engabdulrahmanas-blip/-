@@ -16,7 +16,7 @@ enum class CurrencyCode(
 
     companion object {
         fun fromNameOrDefault(value: String?): CurrencyCode =
-            entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: USD
+            entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: SYP
     }
 }
 
@@ -152,7 +152,7 @@ object ExpenseCategories {
 }
 
 data class FinanceSettings(
-    val displayCurrency: CurrencyCode = CurrencyCode.USD,
+    val displayCurrency: CurrencyCode = CurrencyCode.SYP,
     val fxTry: Double = 0.0,
     val fxSyp: Double = 0.0,
     val savingsPercent: Int = 10,
@@ -440,6 +440,39 @@ data class MonthlyComparisonReport(
     val previousTxCount: Int,
     val categoryComparisons: List<CategoryMonthComparison>,
     val currencyComparisons: List<CurrencyMonthComparison>
+)
+
+enum class AnomalyKind(val arabicLabel: String) {
+    OUTLIER_CATEGORY("مصروف أعلى من المعتاد"),
+    DAILY_SPIKE("ارتفاع مفاجئ في الصرف اليومي"),
+    POSSIBLE_DUPLICATE("عملية قد تكون مكررة")
+}
+
+data class SpendingAnomaly(
+    val kind: AnomalyKind,
+    val tone: ToneLevel,
+    val title: String,
+    val detail: String,
+    val date: String,
+    val amountUsd: Double,
+    val category: String? = null,
+    val transactionId: String? = null
+)
+
+data class HealthFactor(
+    val label: String,
+    val score: Int,
+    val maxScore: Int,
+    val note: String
+)
+
+data class FinancialHealthScore(
+    val score: Int,
+    val grade: String,
+    val tone: ToneLevel,
+    val summary: String,
+    val topRecommendation: String,
+    val factors: List<HealthFactor>
 )
 
 data class FinanceState(

@@ -106,7 +106,7 @@ fun AddTransactionSheet(
     var toCurrency by remember {
         mutableStateOf(
             initialToCurrency
-                ?: if (settings.displayCurrency == CurrencyCode.USD) CurrencyCode.TRY else CurrencyCode.USD
+                ?: if (settings.displayCurrency == CurrencyCode.USD) CurrencyCode.SYP else CurrencyCode.USD
         )
     }
     var method by remember {
@@ -887,8 +887,10 @@ private fun CurrencyDropdown(
         ) {
             Text("$label: ${selected.arabicName}", style = MaterialTheme.typography.bodySmall)
         }
+        val pickerCurrencies = listOf(CurrencyCode.SYP, CurrencyCode.USD) +
+            if (selected == CurrencyCode.TRY) listOf(CurrencyCode.TRY) else emptyList()
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            CurrencyCode.entries.forEach { c ->
+            pickerCurrencies.forEach { c ->
                 DropdownMenuItem(
                     text = { Text("${c.arabicName} (${c.symbol})") },
                     onClick = {

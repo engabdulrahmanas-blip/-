@@ -271,30 +271,17 @@ fun SettingsScreen(
                 )
                 Spacer(modifier = Modifier.height(10.dp))
 
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = fxTryText,
-                        onValueChange = { fxTryText = it },
-                        label = { Text("ليرة تركية (مقابل $)") },
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("settings_fx_try_input"),
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        shape = RoundedCornerShape(13.dp)
-                    )
-                    OutlinedTextField(
-                        value = fxSypText,
-                        onValueChange = { fxSypText = it },
-                        label = { Text("ليرة سورية (مقابل $)") },
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("settings_fx_syp_input"),
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        shape = RoundedCornerShape(13.dp)
-                    )
-                }
+                OutlinedTextField(
+                    value = fxSypText,
+                    onValueChange = { fxSypText = it },
+                    label = { Text("سعر صرف الليرة السورية (مقابل $)") },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_fx_syp_input"),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = RoundedCornerShape(13.dp)
+                )
 
                 Spacer(modifier = Modifier.height(10.dp))
 
@@ -311,7 +298,7 @@ fun SettingsScreen(
                             Text("العرض: ${dispCurrency.arabicName}", style = MaterialTheme.typography.bodySmall)
                         }
                         DropdownMenu(expanded = dispExpanded, onDismissRequest = { dispExpanded = false }) {
-                            CurrencyCode.entries.forEach { c ->
+                            listOf(CurrencyCode.SYP, CurrencyCode.USD).forEach { c ->
                                 DropdownMenuItem(
                                     text = { Text(c.arabicName) },
                                     onClick = {
@@ -547,7 +534,7 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 WidgetPinRow(
                     title = "المحافظ وأسعار الصرف",
-                    subtitle = "أرصدة USD و TRY و SYP وأسعار الصرف والأهداف",
+                    subtitle = "أرصدة الليرة السورية والدولار وأسعار الصرف والأهداف",
                     tag = "pin_widget_wallets",
                     onPinClick = {
                         requestPin(

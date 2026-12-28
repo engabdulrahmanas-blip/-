@@ -1,5 +1,6 @@
 package com.example.domain.engine
 
+import com.example.domain.model.AnomalyKind
 import com.example.domain.model.AssistantReply
 import com.example.domain.model.BudgetAlert
 import com.example.domain.model.BudgetSuggestion
@@ -16,10 +17,12 @@ import com.example.domain.model.ExpenseCategories
 import com.example.domain.model.FinanceMetrics
 import com.example.domain.model.FinanceSettings
 import com.example.domain.model.FinanceState
+import com.example.domain.model.FinancialHealthScore
 import com.example.domain.model.FrequentTemplate
 import com.example.domain.model.FxExposureReport
 import com.example.domain.model.FxLogEntry
 import com.example.domain.model.FxProtectionAlert
+import com.example.domain.model.HealthFactor
 import com.example.domain.model.InsightItem
 import com.example.domain.model.MonthlyComparisonReport
 import com.example.domain.model.PlannedPurchaseItem
@@ -29,6 +32,7 @@ import com.example.domain.model.PurchasePriority
 import com.example.domain.model.QuickParsedEntry
 import com.example.domain.model.RecurringPattern
 import com.example.domain.model.SavingsGoalItem
+import com.example.domain.model.SpendingAnomaly
 import com.example.domain.model.ThemeMode
 import com.example.domain.model.ToneLevel
 import com.example.domain.model.TransactionItem
@@ -716,7 +720,9 @@ object FinanceEngine {
     fun computeInsights(state: FinanceState, metrics: FinanceMetrics): List<InsightItem> {
         val o = mutableListOf<InsightItem>()
         val settings = state.settings
-        val missing = listOf(CurrencyCode.TRY, CurrencyCode.SYP).filter { settings.rate(it) <= 0.0 }
+        val missing = listOf(CurrencyCode.SYP, CurrencyCode.TRY).filter { c ->
+            settings.rate(c) <= 0.0 && (c == CurrencyCode.SYP || (state.wallets[c]?.total ?: 0.0) > 0.0)
+        }
         if (missing.isNotEmpty()) {
             o.add(
                 InsightItem(
@@ -1400,6 +1406,8 @@ object FinanceEngine {
 
         return when {
             hasAny(norm, "ماذا لو", "لو وفرت", "لو خفضت", "لو قللت") -> handleWhatIf(norm, state)
+            hasAny(norm, "غريب", "غير معتاد", "مبالغ", "مكرر", "مشتبه", "شاذ", "ارتفاع مفاجئ") -> handleAnomalies(state)
+            hasAny(norm, "تقييم", "صحتي الماليه", "صحه ماليه", "درجه", "نقاط", "مؤشر الصحه") -> handleHealthScore(state)
             hasAny(norm, "متكرر", "تكرار", "انماط", "النمط", "عادة") -> handleRecurring(state)
             hasAny(norm, "اقترح ميزانيه", "ميزانيات مقترحه", "اقتراح ميزانيه") -> handleSuggestedBudgets(state)
             hasAny(norm, "كم صرفت", "كم دفعت", "كم انفقت", "كم صرفنا") -> handleSearch(norm, state)
@@ -1427,6 +1435,253 @@ object FinanceEngine {
                 )
             }
         }
+    }
+
+    fun detectSpendingAnomalies(state: FinanceState, maxItems: Int = 6): List<SpendingAnomaly> {
+        val expenses = state.transactions
+            .filter { it.type == TransactionType.EXPENSE && it.amount > 0.0 }
+            .sortedByDescending { it.date }
+        if (expenses.isEmpty()) return emptyList()
+
+        val settings = state.settings
+        val cutoff30 = daysAgoStr(30)
+        val cutoff14 = daysAgoStr(14)
+        val anomalies = mutableListOf<SpendingAnomaly>()
+
+        // 1. Category outlier expenses (last 30 days vs. historical category average)
+        val byCategory = expenses.groupBy { it.category?.takeIf { c -> c.isNotBlank() } ?: "أخرى" }
+        for ((cat, list) in byCategory) {
+            if (list.size < 4) continue
+            for (tx in list) {
+                if (tx.date < cutoff30) continue
+                val others = list.filter { it.id != tx.id }
+                if (others.size < 3) continue
+                val avgUsd = others.sumOf { txUsd(it, settings) } / others.size
+                val currentUsd = txUsd(tx, settings)
+                if (avgUsd > 0.0 && currentUsd >= max(avgUsd * 2.2, avgUsd + 10.0)) {
+                    val ratio = r2(currentUsd / avgUsd)
+                    anomalies.add(
+                        SpendingAnomaly(
+                            kind = AnomalyKind.OUTLIER_CATEGORY,
+                            tone = if (ratio >= 3.0) ToneLevel.ALERT else ToneLevel.WARN,
+                            title = "مصروف مرتفع في «$cat» (${ratio}× المعتاد)",
+                            detail = "${tx.note.ifBlank { cat }} بتاريخ ${tx.date}: ${formatDisplayFromUsd(currentUsd, settings)} مقابل متوسط ${formatDisplayFromUsd(avgUsd, settings)}.",
+                            date = tx.date,
+                            amountUsd = currentUsd,
+                            category = cat,
+                            transactionId = tx.id
+                        )
+                    )
+                }
+            }
+        }
+
+        // 2. Daily spending spikes (last 14 days vs. trailing 30-day active-day average)
+        val recent30 = expenses.filter { it.date >= cutoff30 }
+        val dailyTotals = recent30.groupBy { it.date }
+            .mapValues { (_, list) -> list.sumOf { txUsd(it, settings) } }
+        if (dailyTotals.size >= 5) {
+            val avgDaily = dailyTotals.values.sum() / dailyTotals.size
+            for ((date, dayTotal) in dailyTotals.entries.sortedByDescending { it.key }) {
+                if (date < cutoff14) continue
+                if (avgDaily > 0.0 && dayTotal >= max(avgDaily * 2.5, avgDaily + 15.0)) {
+                    val ratio = r2(dayTotal / avgDaily)
+                    anomalies.add(
+                        SpendingAnomaly(
+                            kind = AnomalyKind.DAILY_SPIKE,
+                            tone = if (ratio >= 3.5) ToneLevel.ALERT else ToneLevel.WARN,
+                            title = "ارتفاع مفاجئ يوم $date (${ratio}×)",
+                            detail = "إجمالي صرف اليوم ${formatDisplayFromUsd(dayTotal, settings)} مقارنة بمتوسطك اليومي ${formatDisplayFromUsd(avgDaily, settings)}.",
+                            date = date,
+                            amountUsd = dayTotal
+                        )
+                    )
+                }
+            }
+        }
+
+        // 3. Possible duplicate expenses (same currency & amount + matching note within 1 day)
+        val recent30Sorted = recent30.sortedWith(compareByDescending<TransactionItem> { it.date }.thenByDescending { it.createdAt })
+        val seenPairs = mutableSetOf<String>()
+        for (i in recent30Sorted.indices) {
+            val a = recent30Sorted[i]
+            val keyA = canonicalNoteKey(a.note)
+            if (keyA.length < 2) continue
+            for (j in (i + 1) until min(i + 12, recent30Sorted.size)) {
+                val b = recent30Sorted[j]
+                if (abs(daysBetween(a.date, b.date)) > 1) continue
+                if (a.currency != b.currency) continue
+                if (abs(a.amount - b.amount) > 0.01) continue
+                val keyB = canonicalNoteKey(b.note)
+                if (keyA == keyB) {
+                    val pairKey = listOf(a.id, b.id).sorted().joinToString(":")
+                    if (seenPairs.add(pairKey)) {
+                        val usd = txUsd(a, settings)
+                        anomalies.add(
+                            SpendingAnomaly(
+                                kind = AnomalyKind.POSSIBLE_DUPLICATE,
+                                tone = ToneLevel.WARN,
+                                title = "عملية قد تكون مكررة: «${a.note.ifBlank { "مصروف" }}»",
+                                detail = "تكرّر مبلغ ${formatCurrency(a.amount, a.currency)} بتاريخ ${b.date} و${a.date}. راجع السجل للتأكد.",
+                                date = a.date,
+                                amountUsd = usd,
+                                category = a.category,
+                                transactionId = a.id
+                            )
+                        )
+                    }
+                }
+            }
+        }
+
+        return anomalies
+            .sortedWith(compareByDescending<SpendingAnomaly> { it.tone == ToneLevel.ALERT }.thenByDescending { it.date }.thenByDescending { it.amountUsd })
+            .take(maxItems)
+    }
+
+    fun computeHealthScore(
+        state: FinanceState,
+        metrics: FinanceMetrics = computeMetrics(state)
+    ): FinancialHealthScore {
+        val settings = state.settings
+        val totalBalance = max(metrics.liquidUsd + metrics.stashUsd, 0.0)
+        val monthIncome = max(metrics.incomeUsd, 0.0)
+        val monthExpense = max(metrics.spentUsd, 0.0)
+        val avgDaily = if (metrics.burnRate14Usd > 0.0) metrics.burnRate14Usd else monthExpense / 30.0
+
+        // 1. Savings rate (25 pts)
+        val savingsPts = when {
+            monthIncome <= 0.0 -> 10
+            else -> {
+                val rate = (monthIncome - monthExpense) / monthIncome
+                when {
+                    rate >= 0.25 -> 25
+                    rate >= 0.15 -> 20
+                    rate >= 0.05 -> 14
+                    rate >= 0.0 -> 8
+                    else -> 2
+                }
+            }
+        }
+        val savingsNote = when {
+            monthIncome <= 0.0 -> "لا يوجد دخل مسجل هذا الشهر لحساب معدل الادخار."
+            monthIncome >= monthExpense -> "نسبة الادخار ${pct(monthIncome - monthExpense, monthIncome)}% من دخل الشهر."
+            else -> "المصروف يتجاوز الدخل هذا الشهر بـ ${formatDisplayFromUsd(monthExpense - monthIncome, settings)}."
+        }
+
+        // 2. Budget adherence (20 pts)
+        val activeBudgets = state.budgets.values.filter { it.amount > 0.0 }
+        val budgetPts: Int
+        val budgetNote: String
+        if (activeBudgets.isEmpty()) {
+            budgetPts = 10
+            budgetNote = "لم تضبط ميزانيات للفئات بعد."
+        } else {
+            val alerts = computeBudgetAlerts(state, metrics)
+            val exceeded = alerts.count { it.isOver }
+            val warned = alerts.count { it.isWarning && !it.isOver }
+            budgetPts = max(0, 20 - exceeded * 6 - warned * 2)
+            budgetNote = when {
+                exceeded == 0 && warned == 0 -> "كل الميزانيات (${activeBudgets.size}) ضمن الحدود الآمنة."
+                exceeded > 0 -> "تجاوزت ${exceeded} ميزانية من أصل ${activeBudgets.size}."
+                else -> "هناك ${warned} ميزانية قريبة من الحد."
+            }
+        }
+
+        // 3. Debt load (20 pts)
+        val openDebtsOnMe = max(metrics.payableUsd, 0.0)
+        val debtRatio = if (totalBalance > 0.0) openDebtsOnMe / totalBalance else if (openDebtsOnMe > 0.0) 1.5 else 0.0
+        val debtPts = when {
+            openDebtsOnMe <= 0.0 -> 20
+            debtRatio <= 0.25 -> 16
+            debtRatio <= 0.5 -> 11
+            debtRatio <= 1.0 -> 6
+            else -> 2
+        }
+        val debtNote = when {
+            openDebtsOnMe <= 0.0 -> "لا توجد ديون مفتوحة عليك."
+            else -> "إجمالي الديون عليك ${formatDisplayFromUsd(openDebtsOnMe, settings)}."
+        }
+
+        // 4. Emergency runway (20 pts)
+        val runwayDays = if (avgDaily > 0.0) (totalBalance / avgDaily).roundToInt() else if (totalBalance > 0.0) 180 else 0
+        val runwayPts = when {
+            runwayDays >= 90 -> 20
+            runwayDays >= 45 -> 15
+            runwayDays >= 21 -> 10
+            runwayDays >= 7 -> 5
+            else -> 1
+        }
+        val runwayNote = "رصيدك الحالي يكفي تقريباً لمدة $runwayDays يوماً بالمعدل الحالي."
+
+        // 5. FX diversification & protection (15 pts)
+        val fxAlert = computeFxProtectionAlert(state)
+        val shares = computeCurrencyShares(state)
+        val topShare = shares.maxOfOrNull { it.percent } ?: 0.0
+        val fxPts = when {
+            fxAlert != null -> 4
+            shares.size >= 2 && topShare <= 75.0 -> 15
+            totalBalance <= 0.0 -> 8
+            else -> 11
+        }
+        val fxNote = fxAlert?.message ?: if (shares.size >= 2) "محفظتك موزعة على ${shares.size} عملات." else "الرصيد يتركز في عملة واحدة."
+
+        val factors = listOf(
+            HealthFactor("معدل الادخار", savingsPts, 25, savingsNote),
+            HealthFactor("الالتزام بالميزانيات", budgetPts, 20, budgetNote),
+            HealthFactor("عبء الديون", debtPts, 20, debtNote),
+            HealthFactor("صندوق الطوارئ", runwayPts, 20, runwayNote),
+            HealthFactor("تنويع العملات", fxPts, 15, fxNote)
+        )
+        val total = factors.sumOf { it.score }.coerceIn(0, 100)
+        val (grade, tone) = when {
+            total >= 85 -> "ممتاز" to ToneLevel.GOOD
+            total >= 70 -> "جيد جداً" to ToneLevel.GOOD
+            total >= 55 -> "جيد" to ToneLevel.WARN
+            total >= 40 -> "يحتاج تحسين" to ToneLevel.WARN
+            else -> "حرج" to ToneLevel.ALERT
+        }
+        val weakest = factors.minByOrNull { it.score.toDouble() / it.maxScore }
+        val topRec = weakest?.let { "الأولوية الأولى: حسّن «${it.label}» — ${it.note}" }
+            ?: "حافظ على توازنك المالي الحالي."
+
+        return FinancialHealthScore(
+            score = total,
+            grade = grade,
+            tone = tone,
+            summary = "درجة صحتك المالية $total من 100 ($grade).",
+            topRecommendation = topRec,
+            factors = factors
+        )
+    }
+
+    private fun handleAnomalies(state: FinanceState): AssistantReply {
+        val anomalies = detectSpendingAnomalies(state)
+        if (anomalies.isEmpty()) {
+            return AssistantReply(
+                ToneLevel.GOOD,
+                "لم أرصد مصاريف غير معتادة أو مكررة",
+                listOf("معدل صرفك خلال آخر 30 يوماً طبيعي ومتسق مع سجلّك السابق."),
+                listOf("سأواصل مراقبة الارتفاعات المفاجئة والعمليات المكررة تلقائياً.")
+            )
+        }
+        val tone = if (anomalies.any { it.tone == ToneLevel.ALERT }) ToneLevel.ALERT else ToneLevel.WARN
+        return AssistantReply(
+            tone,
+            "رصدت ${anomalies.size} تنبيهات ذكية في الصرف",
+            anomalies.map { "• ${it.title}: ${it.detail}" },
+            listOf("راجع أي عملية مكررة أو غير متوقعة في سجل المعاملات.")
+        )
+    }
+
+    private fun handleHealthScore(state: FinanceState): AssistantReply {
+        val health = computeHealthScore(state)
+        return AssistantReply(
+            health.tone,
+            "مؤشر صحتك المالية: ${health.score}/100 (${health.grade})",
+            health.factors.map { "• ${it.label}: ${it.score}/${it.maxScore} — ${it.note}" },
+            listOf(health.topRecommendation)
+        )
     }
 
     private fun handleRecurring(state: FinanceState): AssistantReply {
@@ -2252,7 +2507,7 @@ object FinanceEngine {
         val topLastMethod = root.optString("lastMethod", "").ifBlank { null }
             ?.let { WalletMethod.fromKeyOrDefault(it) }
         val settings = FinanceSettings(
-            displayCurrency = CurrencyCode.fromNameOrDefault(setObj?.optString("displayCurrency", "USD")),
+            displayCurrency = CurrencyCode.fromNameOrDefault(setObj?.optString("displayCurrency", "SYP")),
             fxTry = fxObj?.optDouble("TRY", 0.0) ?: 0.0,
             fxSyp = fxObj?.optDouble("SYP", 0.0) ?: 0.0,
             savingsPercent = (setObj?.optInt("savingsPercent", 10) ?: 10).coerceIn(0, 100),
